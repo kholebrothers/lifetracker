@@ -126,9 +126,9 @@ async function putEntry(db, body) {
 }
 
 /**
- * Erlaubt sind: true, eine kleine Zahl, eine Liste kleiner Zahlen, oder ein
- * kleines Mess-Objekt — das braucht der automatische Tracker, der Minuten
- * statt Häkchen schreibt.
+ * Erlaubt sind: true, eine kleine Zahl, eine Liste kleiner Zahlen, ein kurzer
+ * Text — für Wenn-dann-Pläne, die Tagesnotiz und das eigene Minimum — oder ein
+ * kleines Mess-Objekt, das der automatische Tracker schreibt.
  */
 function normalize(value) {
   if (value === true) return true;
@@ -140,6 +140,11 @@ function normalize(value) {
     if (list.length > 64) throw bad("Zu viele Werte");
     if (!list.length) throw bad("Leere Liste");
     return [...new Set(list)].sort((a, b) => a - b);
+  }
+  if (typeof value === "string") {
+    const text = value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 280);
+    if (!text) throw bad("Leerer Text");
+    return text;
   }
   if (value && typeof value === "object") {
     const keys = Object.keys(value);
