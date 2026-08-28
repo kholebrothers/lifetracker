@@ -470,6 +470,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   .pledge h2{font-size:32px}
 }
 
+/* Der Abschnitt, in dem der Tag gerade steht. */
+.group.jetzt > h2{color:var(--ink)}
+.nun{
+  margin-left:8px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--bg);background:var(--flame);border-radius:999px;padding:2px 7px;font-weight:700;
+}
+.group.jetzt .card{
+  border-color:color-mix(in oklab, var(--flame) 32%, var(--line));
+  box-shadow:var(--shadow),0 0 0 3px color-mix(in oklab, var(--flame) 9%, transparent);
+}
+
 /* ---------------------------------------------------------------
    Mein Minimum
    --------------------------------------------------------------- */

@@ -6,46 +6,45 @@
      ================================================================== */
   var VERBOT = {id:"kein-druck", name:"Kein Anspruch. Kein Erwartungsdruck. Nichts erreichen müssen."};
 
+  /* Sortiert nach dem Tag, nicht nach Thema: was morgens dran ist, steht
+     oben; was abends passt, unten. Die ids bleiben wie sie waren, damit
+     alte Häkchen, Pläne und das Minimum weiter passen. */
   var GROUPS = [
-    {id:"bauch", title:"Bauch & Start in den Tag", habits:[
-      {id:"wasser",  name:"Warmes Wasser nach dem Aufstehen", when:"morgen"},
-      {id:"eier",    name:"Zwei Eier", type:"count", target:2, when:"morgen"},
-      {id:"chia",    name:"Chia + Flohsamen + Ballaststoffe", hint:"am Abend vorher einlegen", when:"abend"},
-      {id:"aepfel",  name:"Geköchelte Äpfel mit Zimt", hint:"weckt den Verdauungstrakt", when:"morgen"},
-      {id:"pause",   name:"10–12 Stunden Verdauungspause", when:"abend"},
-      {id:"furz",    name:"Ab und zu furzen"}
+    {id:"morgen", title:"Morgens", when:"morgen", habits:[
+      {id:"wasser",     name:"Warmes Wasser nach dem Aufstehen", when:"morgen"},
+      {id:"eier",       name:"Zwei Eier", type:"count", target:2, when:"morgen"},
+      {id:"aepfel",     name:"Geköchelte Äpfel mit Zimt", hint:"weckt den Verdauungstrakt", when:"morgen"},
+      {id:"meditation", name:"Meditation", when:"morgen"},
+      {id:"spaz-m",     name:"Morgens spazieren", when:"morgen"}
     ]},
-    {id:"teller", title:"Auf den Teller", habits:[
+    {id:"tag", title:"Tagsüber", when:"tag", habits:[
       {id:"walnuesse",  name:"Walnüsse", hint:"eine Handvoll", when:"tag"},
       {id:"sprossen",   name:"Brokkoli-Sprossen", when:"tag"},
       {id:"beeren",     name:"Beeren", when:"tag"},
-      {id:"fermentiert",name:"Fermentiertes", hint:"Sauerkraut, Kimchi, Kefir, Joghurt"},
-      {id:"schoko",     name:"Dunkle Schokolade", hint:"ein, zwei Stücke", when:"tag"}
+      {id:"fermentiert",name:"Fermentiertes", hint:"Sauerkraut, Kimchi, Kefir, Joghurt", when:"tag"},
+      {id:"schoko",     name:"Dunkle Schokolade", hint:"ein, zwei Stücke", when:"tag"},
+      {id:"bewegen",    name:"Etwas Bewegung", when:"tag"},
+      {id:"leere",      name:"An nichts denken", type:"count", target:4, hint:"2–3 Minuten, alle 2–3 Stunden", when:"tag"},
+      {id:"furz",       name:"Ab und zu furzen", when:"tag"},
+      {id:"finanzen",   name:"Finanzberater sprechen & Ziel klarmachen", when:"tag"},
+      {id:"verrueckt",  name:"Etwas machen, „das man nicht macht“", hint:"ruhig ein bisschen peinlich", when:"tag"}
     ]},
-    {id:"bewegung", title:"Bewegung", habits:[
-      {id:"spaz-m",  name:"Morgens spazieren", when:"morgen"},
-      {id:"spaz-a",  name:"Abends spazieren", when:"abend"},
-      {id:"bewegen", name:"Etwas Bewegung", when:"tag"},
-      {id:"sport",   name:"Sport", type:"weekly", target:2},
-      {id:"hiit",    name:"HIIT-Training", type:"weekly", target:2, hint:"kurz und knackig"}
+    {id:"abend", title:"Abends", when:"abend", habits:[
+      {id:"spaz-a",     name:"Abends spazieren", when:"abend"},
+      {id:"kuscheln",   name:"Kuscheln und umarmen", when:"abend"},
+      {id:"liebe",      name:"Liebe rein- und rauslassen", when:"abend"},
+      {id:"revue",      name:"Den Tag Revue passieren lassen", when:"abend"},
+      {id:"emotionen",  name:"Emotionen verarbeiten", when:"abend"},
+      {id:"erinnerung", name:"Positive Erinnerungen erinnern", when:"abend"},
+      {id:"lesen",      name:"Lesen", when:"abend"},
+      {id:"outlook",    name:"Positiver Outlook", hint:"eine kleine Sache für morgen, auf die du dich freust", when:"abend"},
+      {id:"chia",       name:"Chia + Flohsamen + Ballaststoffe", hint:"für morgen früh einlegen", when:"abend"},
+      {id:"pause",      name:"10–12 Stunden Verdauungspause", hint:"jetzt nichts mehr essen", when:"abend"}
     ]},
-    {id:"kopf", title:"Kopf & Ruhe", habits:[
-      {id:"meditation",  name:"Meditation", when:"morgen"},
-      {id:"leere",       name:"An nichts denken", type:"count", target:4, hint:"2–3 Minuten, alle 2–3 Stunden", when:"tag"},
-      {id:"revue",       name:"Den Tag Revue passieren lassen", when:"abend"},
-      {id:"emotionen",   name:"Emotionen verarbeiten", when:"abend"},
-      {id:"erinnerung",  name:"Positive Erinnerungen erinnern"},
-      {id:"outlook",     name:"Positiver Outlook", hint:"eine kleine Sache für morgen, auf die du dich freust", when:"abend"}
-    ]},
-    {id:"wachstum", title:"Wachstum", habits:[
-      {id:"lesen",     name:"Lesen", when:"abend"},
-      {id:"finanzen",  name:"Finanzberater sprechen & Ziel klarmachen"},
-      {id:"kreativ",   name:"Etwas Kreatives, 1+ Stunde", type:"weekly", target:2},
-      {id:"verrueckt", name:"Etwas machen, „das man nicht macht“", hint:"ruhig ein bisschen peinlich"}
-    ]},
-    {id:"naehe", title:"Nähe", habits:[
-      {id:"kuscheln", name:"Kuscheln und umarmen", when:"abend"},
-      {id:"liebe",    name:"Liebe rein- und rauslassen"}
+    {id:"woche", title:"Diese Woche", habits:[
+      {id:"sport",      name:"Sport", type:"weekly", target:2},
+      {id:"hiit",       name:"HIIT-Training", type:"weekly", target:2, hint:"kurz und knackig"},
+      {id:"kreativ",    name:"Etwas Kreatives, 1+ Stunde", type:"weekly", target:2}
     ]}
   ];
 
@@ -1578,10 +1577,14 @@
     h.push(heatmap(t));
     h.push('</div></section>');
 
+    // Der Abschnitt, in dem der Tag gerade steht, bekommt eine Marke.
+    var jetztPhase = phase() === "nacht" ? "abend" : phase();
     GROUPS.forEach(function(g){
       var gd = groupDone(g, viewDate, me);
-      h.push('<section class="group"><h2>' + esc(g.title) +
-        '<span class="of">' + gd + '/' + g.habits.length + '</span></h2><div class="card">');
+      var jetzt = viewDate === t && g.when === jetztPhase;
+      h.push('<section class="group' + (jetzt ? " jetzt" : "") + '"><h2>' + esc(g.title) +
+        (jetzt ? '<span class="nun">jetzt</span>' : '') +
+        (gd ? '<span class="of">' + gd + '</span>' : '') + '</h2><div class="card">');
       g.habits.forEach(function(hb){ h.push(rowHtml(hb)); });
       h.push('</div></section>');
     });
