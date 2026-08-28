@@ -70,7 +70,7 @@
   var state = {people:[], log:{}};
   var me = null, loaded = false, pending = 0;
   var viewDate = iso(new Date());
-  var othersOpen = false, sheetOpen = false, stripScroll = null, catStarted = false;
+  var othersOpen = false, sheetOpen = false, catStarted = false;
   var flashOnce = {};
 
   try { me = localStorage.getItem("kur.me"); } catch(e){}
@@ -137,8 +137,6 @@
     if((get(date,pid,"selbst")||[]).length) n++;
     return n;
   }
-  function totalDaily(){ return dailyHabits().length + 1; }
-  function ratio(date, pid){ return doneCount(date,pid) / totalDaily(); }
   function weeklyDone(date, pid, hid){
     return weekDates(date).filter(function(d){ return !!get(d,pid,hid); }).length;
   }
@@ -206,12 +204,13 @@
     }
     return best;
   }
+  /* Anteil der Leute, die an dem Tag ueberhaupt da waren — nicht, wie
+     viel sie geschafft haben. Ein Haekchen zaehlt so viel wie zwanzig. */
   function teamRatio(date){
     var list = activePeople(date);
     if(!list.length) return 0;
-    var sum = 0;
-    list.forEach(function(p){ sum += ratio(date,p.id); });
-    return sum / list.length;
+    var da = list.filter(function(p){ return doneCount(date,p.id) > 0; }).length;
+    return da / list.length;
   }
 
   /* ==================================================================
@@ -424,18 +423,19 @@
       buzz([10,50,18]);
     }
 
-    // Der erste Eintrag des Tages traegt den Tages-Streak.
+    // Der erste Eintrag des Tages ist der wichtige: er haelt die Kette.
     if(n === 1){
       var st = personStreak(me);
-      if(st >= 2){
-        extra += Math.min(6, st / 2);
-        var msg = st >= 28 ? "Vier Wochen am Stück. Durch. 🏅"
-                : st >= 14 ? st + " Tage in Folge. Zwei Wochen! 🔥"
-                : st >= 7  ? st + " Tage in Folge. Eine ganze Woche. 🔥"
-                : st + " Tage in Folge."
-        flash(msg, false, 3600);
-        if(st >= 7){ rain(); buzz([15,60,15,60,25]); }
-      }
+      var hero = document.getElementById("hero");
+      if(hero) hero.classList.add("blitz");
+      extra += st >= 2 ? Math.min(6, st / 2) : 2;
+      flash(st >= 28 ? "Vier Wochen am Stück. Jeden einzelnen Tag. 🏵"
+          : st >= 14 ? st + " Tage am Stück. Zwei Wochen ohne Lücke. 🔥"
+          : st >= 7  ? st + " Tage am Stück. Eine ganze Woche. 🔥"
+          : st >= 2  ? "Der Tag zählt. " + st + " am Stück."
+          : "Der Tag zählt.", false, 3600);
+      if(st >= 7){ rain(); buzz([15,60,15,60,25]); }
+      else buzz([10,50,14]);
     }
     return extra;
   }
@@ -448,15 +448,15 @@
     if(flashOnce[key]) return;
     if(n === 5){
       flashOnce[key] = true;
-      flash("Fünf heute. Das ist schon ein Tag. 🌤", false, 3000);
+      flash("Fünf. Heute hast du Lust. 🌤", false, 3000);
     } else if(n === 10){
       flashOnce[key] = true;
-      flash("Zehn. ZEHN! 🎊", false, 3800);
+      flash("Zehn. Alles Zugabe. 🎊", false, 3800);
       rain();
       buzz([15,60,15,60,30]);
     } else if(n === 20){
       flashOnce[key] = true;
-      flash("Zwanzig. Du machst hier gerade Ernst. 🏆", false, 4200);
+      flash("Zwanzig. Was für ein Übermut. 🎪", false, 4200);
       rain();
       setTimeout(rain, 500);
       buzz([20,60,20,60,20,60,40]);
@@ -961,31 +961,25 @@
 
     if(!catStarted){ catStarted = true; setTimeout(cat.start, 900); tracker.start(); }
 
-    h.push('<div class="strip" id="strip">');
-    for(var i=13;i>=0;i--){
-      var d = shift(t,-i), dd = parse(d), r = ratio(d, me);
-      var col = r ? "color-mix(in oklab," + colorOf(me) + " " + Math.round(30+r*70) + "%, var(--line))"
-                  : "var(--line)";
-      h.push('<button class="day-pill' + (d===t?" is-today":"") + '" data-act="goto" data-d="' + d + '" ' +
-        'aria-pressed="' + (d===viewDate) + '">' +
-        '<span class="dw">' + (d===t ? "Heute" : DOW[dd.getDay()]) + '</span>' +
-        '<span class="dd">' + dd.getDate() + '</span>' +
-        '<span class="bar" style="background:' + col + '"></span></button>');
+    var done = doneCount(viewDate, me);
+    var st = personStreak(me);
+    h.push('<section class="hero" id="hero">');
+    h.push('<div class="streak' + (st ? " an" : "") + '">' +
+      '<span class="n">' + st + '</span>' +
+      '<span class="u">' + (st === 1 ? "Tag am<br>Stück" : "Tage am<br>Stück") + '</span></div>');
+    h.push('<div class="txt"><span class="line">' + tagLine(done, st, viewDate === t) + '</span>' +
+      '<span class="sub">' + tagSub(done, viewDate === t) + '</span>');
+
+    // Die letzten sieben Tage als Kette: dabei gewesen oder nicht.
+    h.push('<div class="chain">');
+    for(var ci=6; ci>=0; ci--){
+      var cd = shift(t,-ci);
+      h.push('<span class="dot' + (doneCount(cd,me) > 0 ? " voll" : "") + (cd===t ? " heute" : "") +
+        '" style="' + (doneCount(cd,me) > 0 ? "background:" + colorOf(me) : "") + '" ' +
+        'title="' + esc(longDate(cd)) + '"></span>');
     }
     h.push('</div>');
 
-    var done = doneCount(viewDate, me), total = totalDaily();
-    var pct = Math.round(done/total*100);
-    var C = 2*Math.PI*27;
-    h.push('<section class="hero" id="hero">');
-    h.push('<div class="ring"><svg width="76" height="76" viewBox="0 0 76 76">' +
-      '<circle cx="38" cy="38" r="27" fill="none" stroke="var(--surface-3)" stroke-width="8"/>' +
-      '<circle cx="38" cy="38" r="27" fill="none" stroke="' + colorOf(me) + '" stroke-width="8" ' +
-        'stroke-linecap="round" stroke-dasharray="' + (C*pct/100).toFixed(1) + ' ' + C.toFixed(1) + '"/>' +
-      '</svg><div class="lbl">' + pct + '</div></div>');
-    h.push('<div class="txt"><span class="line">' + summaryLine(pct) + '</span>' +
-      '<span class="sub">' + done + ' von ' + total +
-      (viewDate === t ? " heute" : " am " + longDate(viewDate)) + '</span>');
     h.push('<div class="chips">');
     var ts = teamStreak();
     if(ts > 0) h.push('<span class="chip-s">🤝 <b>' + ts + '</b> gemeinsam</span>');
@@ -1071,22 +1065,21 @@
     if(sheetOpen) h.push(sheetHtml());
 
     root.innerHTML = h.join("");
-
-    var strip = document.getElementById("strip");
-    if(strip){
-      strip.scrollLeft = stripScroll === null ? strip.scrollWidth : stripScroll;
-      strip.addEventListener("scroll", function(){ stripScroll = strip.scrollLeft; }, {passive:true});
-    }
   }
 
-  function summaryLine(pct){
-    if(pct === 0)   return "Noch nichts. Auch gut.";
-    if(pct < 20)    return "Angefangen ist angefangen.";
-    if(pct < 45)    return "Läuft.";
-    if(pct < 70)    return "Das ist schon ein Tag.";
-    if(pct < 90)    return "Starker Tag.";
-    if(pct < 100)   return "Fast alles. Reicht dicke.";
-    return "Alles. Und jetzt nichts mehr müssen.";
+  /* Es geht um Dranbleiben, nicht um Menge: ab der ersten Kleinigkeit
+     zählt der Tag, alles weitere ist Zugabe. */
+  function tagLine(done, st, heute){
+    if(!heute) return done ? "Der Tag zählt." : "An dem Tag war nichts. Auch gut.";
+    if(!done)  return st >= 1 ? "Eine Kleinigkeit hält die Kette." : "Eine Kleinigkeit, und der Tag zählt.";
+    if(st >= 2) return "Der Tag zählt. " + st + " am Stück.";
+    return "Der Tag zählt.";
+  }
+  function tagSub(done, heute){
+    if(!done) return heute ? "Alles freiwillig. Nichts muss." : "Ein leerer Tag ist auch ein Tag.";
+    var wort = done === 1 ? "eine Kleinigkeit" : done + " Kleinigkeiten";
+    return heute ? "Heute " + wort + " — alles weitere ist Zugabe."
+                 : wort.charAt(0).toUpperCase() + wort.slice(1) + " an dem Tag.";
   }
 
   function rowHtml(hb){
@@ -1310,7 +1303,6 @@
       me = el.getAttribute("data-id");
       try { localStorage.setItem("kur.me", me); } catch(e){}
       sheetOpen = false;
-      stripScroll = null;
       render();
       maybeGreet();
       return;
@@ -1363,7 +1355,6 @@
       if(adding) cur.push(i); else cur.splice(at,1);
       cur.sort(function(a,b){ return a-b; });
 
-      var before = ratio(viewDate, me);
       applyLocal(viewDate, me, "selbst", cur);
       render();
       save(viewDate, me, "selbst", cur);
@@ -1376,7 +1367,6 @@
         cat.cheer(dn);
         dayMilestone(dn);
       }
-      celebrate(before, ratio(viewDate, me));
       return;
     }
   });
@@ -1397,7 +1387,6 @@
 
   /* Ein Haken: erst eintragen, dann feiern. */
   function change(hid, val, positive){
-    var before = ratio(viewDate, me);
     applyLocal(viewDate, me, hid, val);
     render();
     save(viewDate, me, hid, val);
@@ -1413,34 +1402,9 @@
       cat.cheer(n);
       dayMilestone(n);
     }
-    celebrate(before, ratio(viewDate, me));
   }
 
   /* Meilensteine: einmal pro Tag und Schwelle, nicht bei jedem Klick. */
-  function celebrate(before, after){
-    if(after <= before) return;
-    var marks = [
-      {at:1,    msg:"Alles erledigt. Und jetzt nichts mehr müssen. 🎉", big:true},
-      {at:0.75, msg:"Drei Viertel. Stark. 💪"},
-      {at:0.5,  msg:"Die Hälfte steht. ✨"},
-      {at:0.25, msg:"Ein Viertel. Läuft. 🌱"}
-    ];
-    for(var i=0;i<marks.length;i++){
-      var m = marks[i];
-      if(before < m.at && after >= m.at){
-        var key = viewDate + ":" + m.at;
-        if(flashOnce[key]) return;
-        flashOnce[key] = true;
-        flash(m.msg, false, 3600);
-        var hero = document.getElementById("hero");
-        if(hero) hero.classList.add("blitz");
-        if(m.big){ rain(); buzz([15,70,15,70,25]); }
-        else { buzz([10,50,10]); }
-        return;
-      }
-    }
-  }
-
   /* ==================================================================
      Statusleiste
      ================================================================== */

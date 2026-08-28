@@ -132,26 +132,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @keyframes fade{from{opacity:0}to{opacity:1}}
 
 /* ---------------------------------------------------------------
-   Tagesstreifen
-   --------------------------------------------------------------- */
-.strip{
-  display:flex;gap:7px;overflow-x:auto;scroll-snap-type:x proximity;
-  margin:0 -14px;padding:2px 14px 4px;scrollbar-width:none;
-}
-.strip::-webkit-scrollbar{display:none}
-.day-pill{
-  flex:0 0 auto;width:46px;padding:7px 0 8px;border-radius:14px;
-  display:flex;flex-direction:column;align-items:center;gap:3px;
-  border:1.5px solid var(--line);background:var(--surface);scroll-snap-align:end;
-  transition:transform .15s ease;
-}
-.day-pill .dw{font-size:10.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
-.day-pill .dd{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
-.day-pill .bar{width:20px;height:3px;border-radius:2px;background:var(--line)}
-.day-pill[aria-pressed="true"]{border-color:var(--ink);background:var(--surface-2);transform:translateY(-1px)}
-.day-pill.is-today .dw{color:var(--flame);font-weight:700}
-
-/* ---------------------------------------------------------------
    Heldenkarte: Ring, Streak, Team
    --------------------------------------------------------------- */
 .hero{
@@ -159,13 +139,25 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   box-shadow:var(--shadow);padding:18px;display:flex;align-items:center;gap:16px;
   position:relative;overflow:hidden;
 }
-.hero .ring{flex:0 0 auto;position:relative}
-.hero .ring svg{display:block;transform:rotate(-90deg)}
-.hero .ring circle{transition:stroke-dasharray .6s cubic-bezier(.2,.9,.3,1)}
-.hero .ring .lbl{
-  position:absolute;inset:0;display:grid;place-items:center;
-  font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;
+/* Nicht wie viel heute steht, sondern wie viele Tage am Stück. */
+.hero .streak{
+  flex:0 0 auto;width:76px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  color:var(--muted);
 }
+.hero .streak .n{
+  font-family:Fraunces,Georgia,serif;font-size:38px;font-weight:600;line-height:1;
+  font-variant-numeric:tabular-nums;color:var(--line);
+}
+.hero .streak.an .n{color:var(--flame)}
+.hero .streak .u{font-size:10.5px;line-height:1.2;text-align:center;letter-spacing:.03em}
+
+/* Die letzten sieben Tage: dabei oder nicht. */
+.hero .chain{display:flex;gap:5px;margin-top:7px}
+.hero .dot{
+  width:9px;height:9px;border-radius:50%;background:var(--surface-2);
+  border:1.5px solid transparent;
+}
+.hero .dot.heute{border-color:var(--muted)}
 .hero .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .hero .line{font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:600;
   line-height:1.15;text-wrap:balance}
