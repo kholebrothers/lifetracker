@@ -125,7 +125,11 @@ async function putEntry(db, body) {
   return { ok: true };
 }
 
-/** Erlaubt sind: true, eine kleine Zahl, oder eine Liste kleiner Zahlen. */
+/**
+ * Erlaubt sind: true, eine kleine Zahl, eine Liste kleiner Zahlen, oder ein
+ * kleines Mess-Objekt — das braucht der automatische Tracker, der Minuten
+ * statt Häkchen schreibt.
+ */
 function normalize(value) {
   if (value === true) return true;
   if (typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 99) {
@@ -136,6 +140,18 @@ function normalize(value) {
     if (list.length > 64) throw bad("Zu viele Werte");
     if (!list.length) throw bad("Leere Liste");
     return [...new Set(list)].sort((a, b) => a - b);
+  }
+  if (value && typeof value === "object") {
+    const keys = Object.keys(value);
+    if (!keys.length || keys.length > 8) throw bad("Objekt hat die falsche Größe");
+    const out = {};
+    for (const k of keys) {
+      if (!/^[a-z]{1,4}$/.test(k)) throw bad("Schlüssel ungültig");
+      const n = value[k];
+      if (!Number.isInteger(n) || n < 0 || n > 100000) throw bad("Messwert ungültig");
+      out[k] = n;
+    }
+    return out;
   }
   throw bad("Wert ungültig");
 }
