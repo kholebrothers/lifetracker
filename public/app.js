@@ -482,6 +482,134 @@
   }
 
 
+
+  /* ==================================================================
+     Automatischer Tracker
+
+     Kein Haekchen, sondern Messung: wann war die App offen, wie lange,
+     wie oft. Aus dem Abstand zwischen dem letzten Oeffnen am Abend und
+     dem ersten am naechsten Morgen wird die Nacht geschaetzt.
+     ================================================================== */
+  var APP_ID = "app";
+  var NACHT_MIN = 180, NACHT_MAX = 840;   // 3 bis 14 Stunden gelten als Nacht
+
+  function appRec(date, pid){
+    var v = get(date, pid || me, APP_ID);
+    return (v && typeof v === "object" && !Array.isArray(v)) ? v : null;
+  }
+  function minuteOfDay(d){ return d.getHours()*60 + d.getMinutes(); }
+  function clock(m){ return Math.floor(m/60)%24 + ":" + pad(m%60); }
+  function span(m){
+    if(m < 60) return m + " min";
+    var h = Math.floor(m/60), r = m%60;
+    return r ? h + " h " + r + " min" : h + " h";
+  }
+
+  /* Die Nacht, die in diesen Tag hineinfuehrt.
+     Am liebsten die tatsaechlich gemessene Pause (g/gs) — die stimmt auch,
+     wenn jemand um halb eins noch mal reinschaut. Sonst der Umweg ueber
+     letztes Oeffnen am Vortag und erstes an diesem Tag. */
+  function nacht(date){
+    var heute = appRec(date);
+    if(heute && heute.g >= NACHT_MIN && heute.g <= NACHT_MAX && heute.gs != null){
+      return {min:heute.g, von:heute.gs, bis:(heute.gs + heute.g) % 1440, gemessen:true};
+    }
+    var vor = appRec(shift(date,-1));
+    if(!vor || !heute || vor.l == null || heute.f == null) return null;
+    var m = (1440 - vor.l) + heute.f;
+    if(m < NACHT_MIN || m > NACHT_MAX) return null;
+    return {min:m, von:vor.l, bis:heute.f, gemessen:false};
+  }
+
+  var tracker = (function(){
+    var tag = null, rec = null, dirty = false, lastFlush = 0, beats = 0;
+
+    function frisch(){
+      var m = minuteOfDay(new Date());
+      return {f:m, l:m, m:0, n:0};
+    }
+    function laden(){
+      tag = today();
+      var vorhanden = appRec(tag);
+      rec = vorhanden
+        ? {f:vorhanden.f, l:vorhanden.l, m:vorhanden.m||0, n:vorhanden.n||0,
+           g:vorhanden.g||0, gs:vorhanden.gs}
+        : frisch();
+      if(!rec.g){ delete rec.g; delete rec.gs; }
+    }
+    function stempel(){
+      var m = minuteOfDay(new Date());
+      if(rec.f == null || m < rec.f) rec.f = m;
+      rec.l = m;
+      dirty = true;
+      applyLocal(tag, me, APP_ID, rec);
+    }
+    /* Wie lange war zwischen dem letzten Lebenszeichen und jetzt nichts?
+       Das ist die Offline-Zeit — nachts eben der Schlaf. */
+    function luecke(){
+      var vorher = 0;
+      try { vorher = +localStorage.getItem("kur.app.zuletzt") || 0; } catch(e){}
+      merken();
+      if(!vorher) return;
+      var min = Math.round((Date.now() - vorher) / 60000);
+      if(min < NACHT_MIN || min > NACHT_MAX) return;
+      if((rec.g || 0) >= min) return;          // eine längere steht schon
+      rec.g = min;
+      rec.gs = minuteOfDay(new Date(vorher));
+      dirty = true;
+    }
+    function merken(){
+      try { localStorage.setItem("kur.app.zuletzt", Date.now()); } catch(e){}
+    }
+
+    function geoeffnet(){
+      if(!me) return;
+      if(tag !== today()){ schreiben(true); laden(); }
+      luecke();
+      rec.n = (rec.n || 0) + 1;
+      stempel();
+      schreiben(true);
+    }
+    function schlag(){
+      if(!me || document.hidden) return;
+      if(tag !== today()){ schreiben(true); laden(); rec.n = (rec.n||0) + 1; }
+      rec.m = (rec.m || 0) + 1;
+      stempel();
+      merken();
+      beats++;
+      if(beats % 5 === 0) render();     // sparsam neu zeichnen
+      schreiben(false);
+    }
+    /* Hoechstens alle fuenf Minuten schreiben — ausser beim Weggehen. */
+    function schreiben(sofort){
+      if(!me || !rec || !dirty) return;
+      var now = Date.now();
+      if(!sofort && now - lastFlush < 300000) return;
+      lastFlush = now;
+      dirty = false;
+      var body = JSON.stringify({date:tag, person:me, habit:APP_ID, value:rec});
+      try {
+        fetch("/api/entry", {
+          method:"POST", headers:{"content-type":"application/json"},
+          body:body, keepalive:true
+        });
+      } catch(e){}
+    }
+
+    function start(){
+      if(!me) return;
+      laden();
+      geoeffnet();
+      setInterval(schlag, 60000);
+      addEventListener("visibilitychange", function(){
+        if(document.hidden){ merken(); schreiben(true); }
+        else geoeffnet();
+      });
+      addEventListener("pagehide", function(){ merken(); schreiben(true); });
+    }
+    return {start:start};
+  })();
+
   /* ==================================================================
      Die Katze
 
@@ -831,7 +959,7 @@
       return;
     }
 
-    if(!catStarted){ catStarted = true; setTimeout(cat.start, 900); }
+    if(!catStarted){ catStarted = true; setTimeout(cat.start, 900); tracker.start(); }
 
     h.push('<div class="strip" id="strip">');
     for(var i=13;i>=0;i--){
@@ -886,6 +1014,8 @@
       g.habits.forEach(function(hb){ h.push(rowHtml(hb)); });
       h.push('</div></section>');
     });
+
+    h.push(trackerHtml());
 
     var picked = get(viewDate, me, "selbst") || [];
     h.push('<section class="group"><h2>Das Selbst-Rad<span class="of">' +
@@ -1049,6 +1179,66 @@
     if(!r) return "var(--surface-2)";
     var pct = r < 0.2 ? 24 : r < 0.4 ? 44 : r < 0.65 ? 66 : 92;
     return "color-mix(in oklab, var(--flame) " + pct + "%, var(--surface-2))";
+  }
+
+
+  /* Die Karte an der Stelle, wo vorher "Grenzen" stand. */
+  function trackerHtml(){
+    var d = viewDate, heute = d === today();
+    var r = appRec(d), n = nacht(d);
+
+    var h = ['<section class="group"><h2>Automatisch<span class="of">gemessen</span></h2>' +
+      '<div class="card track">'];
+
+    if(!r && !n){
+      h.push('<p class="tr-leer">Wird gemessen, sobald die App ein paar Mal offen war. ' +
+        'Nichts anzukreuzen — das läuft von allein.</p>');
+      h.push('</div></section>');
+      return h.join("");
+    }
+
+    if(r){
+      h.push('<div class="tr-row"><span class="tr-k">' + (heute ? "Heute in der App" : "In der App") +
+        '</span><span class="tr-v">' + span(r.m || 0) + '</span></div>');
+      var teile = [];
+      if(r.n) teile.push(r.n === 1 ? "einmal geöffnet" : r.n + " Mal geöffnet");
+      if(r.f != null && r.l != null) teile.push(clock(r.f) + " bis " + clock(r.l));
+      if(teile.length) h.push('<p class="tr-sub">' + teile.join(" · ") + '</p>');
+    }
+
+    if(n){
+      h.push('<div class="tr-row"><span class="tr-k">Nacht davor</span>' +
+        '<span class="tr-v">' + span(n.min) + '</span></div>');
+      h.push('<p class="tr-sub">' + clock(n.von) + " bis " + clock(n.bis) +
+        (n.gemessen ? ' nichts angefasst — so lange war die App zu.'
+                    : ' nichts angefasst — daraus geschätzt.') + '</p>');
+    } else if(r) {
+      h.push('<p class="tr-sub">Für die Nacht davor fehlen noch Messpunkte.</p>');
+    }
+
+    // Die letzten sieben Nächte als Balken, Skala zehn Stunden.
+    var naechte = [], summe = 0, zahl = 0;
+    for(var i=6;i>=0;i--){
+      var dd = shift(d,-i), nn = nacht(dd);
+      naechte.push({d:dd, n:nn});
+      if(nn){ summe += nn.min; zahl++; }
+    }
+    if(zahl >= 2){
+      h.push('<div class="tr-bars">');
+      naechte.forEach(function(x){
+        var hoch = x.n ? Math.max(6, Math.round(Math.min(1, x.n.min/600) * 46)) : 0;
+        h.push('<span class="tr-bar" title="' +
+          (x.n ? esc(longDate(x.d) + ": " + span(x.n.min)) : esc(longDate(x.d) + ": keine Messung")) + '">' +
+          '<span class="tr-stab" style="height:' + hoch + 'px"></span>' +
+          '<span class="tr-tag">' + DOW[parse(x.d).getDay()].slice(0,2) + '</span></span>');
+      });
+      h.push('</div>');
+      h.push('<p class="tr-sub">Schnitt der letzten ' + zahl + ' Nächte: ' +
+        span(Math.round(summe/zahl)) + '.</p>');
+    }
+
+    h.push('</div></section>');
+    return h.join("");
   }
 
   /* Beim allerersten Mal: worum es geht, und eine Unterschrift darunter. */

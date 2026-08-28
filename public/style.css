@@ -479,6 +479,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 
 /* ---------------------------------------------------------------
+   Automatisch gemessen
+   --------------------------------------------------------------- */
+.track{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}
+.tr-row{display:flex;align-items:baseline;gap:12px;padding-top:6px}
+.tr-k{font-size:14.5px}
+.tr-v{
+  margin-left:auto;font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.tr-sub{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.tr-leer{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
+.tr-bars{display:flex;align-items:flex-end;gap:6px;height:64px;margin-top:12px}
+.tr-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%}
+.tr-stab{
+  width:100%;max-width:26px;border-radius:4px 4px 2px 2px;
+  background:color-mix(in oklab, var(--sage) 60%, var(--surface-2));
+}
+.tr-bar .tr-tag{font-size:9.5px;color:var(--muted);letter-spacing:.04em}
+
+/* ---------------------------------------------------------------
    Die Katze
    --------------------------------------------------------------- */
 #cat{
