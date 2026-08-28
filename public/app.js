@@ -8,43 +8,43 @@
 
   var GROUPS = [
     {id:"bauch", title:"Bauch & Start in den Tag", habits:[
-      {id:"wasser",  name:"Warmes Wasser nach dem Aufstehen"},
-      {id:"eier",    name:"Zwei Eier", type:"count", target:2},
-      {id:"chia",    name:"Chia + Flohsamen + Ballaststoffe", hint:"am Abend vorher einlegen"},
-      {id:"aepfel",  name:"Geköchelte Äpfel mit Zimt", hint:"weckt den Verdauungstrakt"},
-      {id:"pause",   name:"10–12 Stunden Verdauungspause"},
+      {id:"wasser",  name:"Warmes Wasser nach dem Aufstehen", when:"morgen"},
+      {id:"eier",    name:"Zwei Eier", type:"count", target:2, when:"morgen"},
+      {id:"chia",    name:"Chia + Flohsamen + Ballaststoffe", hint:"am Abend vorher einlegen", when:"abend"},
+      {id:"aepfel",  name:"Geköchelte Äpfel mit Zimt", hint:"weckt den Verdauungstrakt", when:"morgen"},
+      {id:"pause",   name:"10–12 Stunden Verdauungspause", when:"abend"},
       {id:"furz",    name:"Ab und zu furzen"}
     ]},
     {id:"teller", title:"Auf den Teller", habits:[
-      {id:"walnuesse",  name:"Walnüsse", hint:"eine Handvoll"},
-      {id:"sprossen",   name:"Brokkoli-Sprossen"},
-      {id:"beeren",     name:"Beeren"},
+      {id:"walnuesse",  name:"Walnüsse", hint:"eine Handvoll", when:"tag"},
+      {id:"sprossen",   name:"Brokkoli-Sprossen", when:"tag"},
+      {id:"beeren",     name:"Beeren", when:"tag"},
       {id:"fermentiert",name:"Fermentiertes", hint:"Sauerkraut, Kimchi, Kefir, Joghurt"},
-      {id:"schoko",     name:"Dunkle Schokolade", hint:"ein, zwei Stücke"}
+      {id:"schoko",     name:"Dunkle Schokolade", hint:"ein, zwei Stücke", when:"tag"}
     ]},
     {id:"bewegung", title:"Bewegung", habits:[
-      {id:"spaz-m",  name:"Morgens spazieren"},
-      {id:"spaz-a",  name:"Abends spazieren"},
-      {id:"bewegen", name:"Etwas Bewegung"},
+      {id:"spaz-m",  name:"Morgens spazieren", when:"morgen"},
+      {id:"spaz-a",  name:"Abends spazieren", when:"abend"},
+      {id:"bewegen", name:"Etwas Bewegung", when:"tag"},
       {id:"sport",   name:"Sport", type:"weekly", target:2},
       {id:"hiit",    name:"HIIT-Training", type:"weekly", target:2, hint:"kurz und knackig"}
     ]},
     {id:"kopf", title:"Kopf & Ruhe", habits:[
-      {id:"meditation",  name:"Meditation"},
-      {id:"leere",       name:"An nichts denken", type:"count", target:4, hint:"2–3 Minuten, alle 2–3 Stunden"},
-      {id:"revue",       name:"Den Tag Revue passieren lassen"},
-      {id:"emotionen",   name:"Emotionen verarbeiten"},
+      {id:"meditation",  name:"Meditation", when:"morgen"},
+      {id:"leere",       name:"An nichts denken", type:"count", target:4, hint:"2–3 Minuten, alle 2–3 Stunden", when:"tag"},
+      {id:"revue",       name:"Den Tag Revue passieren lassen", when:"abend"},
+      {id:"emotionen",   name:"Emotionen verarbeiten", when:"abend"},
       {id:"erinnerung",  name:"Positive Erinnerungen erinnern"},
-      {id:"outlook",     name:"Positiver Outlook", hint:"eine kleine Sache für morgen, auf die du dich freust"}
+      {id:"outlook",     name:"Positiver Outlook", hint:"eine kleine Sache für morgen, auf die du dich freust", when:"abend"}
     ]},
     {id:"wachstum", title:"Wachstum", habits:[
-      {id:"lesen",     name:"Lesen"},
+      {id:"lesen",     name:"Lesen", when:"abend"},
       {id:"finanzen",  name:"Finanzberater sprechen & Ziel klarmachen"},
       {id:"kreativ",   name:"Etwas Kreatives, 1+ Stunde", type:"weekly", target:2},
       {id:"verrueckt", name:"Etwas machen, „das man nicht macht“", hint:"ruhig ein bisschen peinlich"}
     ]},
     {id:"naehe", title:"Nähe", habits:[
-      {id:"kuscheln", name:"Kuscheln und umarmen"},
+      {id:"kuscheln", name:"Kuscheln und umarmen", when:"abend"},
       {id:"liebe",    name:"Liebe rein- und rauslassen"}
     ]}
   ];
@@ -691,31 +691,81 @@
     }
     function pick(list){ return list[(Math.random()*list.length)|0]; }
 
-    /* Was heute noch offen ist — daraus werden die Stupser. */
-    function openHabit(){
-      if(!me) return null;
-      var offen = dailyHabits().filter(function(h){
-        return h.id !== VERBOT.id && !get(today(), me, h.id);
-      });
-      return offen.length ? pick(offen) : null;
+    /* ---- Buddy ---------------------------------------------------
+       Die Katze fuehrt durch den Tag: sie schlaegt genau eine kleine
+       Sache vor, die gerade passt, und laest jede offen. Sie zaehlt nie
+       auf, was fehlt, und bewertet keinen Tag. Der Massstab ist die
+       Kette, nicht die Menge. */
+    function phase(){
+      var h = new Date().getHours();
+      if(h < 5)  return "spaet";
+      if(h < 11) return "morgen";
+      if(h < 17) return "tag";
+      if(h < 22) return "abend";
+      return "spaet";
     }
-    function nudge(){
-      var n = me ? doneCount(today(), me) : 0;
-      if(!n) return pick([
-        "Noch nichts heute. Ich warte hier.",
-        "Ein Häkchen. Nur eins. Für mich?",
-        "Wir könnten anfangen. Oder liegen. Beides gut."
-      ]);
-      var h = openHabit();
-      if(h && Math.random() < 0.7) return pick([
-        "„" + h.name + "“ guckt dich an.",
-        h.name + "? Nur so eine Idee.",
-        "Ich hätte da noch: " + h.name + "."
-      ]);
+    /* Ein Vorschlag, der zur Tageszeit passt — sonst irgendeiner. */
+    function vorschlag(){
+      if(!me) return null;
+      var jetzt = phase(), t = today();
+      var offen = dailyHabits().filter(function(h){
+        return h.id !== VERBOT.id && !get(t, me, h.id);
+      });
+      if(!offen.length) return null;
+      var passend = offen.filter(function(h){
+        return h.when === jetzt || (jetzt === "spaet" && h.when === "abend");
+      });
+      return pick(passend.length ? passend : offen);
+    }
+    function angebot(h){
+      if(!h) return "";
       return pick([
-        "Läuft doch.", "Du warst heute fleißig. Ich lag nur rum.",
-        "Weiter so. Ich beaufsichtige das.", "Miau. (Anerkennend.)"
+        " Wie wär's mit „" + h.name + "“?",
+        " " + h.name + " wäre so eine.",
+        " Zum Beispiel " + h.name + ".",
+        " Ich hätte da: " + h.name + "."
       ]);
+    }
+
+    function buddy(){
+      if(!me) return "";
+      var t = today(), n = doneCount(t, me), st = personStreak(me), p = phase();
+      var v = vorschlag();
+
+      if(n === 0){
+        var auftakt = p === "morgen" ? pick([
+              "Guten Morgen. Eine Kleinigkeit, und der Tag zählt schon.",
+              "Der Tag ist noch ganz leer. Das Schöne daran: eine Sache reicht."
+            ])
+          : p === "tag" ? pick([
+              "Mittendrin. Eine Kleinigkeit reicht für heute.",
+              "Immer noch Zeit für eine kleine Sache."
+            ])
+          : p === "abend" ? pick([
+              "Der Abend ist ein guter Zeitpunkt für was Kleines.",
+              "Noch ein bisschen Abend übrig. Eine Sache genügt."
+            ])
+          : pick([
+              "Spät. Eine Kleinigkeit geht immer noch — und wenn nicht, auch gut.",
+              "Wir zwei sind noch wach. Eine kleine Sache, mehr braucht es nicht."
+            ]);
+        if(st >= 1 && Math.random() < 0.5){
+          auftakt = st === 1 ? "Gestern hat gezählt. Heute reicht wieder eine Kleinigkeit."
+                             : st + " Tage am Stück. Eine Kleinigkeit hält die Kette.";
+        }
+        return auftakt + (Math.random() < 0.65 ? angebot(v) : "");
+      }
+
+      // Der Tag ist gesichert — ab hier ist alles freiwillig.
+      var satt = pick([
+        "Der Tag zählt schon. Alles weitere ist Zugabe.",
+        "Heute steht was. Der Rest ist geschenkt.",
+        "Du warst da. Mehr war nie der Deal.",
+        "Nicht perfekt. Aber täglich. Läuft."
+      ]);
+      if(st >= 3 && Math.random() < 0.4) satt = st + " Tage am Stück. Ich zähl die mit.";
+      if(v && Math.random() < 0.35) satt += angebot(v) + " Ganz ohne Druck.";
+      return satt;
     }
 
     /* ---- Szenen -------------------------------------------------- */
@@ -767,7 +817,7 @@
       setTimeout(function(){ pose("sit"); }, dur);
 
       // Ab und zu ein Wort dazu.
-      if(Math.random() < 0.45) setTimeout(function(){ bubble(nudge()); }, dur + 400);
+      if(Math.random() < 0.45) setTimeout(function(){ bubble(buddy()); }, dur + 400);
       next(10000, 20000);
     }
 
@@ -811,7 +861,7 @@
         bubble(pick(["Da war was!","Mein Schwanz. Schon wieder.","Verfolgungsjagd."]));
       } else {
         pose("purr", 1500);
-        bubble(pets === 1 ? "Oh. Hallo." : nudge());
+        bubble(pets === 1 ? "Oh. Hallo." : buddy());
         burstAt(btn, {count:8, power:4, scale:0.8,
           colors:[css("--berry"), css("--yolk")]});
       }
@@ -829,19 +879,35 @@
       if(k > 0.75 && Math.random() < 0.7){ zoomies(); }
       else { pose("hop", 620); }
       if(Date.now() - lastSay < 1500){ /* der Bonus hat gerade schon was gesagt */ }
-      else if(n === 1) bubble(pick(["Los geht's.","Der erste. Immer der schwerste."]));
-      else if(n === 5) bubble("Fünf. Ich zähle mit.");
-      else if(n === 10) bubble("Zehn! Ich bin ganz aufgeregt.");
-      else if(Math.random() < 0.22) bubble(pick(["Noch eins?","Sehr gut.","Weiter, weiter."]));
+      else if(n === 1){
+        var st = personStreak(me);
+        bubble(st >= 2 ? "Das war's schon. " + st + " Tage am Stück."
+                       : pick(["Das war's schon. Der Tag zählt.",
+                               "Fertig. Mehr war nie nötig."]));
+      }
+      else if(Math.random() < 0.25) bubble(pick([
+        "Zugabe.", "Freiwillig ist das Schönste.", "Schau an.", "Nur zu, wenn du magst."
+      ]));
       next(9000, 16000);
     }
 
-    /* Lange nichts passiert? Dann meldet sie sich von selbst. */
+    /* Lange nichts passiert? Dann meldet sie sich von selbst — und einmal,
+       wenn der Tag in seinen naechsten Abschnitt kippt. */
+    var letztePhase = null;
     setInterval(function(){
       if(calm() || !me || document.hidden) return;
-      if(Date.now() - lastPoke < 150000) return;
+      var jetzt = phase();
+      if(letztePhase && jetzt !== letztePhase){
+        letztePhase = jetzt;
+        lastPoke = Date.now();
+        bubble(buddy(), 5000);
+        pose("hop", 600);
+        return;
+      }
+      letztePhase = jetzt;
+      if(Date.now() - lastPoke < 300000) return;
       lastPoke = Date.now();
-      bubble(nudge(), 4200);
+      bubble(buddy(), 4600);
       pose("hop", 600);
     }, 30000);
 
