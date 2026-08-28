@@ -531,9 +531,10 @@
     if(pets >= 10) el.classList.add("has-bow");
 
     function band(){
-      // Unteres Drittel, aber nicht auf der Statusleiste.
-      var top = Math.max(80, innerHeight - 190);
-      return top + Math.random() * 70;
+      // Sie wohnt am unteren Rand — hoch genug, dass sie nicht auf der
+      // Statusleiste sitzt, tief genug, dass sie den Inhalt nicht zudeckt.
+      var top = Math.max(70, innerHeight - 132);
+      return top + Math.random() * 42;
     }
     function place(x, y, ms){
       pos.x = x; pos.y = y;
