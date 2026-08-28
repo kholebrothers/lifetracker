@@ -169,8 +169,31 @@
     while(ok(d) && n < 400){ n++; d = shift(d,-1); }
     return n;
   }
+  /* Ein ausgelassener Tag beendet den Lauf nicht — zwei hintereinander schon.
+     Ein einzelner Aussetzer stoert die Gewohnheit nachweislich kaum; was
+     schadet, ist das Gefuehl, die Kette sei sowieso hin. */
   function personStreak(pid){
-    return streakFrom(today(), function(d){ return doneCount(d,pid) > 0; });
+    var d = today();
+    if(!dabei(d, pid)) d = shift(d,-1);          // heute ist noch offen
+    var n = 0, luecke = 0;
+    for(var i=0;i<400;i++){
+      if(dabei(d, pid)){ n++; luecke = 0; }
+      else { luecke++; if(luecke >= 2) break; }
+      d = shift(d,-1);
+    }
+    return n;
+  }
+
+  /* An wie vielen der letzten sieben Tage war jemand da? */
+  function letzteSieben(pid, bis){
+    var n = 0;
+    for(var i=0;i<7;i++) if(dabei(shift(bis,-i), pid)) n++;
+    return n;
+  }
+
+  /* Gestern nichts, heute noch nichts — der Moment, in dem es kippt. */
+  function gesternLeer(pid){
+    return !dabei(shift(today(),-1), pid);
   }
   /* Gemeinsam heißt: alle, die an dem Tag schon dabei waren, haben etwas. */
   /* Die Unterschrift liegt als eigener Eintrag im Log — sie zaehlt bei keinem
@@ -184,6 +207,10 @@
     return false;
   }
 
+  /* War jemand an dem Tag dabei? Genau eine Stelle entscheidet das —
+     spaeter haengt hier das eigene Minimum dran. */
+  function dabei(date, pid){ return doneCount(date, pid) > 0; }
+
   function activePeople(date){
     var t = parse(date).getTime() + 86399000;
     var list = state.people.filter(function(p){ return !p.created_at || p.created_at <= t; });
@@ -192,14 +219,14 @@
   function teamDay(date){
     var list = activePeople(date);
     if(!list.length) return false;
-    return list.every(function(p){ return doneCount(date,p.id) > 0; });
+    return list.every(function(p){ return dabei(date, p.id); });
   }
   function teamStreak(){ return streakFrom(today(), teamDay); }
   /* Der laengste Lauf dieser Person, so weit das Log zurueckreicht. */
   function bestStreak(pid){
     var best = 0, run = 0, d = shift(today(), -(HEAT_DAYS-1));
     for(var i=0;i<HEAT_DAYS;i++){
-      run = doneCount(d, pid) > 0 ? run+1 : 0;
+      run = dabei(d, pid) ? run+1 : 0;
       if(run > best) best = run;
       d = shift(d,1);
     }
@@ -220,7 +247,7 @@
   function teamRatio(date){
     var list = activePeople(date);
     if(!list.length) return 0;
-    var da = list.filter(function(p){ return doneCount(date,p.id) > 0; }).length;
+    var da = list.filter(function(p){ return dabei(date, p.id); }).length;
     return da / list.length;
   }
 
@@ -639,7 +666,10 @@
       {ab:1,  t:"Mittendrin. Eine Kleinigkeit reicht für heute.{v}", wenn:function(c){ return c.p === "tag"; }},
       {ab:1,  t:"Der Abend ist ein guter Zeitpunkt für was Kleines.{v}", wenn:function(c){ return c.p === "abend"; }},
       {ab:1,  t:"Spät. Eine Kleinigkeit geht immer noch — und wenn nicht, auch gut.", wenn:function(c){ return c.p === "spaet"; }},
-      {ab:2,  t:"Gestern hat gezählt. Heute reicht wieder eine Kleinigkeit.{v}", wenn:function(c){ return c.st === 1; }},
+      {ab:2,  t:"Gestern hat gezählt. Heute reicht wieder eine Kleinigkeit.{v}", wenn:function(c){ return c.st === 1 && !c.gesternLeer; }},
+      {ab:2,  t:"Gestern war nichts. Einmal auslassen ist nichts — zweimal wär schade.{v}", wenn:function(c){ return c.gesternLeer; }},
+      {ab:5,  t:"Ein freier Tag gehört dazu. Heute wieder eine Kleinigkeit, dann läuft's weiter.{v}", wenn:function(c){ return c.gesternLeer; }},
+      {ab:9,  t:"Die Kette hat ein Loch. Das ist normal — sie reißt erst, wenn zwei nebeneinander liegen.{v}", wenn:function(c){ return c.gesternLeer; }},
       {ab:3,  t:"{st} Tage am Stück. Eine Kleinigkeit hält die Kette.{v}", wenn:function(c){ return c.st >= 2; }},
       {ab:4,  t:"Ich hab mich schon hingesetzt. Fang du an, ich guck zu.{v}"},
       {ab:5,  t:"Wir müssen heute nichts reißen. Nur da sein.{v}"},
@@ -860,6 +890,8 @@
         best: me ? bestStreak(me) : 0,
         name: me ? personName(me) : "",
         p: phase(),
+        gesternLeer: me ? gesternLeer(me) : false,
+        sieben: me ? letzteSieben(me, t) : 0,
         v: v,
         vtext: v ? angebot(v) : ""
       };
@@ -1196,18 +1228,20 @@
     var done = doneCount(viewDate, me);
     var st = personStreak(me);
     h.push('<section class="hero" id="hero">');
+    var sieben = letzteSieben(me, t);
     h.push('<div class="streak' + (st ? " an" : "") + '">' +
       '<span class="n">' + st + '</span>' +
-      '<span class="u">' + (st === 1 ? "Tag am<br>Stück" : "Tage am<br>Stück") + '</span></div>');
+      '<span class="u">' + (st === 1 ? "Tag<br>dabei" : "Tage<br>dabei") + '</span></div>');
     h.push('<div class="txt"><span class="line">' + tagLine(done, st, viewDate === t) + '</span>' +
-      '<span class="sub">' + tagSub(done, viewDate === t) + '</span>');
+      '<span class="sub">' + tagSub(done, viewDate === t) +
+      (viewDate === t ? ' · ' + sieben + ' von 7 Tagen' : '') + '</span>');
 
     // Die letzten sieben Tage als Kette: dabei gewesen oder nicht.
     h.push('<div class="chain">');
     for(var ci=6; ci>=0; ci--){
       var cd = shift(t,-ci);
-      h.push('<span class="dot' + (doneCount(cd,me) > 0 ? " voll" : "") + (cd===t ? " heute" : "") +
-        '" style="' + (doneCount(cd,me) > 0 ? "background:" + colorOf(me) : "") + '" ' +
+      h.push('<span class="dot' + (dabei(cd,me) ? " voll" : "") + (cd===t ? " heute" : "") +
+        '" style="' + (dabei(cd,me) ? "background:" + colorOf(me) : "") + '" ' +
         'title="' + esc(longDate(cd)) + '"></span>');
     }
     h.push('</div>');
@@ -1303,6 +1337,7 @@
      zählt der Tag, alles weitere ist Zugabe. */
   function tagLine(done, st, heute){
     if(!heute) return done ? "Der Tag zählt." : "An dem Tag war nichts. Auch gut.";
+    if(!done && gesternLeer(me) && st >= 1) return "Gestern war frei. Heute reicht wieder eine Kleinigkeit.";
     if(!done)  return st >= 1 ? "Eine Kleinigkeit hält die Kette." : "Eine Kleinigkeit, und der Tag zählt.";
     if(st >= 2) return "Der Tag zählt. " + st + " am Stück.";
     return "Der Tag zählt.";
