@@ -497,7 +497,9 @@
       parts.push({
         x:x, y:y,
         vx:Math.cos(a)*v, vy:Math.sin(a)*v,
-        g:0.24 + Math.random()*0.12,
+        form: opts.form || "eck",
+        drift: opts.drift ? (Math.random()-0.5)*opts.drift : 0,
+        g:(opts.g === undefined ? 0.24 + Math.random()*0.12 : opts.g),
         w:(4 + Math.random()*5)*sc, h:(3 + Math.random()*5)*sc,
         rot:Math.random()*Math.PI, vr:(Math.random()-0.5)*0.4,
         life:1, fade:(0.012 + Math.random()*0.012) / (opts.life || 1),
@@ -515,12 +517,18 @@
       p.x += p.vx; p.y += p.vy;
       p.rot += p.vr; p.life -= p.fade;
       if(p.life <= 0 || p.y > innerHeight + 40){ parts.splice(i,1); continue; }
+      if(p.drift) p.x += Math.sin(p.life*9) * p.drift;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       ctx.fillStyle = p.c;
-      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      if(p.form === "stern") stern(ctx, p.w);
+      else if(p.form === "rund"){
+        ctx.beginPath(); ctx.arc(0,0,p.w/2,0,Math.PI*2); ctx.fill();
+      } else {
+        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      }
       ctx.restore();
     }
     if(parts.length){
@@ -529,6 +537,125 @@
       ctx.clearRect(0,0,innerWidth,innerHeight);
       raf = null;
     }
+  }
+
+
+  /* ==================================================================
+     Das Effekt-Repertoire
+
+     Nicht jeder Haken loest etwas aus, und nie immer dasselbe. Jeder
+     Effekt hat ein "ab" (Kurtag) und teils einen Mindest-Lauf — so ist
+     auch in Woche drei noch etwas dabei, das man vorher nie gesehen hat.
+     Was oft kam, wird seltener; was noch nie kam, bevorzugt.
+     ================================================================== */
+  var EFFEKTE = [
+    {id:"welle", ab:1, tu:function(el){
+      var r = el.getBoundingClientRect();
+      var w = document.createElement("div");
+      w.className = "fx-welle";
+      w.style.left = (r.left + r.width/2) + "px";
+      w.style.top  = (r.top + r.height/2) + "px";
+      document.body.appendChild(w);
+      setTimeout(function(){ w.remove(); }, 900);
+    }},
+    {id:"regen", ab:3, lauf:3, tu:function(){ rain(); }},
+    {id:"kette", ab:5, tu:function(){
+      var dots = root.querySelectorAll(".hero .dot.voll");
+      [].forEach.call(dots, function(d, i){
+        setTimeout(function(){ d.classList.add("pling"); }, i*90);
+      });
+    }},
+    {id:"sterne", ab:8, tu:function(el){
+      burstAt(el, {count:20, power:8, form:"stern", scale:1.5, life:1.5,
+        colors:[css("--yolk"), "#F2D07A", css("--flame")], spread:"all"});
+    }},
+    {id:"katze", ab:10, tu:function(el){
+      var r = el.getBoundingClientRect();
+      cat.komm(r.left + r.width/2 - 36);
+    }},
+    {id:"funken", ab:12, tu:function(){
+      for(var i=0;i<3;i++) (function(k){
+        setTimeout(function(){
+          burst(innerWidth*Math.random(), -10,
+            {count:14, power:1.5, g:0.05, drift:1.4, form:"rund", scale:.7, life:3,
+             colors:[css("--yolk"), "#F4E2B0"], spread:"all"});
+        }, k*260);
+      })(i);
+    }},
+    {id:"feuerwerk", ab:14, lauf:7, tu:function(el){
+      var r = el.getBoundingClientRect();
+      [0,220,440].forEach(function(ms, i){
+        setTimeout(function(){
+          burst(r.left + r.width*(0.2 + 0.3*i), r.top - i*30,
+            {count:22, power:10, spread:"all", scale:1.2, life:1.4});
+        }, ms);
+      });
+    }},
+    {id:"spirale", ab:18, tu:function(el){
+      var r = el.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2;
+      for(var i=0;i<26;i++) (function(k){
+        setTimeout(function(){
+          var w = k/26 * Math.PI*4;
+          burst(x + Math.cos(w)*k*2.2, y + Math.sin(w)*k*2.2,
+            {count:1, power:2, form:"rund", scale:1.1, life:1.6, spread:"all"});
+        }, k*22);
+      })(i);
+    }},
+    {id:"herzen", ab:21, tu:function(el){
+      burstAt(el, {count:16, power:5, form:"rund", scale:1.3, life:2, spread:"all",
+        colors:[css("--berry"), "#E8A0B8"]});
+    }},
+    {id:"nachtlicht", ab:1, nur:"nacht", tu:function(el){
+      el.classList.add("fx-glimm");
+      setTimeout(function(){ el.classList.remove("fx-glimm"); }, 1600);
+    }},
+    {id:"stille", ab:6, tu:function(){
+      // Absicht: gar nichts. Manchmal ist das die schoenste Antwort.
+      flash("…", false, 900);
+    }}
+  ];
+
+  var gesehen = {};
+  try { gesehen = JSON.parse(localStorage.getItem("kur.fx") || "{}") || {}; } catch(e){}
+
+  /* Waehlt bis zu "wie viele" Effekte, die gerade erlaubt sind. */
+  function effektWahl(wieViele, kontext){
+    var kand = EFFEKTE.filter(function(e){
+      if(e.ab > kontext.tag) return false;
+      if(e.lauf && kontext.st < e.lauf) return false;
+      if(e.nur === "nacht" && kontext.p !== "nacht") return false;
+      if(!e.nur && kontext.p === "nacht" && e.id !== "welle" && e.id !== "stille") return false;
+      return true;
+    });
+    var raus = [];
+    for(var k=0;k<wieViele && kand.length;k++){
+      var gew = [], summe = 0;
+      kand.forEach(function(e){
+        var n = gesehen[e.id] || 0;
+        var w = n === 0 ? 4 : 1/Math.pow(1+n, 0.9);   // Unbekanntes zuerst
+        gew.push(w); summe += w;
+      });
+      var r = Math.random()*summe, acc = 0, tr = kand.length-1;
+      for(var j=0;j<kand.length;j++){ acc += gew[j]; if(r <= acc){ tr = j; break; } }
+      var e2 = kand.splice(tr,1)[0];
+      gesehen[e2.id] = (gesehen[e2.id] || 0) + 1;
+      raus.push(e2);
+    }
+    try { localStorage.setItem("kur.fx", JSON.stringify(gesehen)); } catch(e){}
+    return raus;
+  }
+
+  /* Der erste Haken des Tages: je laenger der Lauf, desto mehr passiert.
+     Jeder weitere Haken: manchmal was, meistens nichts extra. */
+  function zeremonie(el, erst){
+    if(calm() || !el) return;
+    var kontext = {tag: Math.max(1, dayNumber(today())), st: personStreak(me), p: phase()};
+    var wieViele = erst
+      ? 1 + Math.min(2, Math.floor(kontext.st / 6))
+      : (Math.random() < 0.3 ? 1 : 0);
+    effektWahl(wieViele, kontext).forEach(function(e, i){
+      setTimeout(function(){ try { e.tu(el); } catch(err){} }, i*180);
+    });
   }
 
   /* Der erste Haken am Tag ist ein Pieks, der zehnte ein Fest.
@@ -617,6 +744,16 @@
       setTimeout(rain, 500);
       buzz([20,60,20,60,20,60,40]);
     }
+  }
+
+  function stern(c, r){
+    c.beginPath();
+    for(var i=0;i<10;i++){
+      var rad = i%2 ? r*0.42 : r;
+      var w = Math.PI/5 * i - Math.PI/2;
+      c[i ? "lineTo" : "moveTo"](Math.cos(w)*rad, Math.sin(w)*rad);
+    }
+    c.closePath(); c.fill();
   }
 
   function burstAt(el, opts){
@@ -1271,7 +1408,17 @@
       next(6000, 11000);
     }
 
-    return {start:start, cheer:cheer, say:bubble, satz:function(n){ return waehle(n); }};
+    /* Herkommen und sich freuen — Teil des Effekt-Repertoires. */
+    function komm(x){
+      var ziel = Math.max(10, Math.min(innerWidth-80, x));
+      el.classList.toggle("flip", ziel < pos.x);
+      pose("walk");
+      place(ziel, band(), 700);
+      setTimeout(function(){ pose("hop", 700); bubble(buddy(), 4200); }, 760);
+    }
+
+    return {start:start, cheer:cheer, say:bubble, komm:komm,
+            satz:function(n){ return waehle(n); }};
   })();
 
   /* ==================================================================
@@ -2037,6 +2184,7 @@
         chip.classList.add("pop");
         var dn = doneCount(viewDate, me);
         zing(chip, dn, cur.length === 1 ? bonus("selbst", dn) : 0);
+        zeremonie(chip, dn === 1);
         cat.cheer(dn);
         dayMilestone(dn);
       }
@@ -2087,6 +2235,7 @@
       if(row){
         row.classList.add("pop");
         zing(row.querySelector(".check") || row, n, extra);
+        zeremonie(row, n === 1);
       }
       cat.cheer(n);
       dayMilestone(n);

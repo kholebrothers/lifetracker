@@ -688,6 +688,27 @@ html.nachtmodus .hero .streak.an .n{color:var(--flame)}
 html.nachtmodus #cat{filter:saturate(.85)}
 html.nachtmodus .top{backdrop-filter:blur(6px)}
 
+/* ---------------------------------------------------------------
+   Effekt-Repertoire
+   --------------------------------------------------------------- */
+.fx-welle{
+  position:fixed;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;
+  border:2px solid var(--yolk);pointer-events:none;z-index:60;
+  animation:welle .9s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes welle{
+  0%{transform:scale(1);opacity:.9}
+  100%{transform:scale(26);opacity:0}
+}
+.hero .dot.pling{animation:pling .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pling{0%,100%{transform:scale(1)}45%{transform:scale(1.9)}}
+.fx-glimm{animation:glimm 1.6s ease-in-out}
+@keyframes glimm{
+  0%,100%{box-shadow:none}
+  40%{box-shadow:0 0 0 1px color-mix(in oklab, var(--yolk) 45%, transparent),
+                0 0 26px -4px color-mix(in oklab, var(--yolk) 55%, transparent)}
+}
+
 @media (prefers-reduced-motion:reduce){
   #cat .cat-svg,#cat .cat-tail,#cat .cat-eyes ellipse{animation:none!important}
 }
