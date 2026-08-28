@@ -526,7 +526,7 @@
     var btn = el.querySelector(".cat-btn");
     var say = el.querySelector(".cat-say");
     var pos = {x:24, y:0}, timer = null, sayTimer = null, poseTimer = null;
-    var pets = 0, awake = true, lastPoke = Date.now();
+    var pets = 0, awake = true, lastPoke = Date.now(), lastSay = 0;
     try { pets = +localStorage.getItem("kur.cat.pets") || 0; } catch(e){}
     if(pets >= 10) el.classList.add("has-bow");
 
@@ -558,6 +558,7 @@
       say.style.left = (frei - pos.x) + "px";
       say.style.setProperty("--arrow", (mitte - frei) + "px");
       say.classList.add("show");
+      lastSay = Date.now();
       clearTimeout(sayTimer);
       sayTimer = setTimeout(function(){
         say.classList.remove("show");
@@ -703,7 +704,8 @@
       if(el.classList.contains("is-hide")) return;   // die versteckt sich gerade
       if(k > 0.75 && Math.random() < 0.7){ zoomies(); }
       else { pose("hop", 620); }
-      if(n === 1) bubble(pick(["Los geht's.","Der erste. Immer der schwerste."]));
+      if(Date.now() - lastSay < 1500){ /* der Bonus hat gerade schon was gesagt */ }
+      else if(n === 1) bubble(pick(["Los geht's.","Der erste. Immer der schwerste."]));
       else if(n === 5) bubble("Fünf. Ich zähle mit.");
       else if(n === 10) bubble("Zehn! Ich bin ganz aufgeregt.");
       else if(Math.random() < 0.22) bubble(pick(["Noch eins?","Sehr gut.","Weiter, weiter."]));
