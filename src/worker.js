@@ -1,0 +1,146 @@
+/**
+ * Vier-Wochen-Kur — API.
+ *
+ * Statische Dateien liefert die Assets-Bindung von selbst aus; dieser Worker
+ * bekommt nur, was darunter nicht passt: /api/*.
+ */
+
+const DAYS_BACK = 90;
+const MAX_PEOPLE = 20;
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) {
+      return new Response("Not found", { status: 404 });
+    }
+    try {
+      if (url.pathname === "/api/state" && request.method === "GET") {
+        return json(await readState(env.DB));
+      }
+      if (url.pathname === "/api/person" && request.method === "POST") {
+        return json(await addPerson(env.DB, await request.json()));
+      }
+      if (url.pathname === "/api/entry" && request.method === "POST") {
+        return json(await putEntry(env.DB, await request.json()));
+      }
+    } catch (err) {
+      const status = err && err.status ? err.status : 500;
+      return json({ error: err && err.message ? err.message : "Fehler" }, status);
+    }
+    return json({ error: "Unbekannter Endpunkt" }, 404);
+  },
+};
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
+}
+
+function bad(message, status = 400) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+/* ------------------------------------------------------------------ */
+/* Lesen                                                               */
+/* ------------------------------------------------------------------ */
+async function readState(db) {
+  const since = isoDaysAgo(DAYS_BACK);
+  const [people, entries] = await Promise.all([
+    db.prepare("SELECT id, name, created_at FROM people ORDER BY created_at").all(),
+    db
+      .prepare("SELECT date, person_id, habit, value FROM entries WHERE date >= ?")
+      .bind(since)
+      .all(),
+  ]);
+
+  const log = {};
+  for (const row of entries.results) {
+    if (!log[row.date]) log[row.date] = {};
+    if (!log[row.date][row.person_id]) log[row.date][row.person_id] = {};
+    log[row.date][row.person_id][row.habit] = JSON.parse(row.value);
+  }
+  return { people: people.results, log };
+}
+
+/* ------------------------------------------------------------------ */
+/* Schreiben                                                           */
+/* ------------------------------------------------------------------ */
+async function addPerson(db, body) {
+  const name = typeof body?.name === "string" ? body.name.trim().slice(0, 24) : "";
+  if (!name) throw bad("Name fehlt");
+
+  const count = await db.prepare("SELECT COUNT(*) AS n FROM people").first("n");
+  if (count >= MAX_PEOPLE) throw bad("Zu viele Personen");
+
+  const id = "p" + crypto.randomUUID().slice(0, 8);
+  await db
+    .prepare("INSERT INTO people (id, name, created_at) VALUES (?, ?, ?)")
+    .bind(id, name, Date.now())
+    .run();
+  return { id, name };
+}
+
+async function putEntry(db, body) {
+  const date = body?.date;
+  const person = body?.person;
+  const habit = body?.habit;
+  const value = body?.value === undefined ? null : body.value;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw bad("Datum ungültig");
+  if (!/^p[a-z0-9]{1,16}$/.test(person || "")) throw bad("Person ungültig");
+  if (!/^[a-z0-9-]{1,32}$/.test(habit || "")) throw bad("Eintrag ungültig");
+  // Der Server rechnet in UTC, die Leute leben in Berlin: nach Mitternacht
+  // ist ihr Datum dem UTC-Datum voraus. Ein Tag Spielraum fängt das ab.
+  if (date > isoDaysAgo(-1)) throw bad("Datum liegt in der Zukunft");
+
+  const known = await db.prepare("SELECT 1 FROM people WHERE id = ?").bind(person).first();
+  if (!known) throw bad("Person gibt es nicht", 404);
+
+  if (value === null || value === false || value === 0) {
+    await db
+      .prepare("DELETE FROM entries WHERE date = ? AND person_id = ? AND habit = ?")
+      .bind(date, person, habit)
+      .run();
+    return { ok: true, deleted: true };
+  }
+
+  const stored = normalize(value);
+  await db
+    .prepare(
+      `INSERT INTO entries (date, person_id, habit, value, updated_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (date, person_id, habit)
+       DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+    )
+    .bind(date, person, habit, JSON.stringify(stored), Date.now())
+    .run();
+  return { ok: true };
+}
+
+/** Erlaubt sind: true, eine kleine Zahl, oder eine Liste kleiner Zahlen. */
+function normalize(value) {
+  if (value === true) return true;
+  if (typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 99) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    const list = value.filter((n) => Number.isInteger(n) && n >= 0 && n < 64);
+    if (list.length > 64) throw bad("Zu viele Werte");
+    if (!list.length) throw bad("Leere Liste");
+    return [...new Set(list)].sort((a, b) => a - b);
+  }
+  throw bad("Wert ungültig");
+}
+
+function isoDaysAgo(days) {
+  const d = new Date(Date.now() - days * 86400000);
+  return d.toISOString().slice(0, 10);
+}
