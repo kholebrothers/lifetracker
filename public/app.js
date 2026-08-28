@@ -59,7 +59,6 @@
 
   var COLORS = ["#B9761A","#43724D","#8E4A63","#3E6E86","#7A5CA8","#8A6D3B"];
   var DOW  = ["So","Mo","Di","Mi","Do","Fr","Sa"];
-  var DOW1 = ["S","M","D","M","D","F","S"];
   var MON = ["Januar","Februar","März","April","Mai","Juni","Juli","August",
              "September","Oktober","November","Dezember"];
   var START = "2026-08-28";
@@ -75,7 +74,7 @@
   var state = {people:[], log:{}};
   var me = null, loaded = false, pending = 0;
   var viewDate = iso(new Date());
-  var othersOpen = false, sheetOpen = false, stripScroll = null;
+  var othersOpen = false, sheetOpen = false, stripScroll = null, catStarted = false;
   var flashOnce = {};
 
   try { me = localStorage.getItem("kur.me"); } catch(e){}
@@ -160,6 +159,15 @@
   /* ---- Serien ------------------------------------------------------
      Der laufende Tag zählt erst, wenn etwas drin steht — sonst stünde
      die Serie jeden Morgen um 0 Uhr auf null. */
+  /* Wie viele Tage ist es her, dass dieser Eintrag zuletzt stand?
+     -1 heisst: noch nie. Der Blick reicht so weit zurueck wie das Log. */
+  function daysSince(pid, hid, before){
+    for(var i=1;i<=HEAT_DAYS;i++){
+      if(get(shift(before,-i), pid, hid)) return i;
+    }
+    return -1;
+  }
+
   function streakFrom(date, ok){
     var d = date;
     if(!ok(d)) d = shift(d,-1);
@@ -171,6 +179,17 @@
     return streakFrom(today(), function(d){ return doneCount(d,pid) > 0; });
   }
   /* Gemeinsam heißt: alle, die an dem Tag schon dabei waren, haben etwas. */
+  /* Die Unterschrift liegt als eigener Eintrag im Log — sie zaehlt bei keinem
+     Zaehler mit, weil doneCount nur ueber GROUPS geht. */
+  function hasPledged(pid){
+    for(var d in state.log){ if(entry(d,pid).pledge) return true; }
+    return false;
+  }
+  function hasAnything(pid){
+    for(var d in state.log){ for(var k in entry(d,pid)) return true; }
+    return false;
+  }
+
   function activePeople(date){
     var t = parse(date).getTime() + 86399000;
     var list = state.people.filter(function(p){ return !p.created_at || p.created_at <= t; });
@@ -321,13 +340,14 @@
         ? Math.random()*Math.PI*2
         : -Math.PI/2 + (Math.random()-0.5)*2.0;
       var v = power * (0.55 + Math.random()*0.75);
+      var sc = opts.scale || 1;
       parts.push({
         x:x, y:y,
         vx:Math.cos(a)*v, vy:Math.sin(a)*v,
         g:0.24 + Math.random()*0.12,
-        w:4 + Math.random()*5, h:3 + Math.random()*5,
+        w:(4 + Math.random()*5)*sc, h:(3 + Math.random()*5)*sc,
         rot:Math.random()*Math.PI, vr:(Math.random()-0.5)*0.4,
-        life:1, fade:0.012 + Math.random()*0.012,
+        life:1, fade:(0.012 + Math.random()*0.012) / (opts.life || 1),
         c:colors[(Math.random()*colors.length)|0]
       });
     }
@@ -358,6 +378,95 @@
     }
   }
 
+  /* Der erste Haken am Tag ist ein Pieks, der zehnte ein Fest.
+     n = wie viele Sachen heute schon stehen, 0 -> leise, 12+ -> volle Breitseite. */
+  function zing(el, n, extra){
+    var k = Math.min(1, Math.max(0, (n - 1 + (extra || 0)) / 11));
+    burstAt(el, {
+      count: Math.round(7 + k*30),
+      power: 4.5 + k*8,
+      scale: 1 + k*0.9,
+      life:  1 + k*0.8,
+      spread: k > 0.5 ? "all" : null
+    });
+    // Ab der Haelfte kommt Nachschlag von den Seiten dazu.
+    var extra = Math.floor(k * 3);
+    for(var i=0;i<extra;i++){
+      (function(j){
+        setTimeout(function(){
+          var r = el.getBoundingClientRect();
+          burst(r.left + r.width*(j%2 ? 0.1 : 0.9), r.top + r.height/2,
+            {count:8 + Math.round(k*14), power:6 + k*7, scale:1 + k*0.6, spread:"all"});
+        }, 90 + j*110);
+      })(i);
+    }
+    buzz(k < 0.25 ? 8 : k < 0.6 ? [10,40,14] : [12,40,16,40,24]);
+    return k;
+  }
+
+  /* Erstes Mal, Rueckkehr nach langer Pause, und der Tages-Streak.
+     Gibt einen Faktor zurueck, der oben auf die Konfetti-Staerke draufkommt. */
+  function bonus(hid, n){
+    var extra = 0;
+
+    var since = daysSince(me, hid, viewDate);
+    var neu = false;
+    for(var i=1;i<=HEAT_DAYS && !neu;i++){
+      for(var k in entry(shift(viewDate,-i), me)) { neu = true; }
+    }
+    if(since === -1 && neu){
+      extra += 6;
+      flash("Zum ersten Mal. 🌱", false, 3400);
+      cat.say("Das war neu! Ich hab zugeschaut.", 4000);
+      rain();
+      buzz([12,50,12,50,20]);
+    } else if(since >= 7){
+      extra += 4;
+      flash(since >= 21 ? "Nach " + since + " Tagen wieder da. 👋" : "Lange nicht mehr. Schön. 🍃",
+        false, 3400);
+      cat.say(pickOne(["Die hattest du verlegt.","Wieder aufgetaucht!","Ich dachte schon."]), 3800);
+      buzz([10,50,18]);
+    }
+
+    // Der erste Eintrag des Tages traegt den Tages-Streak.
+    if(n === 1){
+      var st = personStreak(me);
+      if(st >= 2){
+        extra += Math.min(6, st / 2);
+        var msg = st >= 28 ? "Vier Wochen am Stück. Durch. 🏅"
+                : st >= 14 ? st + " Tage in Folge. Zwei Wochen! 🔥"
+                : st >= 7  ? st + " Tage in Folge. Eine ganze Woche. 🔥"
+                : st + " Tage in Folge."
+        flash(msg, false, 3600);
+        if(st >= 7){ rain(); buzz([15,60,15,60,25]); }
+      }
+    }
+    return extra;
+  }
+
+  function pickOne(list){ return list[(Math.random()*list.length)|0]; }
+
+  /* Runde Zahlen am Tag kriegen ihren eigenen Moment. */
+  function dayMilestone(n){
+    var key = viewDate + ":n" + n;
+    if(flashOnce[key]) return;
+    if(n === 5){
+      flashOnce[key] = true;
+      flash("Fünf heute. Das ist schon ein Tag. 🌤", false, 3000);
+    } else if(n === 10){
+      flashOnce[key] = true;
+      flash("Zehn. ZEHN! 🎊", false, 3800);
+      rain();
+      buzz([15,60,15,60,30]);
+    } else if(n === 20){
+      flashOnce[key] = true;
+      flash("Zwanzig. Du machst hier gerade Ernst. 🏆", false, 4200);
+      rain();
+      setTimeout(rain, 500);
+      buzz([20,60,20,60,20,60,40]);
+    }
+  }
+
   function burstAt(el, opts){
     if(!el) return;
     var r = el.getBoundingClientRect();
@@ -375,6 +484,255 @@
       })(i);
     }
   }
+
+
+  /* ==================================================================
+     Die Katze
+
+     Sie wohnt am unteren Rand, laeuft herum, versteckt sich, schaut um
+     Ecken. Man kann sie streicheln. Je mehr am Tag steht, desto wacher
+     ist sie — und wenn lange nichts passiert, stupst sie an.
+     ================================================================== */
+  var cat = (function(){
+    var SVG =
+      '<svg class="cat-svg" viewBox="0 0 72 56" aria-hidden="true">' +
+        '<path class="cat-tail" d="M16 44 C4 44 3 26 13 24"/>' +
+        '<ellipse class="cat-body" cx="34" cy="42" rx="19" ry="11"/>' +
+        '<g class="cat-head">' +
+          '<path class="cat-ear" d="M36 20 L37 7 L47 14 Z"/>' +
+          '<path class="cat-ear" d="M57 15 L62 6 L64 19 Z"/>' +
+          '<circle class="cat-face" cx="50" cy="24" r="14"/>' +
+          '<g class="cat-eyes">' +
+            '<ellipse cx="45" cy="23" rx="2" ry="2.7"/>' +
+            '<ellipse cx="56" cy="23" rx="2" ry="2.7"/>' +
+          '</g>' +
+          '<path class="cat-mouth" d="M48 30 q2.5 2.4 5 0"/>' +
+          '<g class="cat-whisk">' +
+            '<path d="M40 27 L31 25"/><path d="M40 29 L31 31"/>' +
+            '<path d="M60 27 L69 25"/><path d="M60 29 L69 31"/>' +
+          '</g>' +
+          '<path class="cat-bow" d="M43 12 l-6 -4 l0 8 z M43 12 l6 -4 l0 8 z"/>' +
+        '</g>' +
+        '<g class="cat-zzz"><text x="6" y="18">z</text><text x="16" y="8">z</text></g>' +
+      '</svg>';
+
+    var el = document.createElement("div");
+    el.id = "cat";
+    el.hidden = true;
+    el.innerHTML = '<button class="cat-btn" aria-label="Die Katze streicheln">' + SVG + '</button>' +
+      '<div class="cat-say" hidden></div>';
+    document.body.appendChild(el);
+
+    var btn = el.querySelector(".cat-btn");
+    var say = el.querySelector(".cat-say");
+    var pos = {x:24, y:0}, timer = null, sayTimer = null, poseTimer = null;
+    var pets = 0, awake = true, lastPoke = Date.now();
+    try { pets = +localStorage.getItem("kur.cat.pets") || 0; } catch(e){}
+    if(pets >= 10) el.classList.add("has-bow");
+
+    function band(){
+      // Unteres Drittel, aber nicht auf der Statusleiste.
+      var top = Math.max(80, innerHeight - 190);
+      return top + Math.random() * 70;
+    }
+    function place(x, y, ms){
+      pos.x = x; pos.y = y;
+      el.style.transitionDuration = (ms || 900) + "ms";
+      el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+    }
+    function pose(name, ms){
+      el.className = el.className.replace(/\bis-\S+/g, "").trim() + " is-" + name;
+      if(pets >= 10) el.classList.add("has-bow");
+      clearTimeout(poseTimer);
+      if(ms) poseTimer = setTimeout(function(){ pose("sit"); }, ms);
+    }
+    function bubble(text, ms){
+      if(!text) return;
+      say.textContent = text;
+      say.hidden = false;
+      // Die Blase haengt an der Katze, darf aber nicht aus dem Bild laufen.
+      var mitte = pos.x + 36;
+      var halb = Math.min(240, innerWidth*0.6) / 2;
+      var frei = Math.max(halb + 10, Math.min(innerWidth - halb - 10, mitte));
+      say.style.left = (frei - pos.x) + "px";
+      say.style.setProperty("--arrow", (mitte - frei) + "px");
+      say.classList.add("show");
+      clearTimeout(sayTimer);
+      sayTimer = setTimeout(function(){
+        say.classList.remove("show");
+        setTimeout(function(){ say.hidden = true; }, 260);
+      }, ms || 3400);
+    }
+    function pick(list){ return list[(Math.random()*list.length)|0]; }
+
+    /* Was heute noch offen ist — daraus werden die Stupser. */
+    function openHabit(){
+      if(!me) return null;
+      var offen = dailyHabits().filter(function(h){
+        return h.id !== VERBOT.id && !get(today(), me, h.id);
+      });
+      return offen.length ? pick(offen) : null;
+    }
+    function nudge(){
+      var n = me ? doneCount(today(), me) : 0;
+      if(!n) return pick([
+        "Noch nichts heute. Ich warte hier.",
+        "Ein Häkchen. Nur eins. Für mich?",
+        "Wir könnten anfangen. Oder liegen. Beides gut."
+      ]);
+      var h = openHabit();
+      if(h && Math.random() < 0.7) return pick([
+        "„" + h.name + "“ guckt dich an.",
+        h.name + "? Nur so eine Idee.",
+        "Ich hätte da noch: " + h.name + "."
+      ]);
+      return pick([
+        "Läuft doch.", "Du warst heute fleißig. Ich lag nur rum.",
+        "Weiter so. Ich beaufsichtige das.", "Miau. (Anerkennend.)"
+      ]);
+    }
+
+    /* ---- Szenen -------------------------------------------------- */
+    function scene(){
+      if(calm()) return;
+      var n = me ? doneCount(today(), me) : 0;
+      var r = Math.random();
+
+      if(!awake){ awake = true; }
+
+      if(n === 0 && r < 0.4){                 // müde, wenn nichts los ist
+        pose("sleep");
+        return next(9000, 16000);
+      }
+      if(r < 0.16){                            // ganz weg — wo ist sie hin?
+        pose("hide");
+        setTimeout(function(){
+          place(20 + Math.random()*(innerWidth-90), band(), 0);
+          pose("pop", 700);
+          if(Math.random() < 0.5) bubble(pick(["Da bin ich wieder.","Hab nur kurz was erledigt.","Du hast mich gesucht, oder?"]));
+        }, 7000 + Math.random()*12000);
+        return next(20000, 30000);
+      }
+      if(r < 0.3){                             // linsen um die Ecke
+        var links = Math.random() < 0.5;
+        place(links ? -34 : innerWidth - 40, band(), 1100);
+        pose(links ? "peek-l" : "peek-r");
+        return next(8000, 15000);
+      }
+      if(r < 0.4){                             // nur der Schwanz schaut raus
+        place(-46, band(), 1100);
+        pose("tailonly");
+        return next(9000, 16000);
+      }
+      if(r < 0.52 && n >= 4){                  // Zoomies, wenn was los ist
+        zoomies();
+        return next(11000, 18000);
+      }
+      if(r < 0.62){
+        pose("loaf");
+        return next(9000, 16000);
+      }
+      // Standard: irgendwo hinlaufen und sich hinsetzen
+      var dx = 20 + Math.random()*(innerWidth-100);
+      var dur = Math.min(2600, 500 + Math.abs(dx - pos.x)*3.2);
+      pose("walk");
+      el.classList.toggle("flip", dx < pos.x);
+      place(dx, band(), dur);
+      setTimeout(function(){ pose("sit"); }, dur);
+
+      // Ab und zu ein Wort dazu.
+      if(Math.random() < 0.45) setTimeout(function(){ bubble(nudge()); }, dur + 400);
+      next(10000, 20000);
+    }
+
+    function zoomies(){
+      pose("walk");
+      var i = 0;
+      (function hop(){
+        if(i++ > 3){ pose("sit"); return; }
+        var dx = 20 + Math.random()*(innerWidth-100);
+        el.classList.toggle("flip", dx < pos.x);
+        place(dx, band(), 420);
+        setTimeout(hop, 460);
+      })();
+    }
+
+    function next(min, max){
+      clearTimeout(timer);
+      timer = setTimeout(scene, min + Math.random()*(max-min));
+    }
+
+    /* ---- Streicheln ---------------------------------------------- */
+    btn.addEventListener("click", function(){
+      pets++;
+      try { localStorage.setItem("kur.cat.pets", pets); } catch(e){}
+      if(pets === 10) el.classList.add("has-bow");
+      lastPoke = Date.now();
+      buzz(6);
+
+      var r = Math.random();
+      if(r < 0.18){                              // erschrickt und flitzt weg
+        pose("walk");
+        var dx = 20 + Math.random()*(innerWidth-100);
+        el.classList.toggle("flip", dx < pos.x);
+        place(dx, band(), 520);
+        setTimeout(function(){ pose("sit"); bubble(pick(["Zu viel Nähe!","Fang mich doch.","Hihi."])); }, 540);
+      } else if(r < 0.34){
+        pose("roll", 1400);
+        bubble(pick(["Bauch. Aber nur kurz.","Ich rolle jetzt.","Das war knapp."]));
+      } else if(r < 0.5){
+        pose("chase", 1600);
+        bubble(pick(["Da war was!","Mein Schwanz. Schon wieder.","Verfolgungsjagd."]));
+      } else {
+        pose("purr", 1500);
+        bubble(pets === 1 ? "Oh. Hallo." : nudge());
+        burstAt(btn, {count:8, power:4, scale:0.8,
+          colors:[css("--berry"), css("--yolk")]});
+      }
+      if(pets === 10) bubble("Für dich. 🎀", 3600);
+      if(pets % 25 === 0 && pets) { bubble("Wir zwei sind jetzt was Festes.", 4000); rain(); }
+      next(9000, 16000);
+    });
+
+    /* ---- Reaktion auf Häkchen ------------------------------------ */
+    function cheer(n){
+      if(calm()) return;
+      lastPoke = Date.now();
+      var k = Math.min(1, Math.max(0, (n-1)/11));
+      if(el.classList.contains("is-hide")) return;   // die versteckt sich gerade
+      if(k > 0.75 && Math.random() < 0.7){ zoomies(); }
+      else { pose("hop", 620); }
+      if(n === 1) bubble(pick(["Los geht's.","Der erste. Immer der schwerste."]));
+      else if(n === 5) bubble("Fünf. Ich zähle mit.");
+      else if(n === 10) bubble("Zehn! Ich bin ganz aufgeregt.");
+      else if(Math.random() < 0.22) bubble(pick(["Noch eins?","Sehr gut.","Weiter, weiter."]));
+      next(9000, 16000);
+    }
+
+    /* Lange nichts passiert? Dann meldet sie sich von selbst. */
+    setInterval(function(){
+      if(calm() || !me || document.hidden) return;
+      if(Date.now() - lastPoke < 150000) return;
+      lastPoke = Date.now();
+      bubble(nudge(), 4200);
+      pose("hop", 600);
+    }, 30000);
+
+    addEventListener("resize", function(){
+      place(Math.min(pos.x, innerWidth-70), band(), 300);
+    });
+
+    function start(){
+      el.hidden = false;
+      place(Math.min(60, innerWidth-90), band(), 0);
+      pose(calm() ? "sit" : "walk");
+      if(calm()) return;
+      setTimeout(function(){ pose("sit"); }, 800);
+      next(6000, 11000);
+    }
+
+    return {start:start, cheer:cheer, say:bubble};
+  })();
 
   /* ==================================================================
      Begrüßung an einem neuen Tag
@@ -465,6 +823,17 @@
       return;
     }
 
+    if(!hasPledged(me) && !hasAnything(me)){
+      h.push(pledgeHtml());
+      h.push('</div>');
+      root.innerHTML = h.join("");
+      var sig = root.querySelector("#sig");
+      if(sig) sig.focus();
+      return;
+    }
+
+    if(!catStarted){ catStarted = true; setTimeout(cat.start, 900); }
+
     h.push('<div class="strip" id="strip">');
     for(var i=13;i>=0;i--){
       var d = shift(t,-i), dd = parse(d), r = ratio(d, me);
@@ -504,6 +873,13 @@
       '<span class="body"><span class="eyebrow">Zwangsverbot</span>' +
       '<span class="t">' + esc(VERBOT.name) + '</span></span></button>');
 
+    h.push('<section class="group"><h2>Gemeinsam</h2><div class="card heat">');
+    h.push('<div class="top-line"><div class="streak-big">' +
+      (ts > 0 ? "🔥 " : "") + ts + ' <span>' + (ts === 1 ? "Tag gemeinsam" : "Tage gemeinsam") + '</span></div>' +
+      '<div class="best">Bester Lauf: ' + bestTeamStreak() + '</div></div>');
+    h.push(heatmap(t));
+    h.push('</div></section>');
+
     GROUPS.forEach(function(g){
       var gd = groupDone(g, viewDate, me);
       h.push('<section class="group"><h2>' + esc(g.title) +
@@ -522,13 +898,6 @@
         esc(s) + '</button>');
     });
     h.push('</div></div></section>');
-
-    h.push('<section class="group"><h2>Gemeinsam</h2><div class="card heat">');
-    h.push('<div class="top-line"><div class="streak-big">' +
-      (ts > 0 ? "🔥 " : "") + ts + ' <span>' + (ts === 1 ? "Tag gemeinsam" : "Tage gemeinsam") + '</span></div>' +
-      '<div class="best">Bester Lauf: ' + bestTeamStreak() + '</div></div>');
-    h.push(heatmap(t));
-    h.push('</div></section>');
 
     var rest = state.people.filter(function(p){ return p.id !== me; });
     if(rest.length){
@@ -635,17 +1004,24 @@
 
     var h = ['<div class="hm-scroll"><div class="hm-cal">'];
 
+    // Ein Label steht ueber der ersten Woche seines Monats. Monate, die nur mit
+    // ein paar Tagen am Rand haengen, bekommen keins — sonst klebt es am naechsten.
+    var wm = weeks.map(function(w){ return parse(w[0]).getMonth(); });
+    var span = {};
+    wm.forEach(function(m){ span[m] = (span[m] || 0) + 1; });
+
     h.push('<div class="hm-months">');
-    var lastMonth = -1;
-    weeks.forEach(function(w){
-      var m = parse(w[0]).getMonth();
-      h.push('<span>' + (m !== lastMonth ? MON[m].slice(0,3) : "") + '</span>');
+    var lastMonth = -1, lastLabel = -9;
+    wm.forEach(function(m, idx){
+      var show = m !== lastMonth && span[m] >= 2 && idx - lastLabel >= 2;
+      h.push('<span>' + (show ? MON[m].slice(0,3) : "") + '</span>');
+      if(show) lastLabel = idx;
       lastMonth = m;
     });
     h.push('</div>');
 
     h.push('<div class="hm-dows">' + [1,2,3,4,5,6,0].map(function(d,i){
-      return '<span>' + (i%2 ? DOW1[d] : "") + '</span>';
+      return '<span>' + (i%2 ? DOW[d] : "") + '</span>';
     }).join("") + '</div>');
 
     h.push('<div class="hm-grid">');
@@ -674,6 +1050,34 @@
     if(!r) return "var(--surface-2)";
     var pct = r < 0.2 ? 24 : r < 0.4 ? 44 : r < 0.65 ? 66 : 92;
     return "color-mix(in oklab, var(--flame) " + pct + "%, var(--surface-2))";
+  }
+
+  /* Beim allerersten Mal: worum es geht, und eine Unterschrift darunter. */
+  function pledgeHtml(){
+    var name = personName(me);
+    return '<div class="pledge">' +
+      '<div class="pl-eyebrow">Vier Wochen &middot; 28 Tage</div>' +
+      '<h2>Jeden Tag ein bisschen.<br>Vier Wochen lang.</h2>' +
+      '<p class="pl-lead">Etwa drei&szlig;ig kleine Sachen &mdash; warmes Wasser, ein Spaziergang, ' +
+      'zwei Minuten an nichts denken. Nichts davon ist gro&szlig;. Zusammen sind sie es.</p>' +
+      '<ul class="pl-list">' +
+        '<li><b>Es z&auml;hlt das Antippen, nicht die Leistung.</b> Ein leerer Tag ist auch ein Tag.</li>' +
+        '<li><b>Ihr macht das gemeinsam.</b> Alle mit diesem Link sehen, wie es den anderen geht.</li>' +
+        '<li><b>Kein Anspruch, kein Erwartungsdruck.</b> Das ist keine Regel, das ist der Punkt.</li>' +
+      '</ul>' +
+      '<div class="pl-vow">' +
+        '<p>Ich, <b>' + esc(name) + '</b>, nehme mir vor, mich diese vier Wochen ' +
+        'jeden Tag daf&uuml;r hinzusetzen. Nicht perfekt. Aber t&auml;glich.</p>' +
+        '<label class="pl-sign">' +
+          '<input id="sig" type="text" autocomplete="off" spellcheck="false" ' +
+            'maxlength="24" placeholder="' + esc(name) + '" aria-label="Mit deinem Namen unterschreiben">' +
+          '<span class="pl-line"></span>' +
+          '<span class="pl-hint">Unterschrift</span>' +
+        '</label>' +
+      '</div>' +
+      '<button class="pl-go" data-act="pledge" disabled>Ich bin dabei</button>' +
+      '<button class="pl-back" data-act="unme">Doch nicht ich</button>' +
+    '</div>';
   }
 
   function sheetHtml(){
@@ -728,6 +1132,23 @@
       addPerson(name.trim().slice(0,24));
       return;
     }
+    if(act === "unme"){
+      me = null;
+      try { localStorage.removeItem("kur.me"); } catch(e){}
+      render();
+      return;
+    }
+    if(act === "pledge"){
+      var sig = root.querySelector("#sig");
+      if(!sig || !sig.value.trim()) return;
+      var d = today();
+      applyLocal(d, me, "pledge", true);
+      save(d, me, "pledge", true);
+      render();
+      rain();
+      flash("Unterschrieben. Los geht's, " + personName(me) + ".", false, 4000);
+      return;
+    }
     if(!me) return;
 
     if(act === "bool"){
@@ -761,11 +1182,27 @@
       var chip = root.querySelector('[data-i="' + i + '"]');
       if(adding && chip){
         chip.classList.add("pop");
-        burstAt(chip, {count:10, power:5, colors:[css("--yolk"), css("--sage")]});
-        buzz(8);
+        var dn = doneCount(viewDate, me);
+        zing(chip, dn, cur.length === 1 ? bonus("selbst", dn) : 0);
+        cat.cheer(dn);
+        dayMilestone(dn);
       }
       celebrate(before, ratio(viewDate, me));
       return;
+    }
+  });
+
+  root.addEventListener("input", function(ev){
+    if(ev.target.id !== "sig") return;
+    var go = root.querySelector(".pl-go");
+    if(go) go.disabled = !ev.target.value.trim();
+  });
+
+  root.addEventListener("keydown", function(ev){
+    if(ev.target.id === "sig" && ev.key === "Enter"){
+      ev.preventDefault();
+      var go = root.querySelector(".pl-go");
+      if(go && !go.disabled) go.click();
     }
   });
 
@@ -777,12 +1214,15 @@
     save(viewDate, me, hid, val);
 
     if(positive){
+      var n = doneCount(viewDate, me);
+      var extra = bonus(hid, n);
       var row = root.querySelector('[data-row="' + hid + '"]');
       if(row){
         row.classList.add("pop");
-        burstAt(row.querySelector(".check") || row, {count:16, power:7});
+        zing(row.querySelector(".check") || row, n, extra);
       }
-      buzz(10);
+      cat.cheer(n);
+      dayMilestone(n);
     }
     celebrate(before, ratio(viewDate, me));
   }

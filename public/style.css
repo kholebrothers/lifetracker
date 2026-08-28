@@ -302,19 +302,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .heat .streak-big span{font-family:Karla,sans-serif;font-size:13px;font-weight:500;color:var(--muted)}
 .heat .best{margin-left:auto;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.hm-scroll{overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
-.hm-scroll::-webkit-scrollbar{display:none}
-.hm-cal{--cell:13px;--gap:3px;display:grid;grid-template-columns:auto auto;
-  gap:4px 6px;width:max-content}
+.hm-scroll{margin:0 -2px;padding:0 2px}
+/* Die Kästchen teilen sich die Breite der Karte: eine Spalte je Woche. */
+.hm-cal{--gap:3px;display:grid;grid-template-columns:auto minmax(0,1fr);
+  gap:4px 6px;width:100%}
 .hm-months{grid-column:2;display:grid;grid-auto-flow:column;
-  grid-auto-columns:calc(var(--cell) + var(--gap));font-size:10px;color:var(--muted)}
-.hm-dows{grid-column:1;min-width:18px;display:grid;
-  grid-template-rows:repeat(7,calc(var(--cell) + var(--gap)));
-  font-size:9.5px;color:var(--muted);align-items:center}
+  grid-auto-columns:minmax(0,1fr);font-size:10px;color:var(--muted);white-space:nowrap}
+.hm-dows{grid-column:1;min-width:20px;display:grid;
+  grid-template-rows:repeat(7,1fr);
+  font-size:10px;color:var(--muted);align-items:center}
 .hm-grid{grid-column:2;display:grid;grid-auto-flow:column;
-  grid-template-rows:repeat(7,var(--cell));gap:var(--gap)}
+  grid-auto-columns:minmax(0,1fr);grid-template-rows:repeat(7,auto);gap:var(--gap)}
 .hm-cell{
-  width:var(--cell);height:var(--cell);border-radius:3.5px;background:var(--surface-2);
+  width:100%;aspect-ratio:1;border-radius:3.5px;background:var(--surface-2);
   border:1.5px solid transparent;padding:0;
   transition:transform .18s cubic-bezier(.2,1.6,.4,1);
 }
@@ -326,6 +326,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @keyframes spark{0%{transform:scale(1)}45%{transform:scale(1.5)}100%{transform:scale(1)}}
 .hm-legend{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);
   justify-content:flex-end}
+.hm-legend .hm-cell{width:11px;height:11px;aspect-ratio:auto;flex:none}
 
 /* ---------------------------------------------------------------
    Die anderen — eingeklappt ganz unten
@@ -407,8 +408,157 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   body{font-size:16px}
   .wrap{gap:24px;padding-bottom:64px}
   .top .mark{font-size:22px}
-  .hm-cal{--cell:14px}
   .row{padding:12px 17px}
+}
+
+/* ---------------------------------------------------------------
+   Commitment: der Screen vor dem ersten Tag
+   --------------------------------------------------------------- */
+.pledge{
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:26px 22px 22px;
+  display:flex;flex-direction:column;gap:16px;
+}
+.pl-eyebrow{
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--yolk);font-weight:700;
+}
+.pledge h2{
+  font-family:Fraunces,Georgia,serif;font-size:27px;line-height:1.15;
+  font-weight:600;margin:0;
+}
+.pl-lead{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+.pl-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:11px}
+.pl-list li{
+  font-size:14.5px;line-height:1.5;color:var(--muted);
+  padding-left:18px;position:relative;
+}
+.pl-list li::before{
+  content:"";position:absolute;left:0;top:8px;
+  width:7px;height:7px;border-radius:50%;background:var(--yolk);
+}
+.pl-list b{color:var(--ink);font-weight:700}
+
+.pl-vow{
+  background:var(--surface-2);border-radius:14px;padding:18px 18px 14px;
+  display:flex;flex-direction:column;gap:16px;
+}
+.pl-vow p{
+  margin:0;font-family:Fraunces,Georgia,serif;font-size:16.5px;line-height:1.5;
+}
+.pl-sign{display:block;position:relative;padding-top:4px}
+.pl-sign input{
+  width:100%;border:0;background:none;padding:0 2px 6px;
+  font-family:Fraunces,Georgia,serif;font-style:italic;font-size:23px;
+  color:var(--ink);
+}
+.pl-sign input::placeholder{color:var(--line)}
+.pl-sign input:focus{outline:0}
+.pl-line{display:block;height:1.5px;background:var(--line);border-radius:2px}
+.pl-sign input:focus + .pl-line{background:var(--yolk)}
+.pl-hint{
+  display:block;margin-top:6px;font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);
+}
+
+.pl-go{
+  background:var(--ink);color:var(--bg);border-radius:12px;
+  padding:14px 18px;font-size:15.5px;font-weight:700;
+  transition:opacity .2s, transform .12s;
+}
+.pl-go:disabled{opacity:.32;cursor:default}
+.pl-go:not(:disabled):active{transform:scale(.98)}
+.pl-back{
+  align-self:center;font-size:13px;color:var(--muted);
+  text-decoration:underline;text-underline-offset:3px;
+}
+
+@media (min-width:600px){
+  .pledge{padding:34px 30px 26px}
+  .pledge h2{font-size:32px}
+}
+
+/* ---------------------------------------------------------------
+   Die Katze
+   --------------------------------------------------------------- */
+#cat{
+  position:fixed;left:0;top:0;z-index:45;pointer-events:none;
+  width:72px;height:56px;
+  transition:transform .9s cubic-bezier(.33,.9,.35,1), opacity .45s;
+  will-change:transform;
+}
+#cat.flip{scale:-1 1}
+.cat-btn{
+  pointer-events:auto;display:block;width:72px;height:56px;padding:0;
+  -webkit-tap-highlight-color:transparent;
+}
+.cat-svg{width:100%;height:100%;overflow:visible}
+.cat-body,.cat-face{fill:var(--ink)}
+.cat-ear{fill:var(--ink)}
+.cat-tail{
+  fill:none;stroke:var(--ink);stroke-width:5.5;stroke-linecap:round;
+  transform-origin:16px 44px;animation:tailwag 2.6s ease-in-out infinite;
+}
+.cat-eyes ellipse{fill:var(--bg);animation:blink 5.4s infinite}
+.cat-mouth{fill:none;stroke:var(--bg);stroke-width:1.6;stroke-linecap:round}
+.cat-whisk path{stroke:var(--muted);stroke-width:1.1;stroke-linecap:round;opacity:.75}
+.cat-bow{fill:var(--berry);opacity:0}
+#cat.has-bow .cat-bow{opacity:1}
+.cat-zzz{opacity:0}
+.cat-zzz text{fill:var(--muted);font-family:Fraunces,Georgia,serif;font-size:11px}
+
+@keyframes tailwag{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.cat-eyes ellipse{transform-origin:center;transform-box:fill-box}
+
+/* ---- Posen ---- */
+#cat.is-walk .cat-svg{animation:catwalk .34s ease-in-out infinite}
+#cat.is-hop .cat-svg{animation:cathop .6s cubic-bezier(.3,1.5,.4,1)}
+#cat.is-pop .cat-svg{animation:catpop .7s cubic-bezier(.2,1.6,.4,1)}
+#cat.is-purr .cat-svg{animation:catpurr .5s ease-in-out 3}
+#cat.is-roll .cat-svg{animation:catroll 1.4s ease-in-out}
+#cat.is-chase .cat-svg{animation:catchase 1.6s linear}
+#cat.is-chase .cat-tail{animation-duration:.35s}
+#cat.is-loaf .cat-svg{transform:translateY(5px) scaleY(.82)}
+#cat.is-loaf .cat-tail{animation-duration:5s}
+
+#cat.is-sleep .cat-svg{transform:translateY(6px) scaleY(.78)}
+#cat.is-sleep .cat-eyes ellipse{transform:scaleY(.12);animation:none}
+#cat.is-sleep .cat-tail{animation-duration:6s}
+#cat.is-sleep .cat-zzz{opacity:1;animation:zzz 3s ease-in-out infinite}
+
+#cat.is-peek-l .cat-svg{transform:rotate(9deg)}
+#cat.is-peek-r .cat-svg{transform:rotate(-9deg)}
+#cat.is-hide{opacity:0}
+#cat.is-tailonly .cat-body,#cat.is-tailonly .cat-head{opacity:0}
+#cat.is-tailonly .cat-tail{animation-duration:1.3s}
+
+@keyframes catwalk{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes cathop{0%{transform:translateY(0)}40%{transform:translateY(-16px)}100%{transform:translateY(0)}}
+@keyframes catpop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes catpurr{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes catroll{0%,100%{transform:rotate(0)}40%,60%{transform:rotate(180deg) translateY(6px)}}
+@keyframes catchase{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@keyframes zzz{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+
+/* ---- Sprechblase ---- */
+.cat-say{
+  position:absolute;left:50%;bottom:56px;transform:translate(-50%,6px);
+  min-width:120px;max-width:min(240px,60vw);
+  background:var(--ink);color:var(--bg);
+  padding:9px 12px;border-radius:12px;
+  font-size:12.5px;line-height:1.35;text-align:center;
+  opacity:0;transition:opacity .24s, transform .24s;
+  pointer-events:none;
+}
+.cat-say.show{opacity:1;transform:translate(-50%,0)}
+.cat-say::after{
+  content:"";position:absolute;left:calc(50% + var(--arrow, 0px));top:100%;margin-left:-5px;
+  border:5px solid transparent;border-top-color:var(--ink);
+}
+
+@media (prefers-reduced-motion:reduce){
+  #cat .cat-svg,#cat .cat-tail,#cat .cat-eyes ellipse{animation:none!important}
 }
 
 @media (prefers-reduced-motion:reduce){
