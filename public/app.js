@@ -37,10 +37,6 @@
       {id:"erinnerung",  name:"Positive Erinnerungen erinnern"},
       {id:"outlook",     name:"Positiver Outlook", hint:"eine kleine Sache für morgen, auf die du dich freust"}
     ]},
-    {id:"grenzen", title:"Grenzen", habits:[
-      {id:"kein-yt",     name:"Kein YouTube"},
-      {id:"kein-screen", name:"Ab 22 Uhr kein Bildschirm"}
-    ]},
     {id:"wachstum", title:"Wachstum", habits:[
       {id:"lesen",     name:"Lesen"},
       {id:"finanzen",  name:"Finanzberater sprechen & Ziel klarmachen"},
