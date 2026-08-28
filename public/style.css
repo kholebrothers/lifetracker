@@ -552,6 +552,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .stups:disabled{opacity:.45;cursor:default}
 
 /* ---------------------------------------------------------------
+   Abschluss
+   --------------------------------------------------------------- */
+.ende{padding:22px 20px;display:flex;flex-direction:column;gap:10px;
+  border-color:color-mix(in oklab, var(--yolk) 45%, var(--line))}
+.ende h2{font-family:Fraunces,Georgia,serif;font-size:25px;font-weight:600;margin:0}
+.ende p{margin:0;font-size:14.5px;line-height:1.55;color:var(--muted)}
+.ende p b{color:var(--ink)}
+.ende-sub{font-style:italic}
+.ende-btns{display:flex;gap:9px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.ende-btns .min-done{margin-top:0;width:auto;flex:1;min-width:180px}
+
+/* ---------------------------------------------------------------
    Automatisch gemessen
    --------------------------------------------------------------- */
 .track{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}
@@ -652,6 +664,29 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   content:"";position:absolute;left:calc(50% + var(--arrow, 0px));top:100%;margin-left:-5px;
   border:5px solid transparent;border-top-color:var(--ink);
 }
+
+/* ---------------------------------------------------------------
+   Nachtmodus
+
+   Nach Sonnenuntergang bzw. ab 22 Uhr: dunkler Grund, waermeres Licht,
+   weniger Kontrast — und je tiefer die Nacht, desto ruhiger.
+   --------------------------------------------------------------- */
+html.nachtmodus{
+  --bg:#0E100B; --surface:#15180F; --surface-2:#1D2116; --surface-3:#252A1C;
+  --ink:#D9DCCB; --muted:#7E8375; --line:#282E1F;
+  --yolk:#D9982F; --yolk-soft:#33290F;
+  --sage:#6E9B78; --berry:#B87C92; --flame:#C9662F;
+  color-scheme:dark;
+}
+html.nachtmodus body{
+  background:
+    radial-gradient(120% 70% at 50% 0%, #171B10 0%, var(--bg) 60%);
+}
+/* Je tiefer die Nacht, desto gedaempfter die Seite. */
+html.nachtmodus .wrap{opacity:calc(1 - var(--nachttiefe, 0) * .12)}
+html.nachtmodus .hero .streak.an .n{color:var(--flame)}
+html.nachtmodus #cat{filter:saturate(.85)}
+html.nachtmodus .top{backdrop-filter:blur(6px)}
 
 @media (prefers-reduced-motion:reduce){
   #cat .cat-svg,#cat .cat-tail,#cat .cat-eyes ellipse{animation:none!important}

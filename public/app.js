@@ -65,6 +65,53 @@
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 12.5 9.5 18 20 6.5"/></svg>';
 
   /* ==================================================================
+     Sonne
+
+     Grobe Sonnenzeiten fuer Berlin (NOAA-Naeherung, auf die Minute
+     genau genug). Danach richtet sich, was "morgens" heisst und wann
+     die App in den Nachtmodus geht.
+     ================================================================== */
+  var LAT = 52.52, LON = 13.405;
+
+  function sonne(date){
+    var d = parse(date);
+    var tagImJahr = Math.floor((d - new Date(d.getFullYear(),0,0)) / 86400000);
+    var rad = Math.PI/180;
+    var gamma = 2*Math.PI/365 * (tagImJahr - 1);
+    var eqtime = 229.18*(0.000075 + 0.001868*Math.cos(gamma) - 0.032077*Math.sin(gamma)
+               - 0.014615*Math.cos(2*gamma) - 0.040849*Math.sin(2*gamma));
+    var decl = 0.006918 - 0.399912*Math.cos(gamma) + 0.070257*Math.sin(gamma)
+             - 0.006758*Math.cos(2*gamma) + 0.000907*Math.sin(2*gamma)
+             - 0.002697*Math.cos(3*gamma) + 0.00148*Math.sin(3*gamma);
+    var cosH = Math.cos(90.833*rad) / (Math.cos(LAT*rad)*Math.cos(decl))
+             - Math.tan(LAT*rad)*Math.tan(decl);
+    if(cosH > 1 || cosH < -1) return {auf:6*60, unter:20*60};   // Polartag/-nacht
+    var ha = Math.acos(cosH) / rad;
+    // Minuten in UTC, danach in die lokale Zone schieben.
+    var aufUTC   = 720 + 4*(-LON - ha) - eqtime;
+    var unterUTC = 720 + 4*(-LON + ha) - eqtime;
+    var versatz = -d.getTimezoneOffset();
+    return {auf: Math.round(aufUTC + versatz), unter: Math.round(unterUTC + versatz)};
+  }
+
+  /* Tageszeit nach dem Stand der Sonne, nicht nach festen Stunden. */
+  function phase(){
+    var jetzt = minuteOfDay(new Date()), s = sonne(today());
+    if(jetzt < s.auf - 45 || jetzt >= 22*60) return "nacht";
+    if(jetzt < s.auf + 240)  return "morgen";
+    if(jetzt < s.unter - 120) return "tag";
+    return "abend";
+  }
+  function istNacht(){ return phase() === "nacht"; }
+  /* Wie tief in der Nacht sind wir? 0 = gerade erst, 1 = mitten drin. */
+  function nachtTiefe(){
+    var m = minuteOfDay(new Date());
+    if(m >= 22*60) return Math.min(1, (m - 22*60) / 180);
+    var s = sonne(today());
+    return m < s.auf ? Math.max(0, 1 - (s.auf - m) / 240) : 0;
+  }
+
+  /* ==================================================================
      Zustand
      ================================================================== */
   var state = {people:[], log:{}};
@@ -92,7 +139,12 @@
     return out;
   }
   function longDate(s){ var d = parse(s); return d.getDate()+". "+MON[d.getMonth()]; }
-  function dayNumber(s){ return Math.floor((parse(s) - parse(START))/86400000) + 1; }
+  function dayNumber(s){ return Math.floor((parse(s) - parse(startDatum()))/86400000) + 1; }
+  /* Wer verlaengert, faengt bei Tag 1 an — der eigene Start liegt dann im Log. */
+  function startDatum(){
+    var v = me ? setting(me, "start") : null;
+    return (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : START;
+  }
 
   /* ==================================================================
      Log lesen und schreiben
@@ -851,6 +903,25 @@
       {ab:15, t:"Das ist ein Spiel. Du weißt das inzwischen."}
     ],
 
+    /* Mitten in der Nacht. Nie mahnend, immer fragend. */
+    nacht: [
+      {ab:1,  t:"Es ist spät. Willst du wirklich noch was — oder eigentlich ins Bett?"},
+      {ab:1,  t:"Ich schlaf schon halb. Du dürftest auch."},
+      {ab:1,  t:"Was hält dich gerade wach?"},
+      {ab:2,  t:"Morgen ist auch noch ein Tag. Der zählt dann wieder von vorn."},
+      {ab:3,  t:"Bist du gerade gut zu dir? Ehrliche Frage."},
+      {ab:4,  t:"Wenn dich was umtreibt: schreib's in den Satz zum Tag. Dann liegt es da und nicht in dir."},
+      {ab:5,  t:"Der Tag ist gelaufen, so oder so. Schlaf ist auch eine Kleinigkeit für dich."},
+      {ab:7,  t:"Wir zwei um diese Zeit. Wieder mal.", wenn:function(c){ return c.tiefe > 0.4; }},
+      {ab:8,  t:"Noch wach wegen was Schönem oder wegen was Schwerem?"},
+      {ab:10, t:"Ich frag nicht mehr, ob du müde bist. Ich frag, ob du gut zu dir bist."},
+      {ab:12, t:"Es ist wirklich spät. Bett wäre jetzt die freundlichste Sache.", wenn:function(c){ return c.tiefe > 0.5; }},
+      {ab:14, t:"Zwei Wochen kenn ich dich jetzt. Du wirst nachts nachdenklich, oder?"},
+      {ab:16, t:"Was auch immer da noch offen ist — morgen sieht es kleiner aus."},
+      {ab:19, t:"Leg dich hin. Ich pass auf die Kette auf."},
+      {ab:22, t:"Kurz vor Ende der Kur, und du bist um diese Zeit noch wach. Alles okay bei dir?"}
+    ],
+
     /* Wieder da nach dem Verstecken. */
     versteck: [
       {ab:1,  t:"Da bin ich wieder."},
@@ -959,6 +1030,7 @@
         name: me ? personName(me) : "",
         p: phase(),
         gesternLeer: me ? gesternLeer(me) : false,
+        tiefe: nachtTiefe(),
         sieben: me ? letzteSieben(me, t) : 0,
         v: v,
         vtext: v ? angebot(v) : ""
@@ -1004,14 +1076,6 @@
        Sache vor, die gerade passt, und laest jede offen. Sie zaehlt nie
        auf, was fehlt, und bewertet keinen Tag. Der Massstab ist die
        Kette, nicht die Menge. */
-    function phase(){
-      var h = new Date().getHours();
-      if(h < 5)  return "spaet";
-      if(h < 11) return "morgen";
-      if(h < 17) return "tag";
-      if(h < 22) return "abend";
-      return "spaet";
-    }
     /* Ein Vorschlag, der zur Tageszeit passt — sonst irgendeiner. */
     function vorschlag(){
       if(!me) return null;
@@ -1021,7 +1085,7 @@
       });
       if(!offen.length) return null;
       var passend = offen.filter(function(h){
-        return h.when === jetzt || (jetzt === "spaet" && h.when === "abend");
+        return h.when === jetzt || (jetzt === "nacht" && h.when === "abend");
       });
       return pick(passend.length ? passend : offen);
     }
@@ -1040,6 +1104,7 @@
     function buddy(){
       if(!me) return "";
       var c = ctx();
+      if(c.p === "nacht") return waehle("nacht", c);
       return waehle(c.n === 0 ? "leer" : "satt", c);
     }
 
@@ -1050,6 +1115,20 @@
       var r = Math.random();
 
       if(!awake){ awake = true; }
+
+      // Nachts wird nicht getobt. Sie doest, schlaegt ab und zu die Augen
+      // auf und fragt, ob es dir gut geht.
+      if(istNacht()){
+        pose("sleep");
+        if(Math.random() < 0.55){
+          setTimeout(function(){
+            pose("hop", 700);
+            bubble(waehle("nacht"), 6000);
+            setTimeout(function(){ pose("sleep"); }, 1400);
+          }, 1200);
+        }
+        return next(nachtTiefe() > 0.4 ? 240000 : 420000, 700000);
+      }
 
       if(n === 0 && r < 0.4){                 // müde, wenn nichts los ist
         pose("sleep");
@@ -1342,6 +1421,7 @@
       '<span class="body"><span class="eyebrow">Zwangsverbot</span>' +
       '<span class="t">' + esc(VERBOT.name) + '</span></span></button>');
 
+    h.push(abschlussHtml());
     h.push(minimumHtml());
 
     h.push('<section class="group"><h2>Gemeinsam</h2><div class="card heat">');
@@ -1617,6 +1697,36 @@
     return h.join("");
   }
 
+  /* Tag 28: das Versprechen von Tag eins gegen das halten, was war. */
+  function abschlussHtml(){
+    var t = today(), tag = dayNumber(t);
+    if(tag < 28) return "";
+    try { if(localStorage.getItem("kur.ende." + startDatum()) === "weg") return ""; } catch(e){}
+
+    var start = startDatum(), da = 0, premieren = 0, gesehen = {};
+    for(var i=0;i<28;i++){
+      var d = shift(start, i);
+      if(d > t) break;
+      if(dabei(d, me)) da++;
+      dailyHabits().forEach(function(hb){
+        if(get(d, me, hb.id) && !gesehen[hb.id]){ gesehen[hb.id] = true; premieren++; }
+      });
+    }
+    var best = bestStreak(me);
+
+    return '<section class="group"><div class="card ende">' +
+      '<div class="pl-eyebrow">Vier Wochen · Tag ' + tag + '</div>' +
+      '<h2>Das war die Kur.</h2>' +
+      '<p>Du hast an Tag eins unterschrieben: nicht perfekt, aber täglich. ' +
+      'Geworden sind daraus <b>' + da + ' von 28 Tagen</b>, an denen du da warst — ' +
+      'der längste Lauf ' + best + ' Tage, ' + premieren + ' verschiedene Kleinigkeiten ausprobiert.</p>' +
+      '<p class="ende-sub">Nichts davon musste groß sein. War es auch nicht.</p>' +
+      '<div class="ende-btns">' +
+        '<button class="min-done" data-act="nochmal">Nochmal vier Wochen</button>' +
+        '<button class="plan-del" data-act="ende-weg">Erstmal so lassen</button>' +
+      '</div></section>';
+  }
+
   /* Was war die Woche? Zaehlen ohne zu bewerten. */
   function rueckblickHtml(){
     var t = today();
@@ -1804,6 +1914,19 @@
       flash("Zugewinkt.", false, 2200);
       return;
     }
+    if(act === "nochmal"){
+      setSetting("start", today());
+      render();
+      rain();
+      flash("Von vorn. Tag 1.", false, 4000);
+      cat.say("Wieder von vorn. Ich bin dabei.", 5000);
+      return;
+    }
+    if(act === "ende-weg"){
+      try { localStorage.setItem("kur.ende." + startDatum(), "weg"); } catch(e){}
+      render();
+      return;
+    }
     if(act === "min-open"){ minOpen = true; render(); return; }
     if(act === "plan"){
       planFor = el.getAttribute("data-h");
@@ -1983,6 +2106,17 @@
     clearTimeout(flashTimer);
     flashTimer = setTimeout(function(){ el.className = "bar"; }, ms || 2500);
   }
+
+  /* Nachts wird die Seite ruhiger: waermer, dunkler, weniger Kontrast.
+     Wird beim Laden gesetzt und danach viertelstuendlich geprueft. */
+  function nachtModus(){
+    var wurzel = document.documentElement;
+    var an = istNacht();
+    wurzel.classList.toggle("nachtmodus", an);
+    wurzel.style.setProperty("--nachttiefe", an ? nachtTiefe().toFixed(2) : "0");
+  }
+  nachtModus();
+  setInterval(nachtModus, 300000);
 
   addEventListener("scroll", function(){
     var top = document.getElementById("top");
