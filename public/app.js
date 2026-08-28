@@ -70,7 +70,7 @@
   var state = {people:[], log:{}};
   var me = null, loaded = false, pending = 0;
   var viewDate = iso(new Date());
-  var othersOpen = false, sheetOpen = false, catStarted = false;
+  var othersOpen = false, sheetOpen = false, catStarted = false, minOpen = false;
   var flashOnce = {};
 
   try { me = localStorage.getItem("kur.me"); } catch(e){}
@@ -207,9 +207,64 @@
     return false;
   }
 
-  /* War jemand an dem Tag dabei? Genau eine Stelle entscheidet das —
-     spaeter haengt hier das eigene Minimum dran. */
-  function dabei(date, pid){ return doneCount(date, pid) > 0; }
+  /* ------------------------------------------------------------------
+     Einstellungen liegen wie alles andere im Log: unter dem Tag, an dem
+     sie zuletzt geaendert wurden. Gelesen wird der juengste Eintrag.
+     ------------------------------------------------------------------ */
+  function setting(pid, key){
+    var s = settingAb(pid, key);
+    return s ? s.wert : undefined;
+  }
+  /* Auch: seit wann sie gilt. Einstellungen wirken nie rueckwirkend —
+     sonst wuerde die Wahl eines Minimums die eigene Vergangenheit
+     zerlegen und den Lauf im Nachhinein kaputtmachen. */
+  function settingAb(pid, key){
+    var d = today();
+    for(var i=0;i<=HEAT_DAYS;i++){
+      var v = get(d, pid, key);
+      if(v !== undefined) return {wert:v, ab:d};
+      d = shift(d,-1);
+    }
+    return null;
+  }
+  function setSetting(key, value){
+    var d = today();
+    applyLocal(d, me, key, value);
+    save(d, me, key, value);
+  }
+
+  /* Bis zu drei selbst gewaehlte Kleinigkeiten. Steht eine davon, zaehlt
+     der Tag — egal was sonst noch passiert oder nicht. */
+  function minimum(pid){
+    var m = minimumAb(pid);
+    return m ? m.ids : [];
+  }
+  function minimumAb(pid){
+    var s = settingAb(pid || me, "minimum");
+    if(!s || typeof s.wert !== "string") return null;
+    var ids = s.wert.split(",").filter(function(id){ return !!habitById(id); });
+    return ids.length ? {ids:ids.slice(0,3), ab:s.ab} : null;
+  }
+  function habitById(id){
+    var alle = dailyHabits();
+    for(var i=0;i<alle.length;i++) if(alle[i].id === id) return alle[i];
+    return null;
+  }
+
+  /* War jemand an dem Tag dabei? Genau eine Stelle entscheidet das. */
+  function dabei(date, pid){
+    pid = pid || me;
+    var m = minimumAb(pid);
+    if(m && date >= m.ab){
+      for(var i=0;i<m.ids.length;i++){
+        var hb = habitById(m.ids[i]);
+        var v = get(date, pid, m.ids[i]);
+        if(hb && hb.type === "count" ? v >= hb.target : !!v) return true;
+      }
+      return false;
+    }
+    return doneCount(date, pid) > 0;
+  }
 
   function activePeople(date){
     var t = parse(date).getTime() + 86399000;
@@ -1260,6 +1315,8 @@
       '<span class="body"><span class="eyebrow">Zwangsverbot</span>' +
       '<span class="t">' + esc(VERBOT.name) + '</span></span></button>');
 
+    h.push(minimumHtml());
+
     h.push('<section class="group"><h2>Gemeinsam</h2><div class="card heat">');
     h.push('<div class="top-line"><div class="streak-big">' +
       (ts > 0 ? "🔥 " : "") + ts + ' <span>' + (ts === 1 ? "Tag gemeinsam" : "Tage gemeinsam") + '</span></div>' +
@@ -1329,6 +1386,7 @@
     h.push('</div>');
 
     if(sheetOpen) h.push(sheetHtml());
+    if(minOpen) h.push(minSheetHtml());
 
     root.innerHTML = h.join("");
   }
@@ -1441,6 +1499,59 @@
     return "color-mix(in oklab, var(--flame) " + pct + "%, var(--surface-2))";
   }
 
+
+  /* Bis zu drei eigene Kleinigkeiten, die den Tag zaehlen lassen. */
+  function minimumHtml(){
+    var min = minimum(me);
+    if(!min.length){
+      // Erst ab dem zweiten Tag fragen — am ersten ist genug los.
+      if(dayNumber(today()) < 2) return "";
+      return '<section class="group"><div class="card minbox leer">' +
+        '<div class="min-txt"><b>Was ist dein Minimum?</b>' +
+        '<span>Wähl bis zu drei Kleinigkeiten. Steht eine davon, zählt der Tag — ' +
+        'egal was sonst noch war.</span></div>' +
+        '<button class="min-go" data-act="min-open">Aussuchen</button></section>';
+    }
+    var offen = min.filter(function(id){
+      var hb = habitById(id), v = get(viewDate, me, id);
+      return !(hb && hb.type === "count" ? v >= hb.target : !!v);
+    });
+    var voll = offen.length < min.length;
+    var h = ['<section class="group"><h2>Mein Minimum<span class="of">' +
+      (voll ? "steht" : "offen") + '</span></h2><div class="card minbox' + (voll ? " voll" : "") + '">'];
+    min.forEach(function(id){
+      var hb = habitById(id);
+      if(hb) h.push(rowHtml(hb));
+    });
+    h.push('<button class="min-edit" data-act="min-open">ändern</button>');
+    h.push('</div></section>');
+    return h.join("");
+  }
+
+  /* Der Auswahlbogen. */
+  function minSheetHtml(){
+    var min = minimum(me);
+    var h = ['<div class="sheet-bg" data-act="close-min"></div><div class="sheet minsheet">'];
+    h.push('<h2>Dein Minimum</h2>');
+    h.push('<p class="min-lead">Bis zu drei. Nimm die kleinsten — es geht darum, ' +
+      'dass der Tag an fast jedem Tag zählt.</p>');
+    h.push('<div class="min-list">');
+    GROUPS.forEach(function(g){
+      var passend = g.habits.filter(function(hb){ return hb.type !== "weekly"; });
+      if(!passend.length) return;
+      h.push('<div class="min-g">' + esc(g.title) + '</div>');
+      passend.forEach(function(hb){
+        var an = min.indexOf(hb.id) >= 0;
+        h.push('<button class="min-chip' + (an ? " on" : "") + '" data-act="min-pick" data-h="' +
+          hb.id + '">' + esc(hb.name) + '</button>');
+      });
+    });
+    h.push('</div>');
+    h.push('<button class="min-done" data-act="close-min">' +
+      (min.length ? "Passt" : "Später") + '</button>');
+    h.push('</div>');
+    return h.join("");
+  }
 
   /* Die Karte an der Stelle, wo vorher "Grenzen" stand. */
   function trackerHtml(){
@@ -1563,6 +1674,22 @@
       return;
     }
     if(act === "sheet"){ sheetOpen = true; render(); return; }
+    if(act === "min-open"){ minOpen = true; render(); return; }
+    if(act === "close-min"){ minOpen = false; render(); return; }
+    if(act === "min-pick"){
+      var mid = el.getAttribute("data-h");
+      var cur = minimum(me), at = cur.indexOf(mid);
+      if(at >= 0) cur.splice(at,1);
+      else if(cur.length < 3) cur.push(mid);
+      else { flash("Drei reichen. Nimm erst eine weg.", false, 2600); return; }
+      setSetting("minimum", cur.join(",") || " ");
+      render();
+      if(at < 0){
+        var chip = root.querySelector('[data-h="' + mid + '"].min-chip');
+        if(chip) burstAt(chip, {count:8, power:4, scale:.8});
+      }
+      return;
+    }
     if(act === "close-sheet"){ sheetOpen = false; render(); return; }
     if(act === "others"){ othersOpen = !othersOpen; render(); return; }
 
