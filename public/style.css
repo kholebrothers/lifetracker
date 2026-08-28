@@ -530,6 +530,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 
 /* ---------------------------------------------------------------
+   Notiz, Rückblick, Zuwinken
+   --------------------------------------------------------------- */
+.notiz{padding:12px 14px}
+.notiz textarea{
+  width:100%;border:0;background:none;padding:2px;font:inherit;font-size:15px;
+  color:var(--ink);resize:none;line-height:1.5;
+}
+.notiz textarea:focus{outline:none}
+.notiz textarea::placeholder{color:var(--muted);opacity:.65}
+.rueck{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}
+.tr-sub.ruhig{margin-top:8px;font-style:italic;opacity:.75}
+
+.others-box .face.da{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--sage)}
+.other .cnt{margin-left:auto;font-size:12px;color:var(--muted)}
+.other .cnt.da{color:var(--sage);font-weight:700}
+.stups{
+  margin-top:9px;border:1.5px solid var(--line);border-radius:999px;
+  padding:7px 14px;font-size:13px;background:var(--surface);
+}
+.stups:disabled{opacity:.45;cursor:default}
+
+/* ---------------------------------------------------------------
    Automatisch gemessen
    --------------------------------------------------------------- */
 .track{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}

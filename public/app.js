@@ -355,12 +355,16 @@
         if(me && !state.people.some(function(p){ return p.id===me; })) me = null;
         render();
         maybeGreet();
+        maybeStups();
       })
       .catch(function(){
         if(!quiet) flash(loaded ? "Keine Verbindung — Stand kann veraltet sein"
                                 : "Laden hat nicht geklappt", true, 6000);
       });
   }
+
+  /* Wie save(), aber fuer eine andere Person — nur der Stups geht diesen Weg. */
+  function save2(date, pid, hid, val){ return save(date, pid, hid, val); }
 
   function save(date, pid, hid, val){
     pending++;
@@ -1194,6 +1198,18 @@
   /* ==================================================================
      Begrüßung an einem neuen Tag
      ================================================================== */
+  /* Hat mir heute jemand zugewinkt? Einmal zeigen, dann Ruhe. */
+  function maybeStups(){
+    if(!me || !loaded) return;
+    var t = today(), von = get(t, me, "stups");
+    if(typeof von !== "string") return;
+    var key = "kur.stups." + t;
+    try { if(localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch(e){}
+    setTimeout(function(){
+      cat.say(von + " hat dir zugewinkt.", 5000);
+    }, 2500);
+  }
+
   function maybeGreet(){
     if(!me || !loaded) return;
     var t = today(), key = "kur.seen." + me;
@@ -1343,6 +1359,8 @@
       h.push('</div></section>');
     });
 
+    h.push(notizHtml());
+    h.push(rueckblickHtml());
     h.push(trackerHtml());
 
     var picked = get(viewDate, me, "selbst") || [];
@@ -1361,23 +1379,27 @@
       h.push('<section class="group"><div class="card others-box">');
       h.push('<button class="others-head" data-act="others" aria-expanded="' + othersOpen + '">' +
         '<span class="faces">' + rest.map(function(p){
-          return '<span class="face" style="background:' + colorOf(p.id) + '">' +
+          return '<span class="face' + (dabei(viewDate, p.id) ? " da" : "") +
+            '" style="background:' + colorOf(p.id) + '">' +
             esc(initials(p.name)) + '</span>';
         }).join("") + '</span>' +
-        '<span class="lbl">Was die anderen ' + (viewDate === t ? "heute" : "an dem Tag") + ' geschafft haben</span>' +
+        '<span class="lbl">Wie es den anderen ' + (viewDate === t ? "heute" : "an dem Tag") + ' geht</span>' +
         '<span class="caret">⌄</span></button>');
       if(othersOpen){
         h.push('<div class="others-body">');
         rest.forEach(function(p){
           var e = entry(viewDate, p.id);
-          var keys = Object.keys(e);
+          var da = dabei(viewDate, p.id);
+          var keys = Object.keys(e).filter(function(k){
+            return k !== "app" && k !== "notiz" && k !== "pledge" && k !== "stups" &&
+                   k.indexOf("plan-") !== 0 && k !== "minimum";
+          });
           h.push('<div class="other"><div class="hd">' +
             '<span class="dot" style="background:' + colorOf(p.id) + '"></span>' +
             '<span class="nm">' + esc(p.name) + '</span>' +
-            '<span class="cnt">' + doneCount(viewDate,p.id) + '/' + total + '</span></div>');
-          if(!keys.length){
-            h.push('<span class="none">noch nichts</span>');
-          } else {
+            '<span class="cnt' + (da ? " da" : "") + '">' +
+              (da ? "war da" : "noch nicht") + '</span></div>');
+          if(keys.length){
             h.push('<div class="tags">' + keys.map(function(k){
               var hb = habitById(k);
               var label = hb ? hb.name : k;
@@ -1385,6 +1407,13 @@
               else if(hb && hb.type === "count") label += " " + e[k] + "/" + hb.target;
               return '<span class="tag">' + esc(label) + '</span>';
             }).join("") + '</div>');
+          }
+          // Zuwinken statt vergleichen: einmal am Tag, nur wenn noch nichts steht.
+          if(viewDate === t && !da){
+            var schon = get(t, p.id, "stups");
+            h.push('<button class="stups" data-act="stups" data-id="' + p.id + '"' +
+              (schon ? ' disabled' : '') + '>' +
+              (schon ? "schon zugewinkt" : "👋 Zuwinken") + '</button>');
           }
           h.push('</div>');
         });
@@ -1588,6 +1617,62 @@
     return h.join("");
   }
 
+  /* Was war die Woche? Zaehlen ohne zu bewerten. */
+  function rueckblickHtml(){
+    var t = today();
+    if(dayNumber(t) < 7) return "";
+
+    var tage = 0, zahl = {}, naechte = 0, nsumme = 0;
+    for(var i=0;i<7;i++){
+      var d = shift(t,-i);
+      if(dabei(d, me)) tage++;
+      dailyHabits().forEach(function(hb){
+        if(get(d, me, hb.id)) zahl[hb.id] = (zahl[hb.id]||0) + 1;
+      });
+      var nn = nacht(d);
+      if(nn){ naechte++; nsumme += nn.min; }
+    }
+    var top = null, topN = 0;
+    for(var id in zahl) if(zahl[id] > topN){ topN = zahl[id]; top = id; }
+
+    // Was nach langer Pause zurueckkam.
+    var zurueck = null;
+    dailyHabits().forEach(function(hb){
+      if(zurueck) return;
+      for(var j=0;j<7;j++){
+        var d2 = shift(t,-j);
+        if(get(d2, me, hb.id) && daysSince(me, hb.id, d2) >= 10){ zurueck = hb; return; }
+      }
+    });
+
+    var h = ['<section class="group"><h2>Die Woche<span class="of">Rückblick</span></h2>' +
+      '<div class="card rueck">'];
+    h.push('<div class="tr-row"><span class="tr-k">Dabei gewesen</span>' +
+      '<span class="tr-v">' + tage + ' von 7</span></div>');
+    if(top) h.push('<p class="tr-sub">Am häufigsten: ' + esc(habitById(top).name) +
+      ' (' + topN + '×).</p>');
+    if(zurueck) h.push('<p class="tr-sub">Zurückgekommen nach langer Pause: ' +
+      esc(zurueck.name) + '.</p>');
+    if(naechte >= 3) h.push('<p class="tr-sub">Nächte im Schnitt: ' +
+      span(Math.round(nsumme/naechte)) + '.</p>');
+    h.push('<p class="tr-sub ruhig">Keine Wertung. Nur, was war.</p>');
+    h.push('</div></section>');
+    return h.join("");
+  }
+
+  /* Eine Zeile zum Tag. Kein Pflichtfeld, kein Zaehler. */
+  function notizHtml(){
+    var n = get(viewDate, me, "notiz");
+    var heute = viewDate === today();
+    return '<section class="group"><h2>Ein Satz zum Tag<span class="of">' +
+      (n ? "steht" : "freiwillig") + '</span></h2>' +
+      '<div class="card notiz">' +
+      '<textarea id="notiz" maxlength="280" rows="2" placeholder="' +
+        (heute ? "Was war heute?" : "Was war an dem Tag?") + '">' +
+        esc(typeof n === "string" ? n : "") + '</textarea>' +
+      '</div></section>';
+  }
+
   /* Die Karte an der Stelle, wo vorher "Grenzen" stand. */
   function trackerHtml(){
     var d = viewDate, heute = d === today();
@@ -1709,6 +1794,16 @@
       return;
     }
     if(act === "sheet"){ sheetOpen = true; render(); return; }
+    if(act === "stups"){
+      var wem = el.getAttribute("data-id");
+      var wer = personName(me);
+      applyLocal(today(), wem, "stups", wer);
+      save2(today(), wem, "stups", wer);
+      render();
+      burstAt(el, {count:10, power:5, scale:.9});
+      flash("Zugewinkt.", false, 2200);
+      return;
+    }
     if(act === "min-open"){ minOpen = true; render(); return; }
     if(act === "plan"){
       planFor = el.getAttribute("data-h");
@@ -1759,6 +1854,7 @@
       sheetOpen = false;
       render();
       maybeGreet();
+      maybeStups();
       return;
     }
     if(act === "add"){
@@ -1823,6 +1919,16 @@
       }
       return;
     }
+  });
+
+  root.addEventListener("focusout", function(ev){
+    if(ev.target.id !== "notiz") return;
+    var txt = ev.target.value.trim().slice(0,280);
+    var alt = get(viewDate, me, "notiz") || "";
+    if(txt === alt) return;
+    applyLocal(viewDate, me, "notiz", txt || undefined);
+    save(viewDate, me, "notiz", txt || undefined);
+    if(txt) flash("Notiert.", false, 1600);
   });
 
   root.addEventListener("input", function(ev){
