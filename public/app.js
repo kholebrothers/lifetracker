@@ -195,6 +195,17 @@
     return list.every(function(p){ return doneCount(date,p.id) > 0; });
   }
   function teamStreak(){ return streakFrom(today(), teamDay); }
+  /* Der laengste Lauf dieser Person, so weit das Log zurueckreicht. */
+  function bestStreak(pid){
+    var best = 0, run = 0, d = shift(today(), -(HEAT_DAYS-1));
+    for(var i=0;i<HEAT_DAYS;i++){
+      run = doneCount(d, pid) > 0 ? run+1 : 0;
+      if(run > best) best = run;
+      d = shift(d,1);
+    }
+    return best;
+  }
+
   function bestTeamStreak(){
     var best = 0, run = 0, d = shift(today(), -(HEAT_DAYS-1));
     for(var i=0;i<HEAT_DAYS;i++){
@@ -412,14 +423,14 @@
     if(since === -1 && neu){
       extra += 6;
       flash("Zum ersten Mal. 🌱", false, 3400);
-      cat.say("Das war neu! Ich hab zugeschaut.", 4000);
+      cat.say(cat.satz("neu"), 4000);
       rain();
       buzz([12,50,12,50,20]);
     } else if(since >= 7){
       extra += 4;
       flash(since >= 21 ? "Nach " + since + " Tagen wieder da. 👋" : "Lange nicht mehr. Schön. 🍃",
         false, 3400);
-      cat.say(pickOne(["Die hattest du verlegt.","Wieder aufgetaucht!","Ich dachte schon."]), 3800);
+      cat.say(cat.satz("zurueck"), 3800);
       buzz([10,50,18]);
     }
 
@@ -439,8 +450,6 @@
     }
     return extra;
   }
-
-  function pickOne(list){ return list[(Math.random()*list.length)|0]; }
 
   /* Runde Zahlen am Tag kriegen ihren eigenen Moment. */
   function dayMilestone(n){
@@ -610,6 +619,151 @@
     return {start:start};
   })();
 
+
+  /* ==================================================================
+     Was die Katze sagen kann
+
+     Jede Zeile hat ein "ab": den Kurtag, ab dem sie überhaupt auftauchen
+     darf. So lernt die Katze über die vier Wochen dazu, statt am ersten
+     Tag schon alles gesagt zu haben. Was oft gehört wurde, kommt seltener
+     — darum kümmert sich waehle().
+
+     Platzhalter: {v} Vorschlag, {st} Tage am Stück, {tag} Kurtag,
+     {name} Name, {best} bester Lauf.
+     ================================================================== */
+  var KATZE = {
+    /* Der Tag hat noch nichts. Einladen, nie mahnen. */
+    leer: [
+      {ab:1,  t:"Guten Morgen. Eine Kleinigkeit, und der Tag zählt schon.{v}", wenn:function(c){ return c.p === "morgen"; }},
+      {ab:1,  t:"Der Tag ist noch ganz leer. Das Schöne daran: eine Sache reicht.{v}"},
+      {ab:1,  t:"Mittendrin. Eine Kleinigkeit reicht für heute.{v}", wenn:function(c){ return c.p === "tag"; }},
+      {ab:1,  t:"Der Abend ist ein guter Zeitpunkt für was Kleines.{v}", wenn:function(c){ return c.p === "abend"; }},
+      {ab:1,  t:"Spät. Eine Kleinigkeit geht immer noch — und wenn nicht, auch gut.", wenn:function(c){ return c.p === "spaet"; }},
+      {ab:2,  t:"Gestern hat gezählt. Heute reicht wieder eine Kleinigkeit.{v}", wenn:function(c){ return c.st === 1; }},
+      {ab:3,  t:"{st} Tage am Stück. Eine Kleinigkeit hält die Kette.{v}", wenn:function(c){ return c.st >= 2; }},
+      {ab:4,  t:"Ich hab mich schon hingesetzt. Fang du an, ich guck zu.{v}"},
+      {ab:5,  t:"Wir müssen heute nichts reißen. Nur da sein.{v}"},
+      {ab:6,  t:"Kleine Sachen, viele Tage. So war der Deal.{v}"},
+      {ab:8,  t:"Zweite Woche. Ich kenn dich langsam.{v}"},
+      {ab:8,  t:"Du hast das jetzt {tag} Tage lang gemacht. Heute wieder nur eine Sache.{v}"},
+      {ab:10, t:"Manche Tage sind zäh. Für die gibt es die kleinen Sachen.{v}"},
+      {ab:12, t:"Ich mach mir keine Sorgen. Du kommst immer wieder.{v}"},
+      {ab:15, t:"Dritte Woche. Wir sind ein eingespieltes Team.{v}"},
+      {ab:15, t:"Weißt du noch, Tag eins? Da hast du unterschrieben. Nicht perfekt, aber täglich.{v}"},
+      {ab:18, t:"Dein bester Lauf waren {best} Tage. Heute ist wieder so einer möglich.{v}", wenn:function(c){ return c.best >= 3; }},
+      {ab:22, t:"Letzte Woche. Nichts wird jetzt anders — eine Kleinigkeit reicht immer noch.{v}"},
+      {ab:26, t:"Es sind nur noch ein paar Tage. Ich bleib trotzdem sitzen.{v}"},
+      {ab:29, t:"Die vier Wochen sind rum. Ich bin noch da, falls du magst.{v}"}
+    ],
+
+    /* Der Tag ist gesichert. Ab hier ist alles freiwillig. */
+    satt: [
+      {ab:1,  t:"Der Tag zählt schon. Alles weitere ist Zugabe."},
+      {ab:1,  t:"Heute steht was. Der Rest ist geschenkt."},
+      {ab:1,  t:"Du warst da. Mehr war nie der Deal."},
+      {ab:2,  t:"Nicht perfekt. Aber täglich. Läuft."},
+      {ab:3,  t:"{st} Tage am Stück. Ich zähl die mit.", wenn:function(c){ return c.st >= 3; }},
+      {ab:4,  t:"Ich hab nichts gemacht heute. Du schon. Passt so."},
+      {ab:5,  t:"Wenn du magst, noch was.{v} Ganz ohne Druck.", wenn:function(c){ return !!c.v; }},
+      {ab:7,  t:"Eine Woche. Und keine davon musste groß sein."},
+      {ab:9,  t:"Ich mag, wie du das machst. Leise."},
+      {ab:11, t:"Zwischenstand: {tag} Tage dabei. Kein einziger davon war Pflicht."},
+      {ab:14, t:"Zwei Wochen. Wir könnten langsam Möbel zusammen kaufen."},
+      {ab:16, t:"Du bist heute schon da gewesen. Ich leg mich wieder hin."},
+      {ab:19, t:"So sieht das aus, wenn was zur Gewohnheit wird. Unspektakulär."},
+      {ab:21, t:"Drei Wochen. Ich hätte das ehrlich gesagt nicht gewettet. (Doch, hätte ich.)"},
+      {ab:24, t:"Kurz vor Schluss. Und immer noch dieselbe Regel: eine reicht."},
+      {ab:28, t:"Tag {tag}. Das war die Kur. Du warst da, immer wieder."},
+      {ab:29, t:"Offiziell vorbei. Inoffiziell mach ich weiter, wenn du willst."}
+    ],
+
+    /* Erster Haken des Tages. */
+    erst: [
+      {ab:1,  t:"Das war's schon. Der Tag zählt."},
+      {ab:1,  t:"Fertig. Mehr war nie nötig."},
+      {ab:3,  t:"Das war's schon. {st} Tage am Stück.", wenn:function(c){ return c.st >= 2; }},
+      {ab:5,  t:"Kette gehalten. Ich hab's gesehen."},
+      {ab:7,  t:"Eine Woche voll. Und es hat jedes Mal so wenig gebraucht."},
+      {ab:9,  t:"Zack. Tag gesichert."},
+      {ab:12, t:"Du machst das inzwischen fast nebenbei."},
+      {ab:15, t:"{st} Tage. Ich fang an, das für normal zu halten.", wenn:function(c){ return c.st >= 7; }},
+      {ab:20, t:"Immer noch da. Das ist das ganze Kunststück."},
+      {ab:26, t:"Fast durch. Und heute wieder nur eine Kleinigkeit gebraucht."}
+    ],
+
+    /* Jeder weitere Haken. */
+    mehr: [
+      {ab:1,  t:"Zugabe."},
+      {ab:1,  t:"Schau an."},
+      {ab:2,  t:"Freiwillig ist das Schönste."},
+      {ab:4,  t:"Nur zu, wenn du magst."},
+      {ab:6,  t:"Heute hast du Lust, was?"},
+      {ab:9,  t:"Ich mach mit. Also gedanklich."},
+      {ab:13, t:"Du brauchst mich hier gar nicht mehr."},
+      {ab:17, t:"Weiter so — aber wirklich nur, wenn's leicht geht."},
+      {ab:23, t:"Der Endspurt sieht entspannt aus von hier."}
+    ],
+
+    /* Zum ersten Mal überhaupt gemacht. */
+    neu: [
+      {ab:1,  t:"Das war neu! Ich hab zugeschaut."},
+      {ab:2,  t:"Noch nie dagewesen. Notiert."},
+      {ab:6,  t:"Nach {tag} Tagen noch was Neues. Respekt."},
+      {ab:12, t:"Ich dachte, ich kenne dein Repertoire."},
+      {ab:20, t:"Premiere in Woche vier. Frech."}
+    ],
+
+    /* Nach langer Pause wieder aufgetaucht. */
+    zurueck: [
+      {ab:1,  t:"Die hattest du verlegt."},
+      {ab:1,  t:"Wieder aufgetaucht!"},
+      {ab:4,  t:"Ich dachte schon, die wär ausgezogen."},
+      {ab:9,  t:"Hallo, alte Bekannte."},
+      {ab:16, t:"Kommt alles wieder, wenn man wartet."}
+    ],
+
+    /* Streicheln: schnurren, rollen, jagen, wegflitzen. */
+    schnurr: [
+      {ab:1,  t:"Oh. Hallo."},
+      {ab:1,  t:"Weiter. Nicht aufhören."},
+      {ab:3,  t:"Genau da, ja."},
+      {ab:7,  t:"Das ist jetzt unser Ding, oder?"},
+      {ab:14, t:"Zwei Wochen Streicheleinheiten. Ich führ Buch."},
+      {ab:21, t:"Du kannst gut kraulen. Musste mal gesagt werden."}
+    ],
+    roll: [
+      {ab:1,  t:"Bauch. Aber nur kurz."},
+      {ab:1,  t:"Ich rolle jetzt."},
+      {ab:5,  t:"Das war knapp."},
+      {ab:11, t:"Kein Bauch heute. Doch, Bauch."},
+      {ab:18, t:"Ich mach das nur bei dir."}
+    ],
+    jagd: [
+      {ab:1,  t:"Da war was!"},
+      {ab:1,  t:"Mein Schwanz. Schon wieder."},
+      {ab:4,  t:"Verfolgungsjagd."},
+      {ab:10, t:"Diesmal krieg ich ihn."},
+      {ab:17, t:"Wir sind beide dran an unseren Sachen."}
+    ],
+    weg: [
+      {ab:1,  t:"Zu viel Nähe!"},
+      {ab:1,  t:"Fang mich doch."},
+      {ab:3,  t:"Hihi."},
+      {ab:8,  t:"Ich bin gleich wieder da. Wie immer."},
+      {ab:15, t:"Das ist ein Spiel. Du weißt das inzwischen."}
+    ],
+
+    /* Wieder da nach dem Verstecken. */
+    versteck: [
+      {ab:1,  t:"Da bin ich wieder."},
+      {ab:1,  t:"Hab nur kurz was erledigt."},
+      {ab:2,  t:"Du hast mich gesucht, oder?"},
+      {ab:6,  t:"Ich war die ganze Zeit hier. Ungefähr."},
+      {ab:13, t:"Neues Versteck. Gutes Versteck."},
+      {ab:20, t:"Irgendwann findest du alle."}
+    ]
+  };
+
   /* ==================================================================
      Die Katze
 
@@ -691,6 +845,60 @@
     }
     function pick(list){ return list[(Math.random()*list.length)|0]; }
 
+    /* Was oft gehoert wurde, kommt seltener. Der Zaehler steht im
+       localStorage, ueberlebt also die vier Wochen. */
+    var gehoert = {}, zuletzt = [];
+    try { gehoert = JSON.parse(localStorage.getItem("kur.cat.gehoert") || "{}") || {}; } catch(e){}
+
+    function ctx(){
+      var t = today();
+      var v = vorschlag();
+      return {
+        tag: Math.max(1, dayNumber(t)),
+        st: me ? personStreak(me) : 0,
+        n: me ? doneCount(t, me) : 0,
+        best: me ? bestStreak(me) : 0,
+        name: me ? personName(me) : "",
+        p: phase(),
+        v: v,
+        vtext: v ? angebot(v) : ""
+      };
+    }
+    function fuelle(t, c){
+      return t.replace(/\{v\}/g, c.vtext)
+              .replace(/\{st\}/g, c.st)
+              .replace(/\{tag\}/g, c.tag)
+              .replace(/\{best\}/g, c.best)
+              .replace(/\{name\}/g, c.name);
+    }
+    function waehle(name, c){
+      var pool = KATZE[name] || [];
+      c = c || ctx();
+      var kand = [];
+      for(var i=0;i<pool.length;i++){
+        var e = pool[i];
+        if((e.ab || 1) > c.tag) continue;
+        if(e.wenn && !e.wenn(c)) continue;
+        kand.push({i:i, e:e});
+      }
+      if(!kand.length) return "";
+      var gew = [], summe = 0;
+      kand.forEach(function(k){
+        var id = name + ":" + k.i;
+        var w = 1 / Math.pow(1 + (gehoert[id] || 0), 1.6);
+        if(zuletzt.indexOf(id) >= 0) w *= 0.05;      // gerade erst gesagt
+        gew.push(w); summe += w;
+      });
+      var r = Math.random() * summe, acc = 0, treffer = kand.length - 1;
+      for(var j=0;j<kand.length;j++){ acc += gew[j]; if(r <= acc){ treffer = j; break; } }
+      var id = name + ":" + kand[treffer].i;
+      gehoert[id] = (gehoert[id] || 0) + 1;
+      zuletzt.push(id);
+      if(zuletzt.length > 10) zuletzt.shift();
+      try { localStorage.setItem("kur.cat.gehoert", JSON.stringify(gehoert)); } catch(e){}
+      return fuelle(kand[treffer].e.t, c);
+    }
+
     /* ---- Buddy ---------------------------------------------------
        Die Katze fuehrt durch den Tag: sie schlaegt genau eine kleine
        Sache vor, die gerade passt, und laest jede offen. Sie zaehlt nie
@@ -729,43 +937,8 @@
 
     function buddy(){
       if(!me) return "";
-      var t = today(), n = doneCount(t, me), st = personStreak(me), p = phase();
-      var v = vorschlag();
-
-      if(n === 0){
-        var auftakt = p === "morgen" ? pick([
-              "Guten Morgen. Eine Kleinigkeit, und der Tag zählt schon.",
-              "Der Tag ist noch ganz leer. Das Schöne daran: eine Sache reicht."
-            ])
-          : p === "tag" ? pick([
-              "Mittendrin. Eine Kleinigkeit reicht für heute.",
-              "Immer noch Zeit für eine kleine Sache."
-            ])
-          : p === "abend" ? pick([
-              "Der Abend ist ein guter Zeitpunkt für was Kleines.",
-              "Noch ein bisschen Abend übrig. Eine Sache genügt."
-            ])
-          : pick([
-              "Spät. Eine Kleinigkeit geht immer noch — und wenn nicht, auch gut.",
-              "Wir zwei sind noch wach. Eine kleine Sache, mehr braucht es nicht."
-            ]);
-        if(st >= 1 && Math.random() < 0.5){
-          auftakt = st === 1 ? "Gestern hat gezählt. Heute reicht wieder eine Kleinigkeit."
-                             : st + " Tage am Stück. Eine Kleinigkeit hält die Kette.";
-        }
-        return auftakt + (Math.random() < 0.65 ? angebot(v) : "");
-      }
-
-      // Der Tag ist gesichert — ab hier ist alles freiwillig.
-      var satt = pick([
-        "Der Tag zählt schon. Alles weitere ist Zugabe.",
-        "Heute steht was. Der Rest ist geschenkt.",
-        "Du warst da. Mehr war nie der Deal.",
-        "Nicht perfekt. Aber täglich. Läuft."
-      ]);
-      if(st >= 3 && Math.random() < 0.4) satt = st + " Tage am Stück. Ich zähl die mit.";
-      if(v && Math.random() < 0.35) satt += angebot(v) + " Ganz ohne Druck.";
-      return satt;
+      var c = ctx();
+      return waehle(c.n === 0 ? "leer" : "satt", c);
     }
 
     /* ---- Szenen -------------------------------------------------- */
@@ -785,7 +958,7 @@
         setTimeout(function(){
           place(20 + Math.random()*(innerWidth-90), band(), 0);
           pose("pop", 700);
-          if(Math.random() < 0.5) bubble(pick(["Da bin ich wieder.","Hab nur kurz was erledigt.","Du hast mich gesucht, oder?"]));
+          if(Math.random() < 0.5) bubble(waehle("versteck"));
         }, 7000 + Math.random()*12000);
         return next(20000, 30000);
       }
@@ -852,16 +1025,16 @@
         var dx = 20 + Math.random()*(innerWidth-100);
         el.classList.toggle("flip", dx < pos.x);
         place(dx, band(), 520);
-        setTimeout(function(){ pose("sit"); bubble(pick(["Zu viel Nähe!","Fang mich doch.","Hihi."])); }, 540);
+        setTimeout(function(){ pose("sit"); bubble(waehle("weg")); }, 540);
       } else if(r < 0.34){
         pose("roll", 1400);
-        bubble(pick(["Bauch. Aber nur kurz.","Ich rolle jetzt.","Das war knapp."]));
+        bubble(waehle("roll"));
       } else if(r < 0.5){
         pose("chase", 1600);
-        bubble(pick(["Da war was!","Mein Schwanz. Schon wieder.","Verfolgungsjagd."]));
+        bubble(waehle("jagd"));
       } else {
         pose("purr", 1500);
-        bubble(pets === 1 ? "Oh. Hallo." : buddy());
+        bubble(pets === 1 ? "Oh. Hallo." : (Math.random() < 0.5 ? waehle("schnurr") : buddy()));
         burstAt(btn, {count:8, power:4, scale:0.8,
           colors:[css("--berry"), css("--yolk")]});
       }
@@ -879,15 +1052,8 @@
       if(k > 0.75 && Math.random() < 0.7){ zoomies(); }
       else { pose("hop", 620); }
       if(Date.now() - lastSay < 1500){ /* der Bonus hat gerade schon was gesagt */ }
-      else if(n === 1){
-        var st = personStreak(me);
-        bubble(st >= 2 ? "Das war's schon. " + st + " Tage am Stück."
-                       : pick(["Das war's schon. Der Tag zählt.",
-                               "Fertig. Mehr war nie nötig."]));
-      }
-      else if(Math.random() < 0.25) bubble(pick([
-        "Zugabe.", "Freiwillig ist das Schönste.", "Schau an.", "Nur zu, wenn du magst."
-      ]));
+      else if(n === 1) bubble(waehle("erst"));
+      else if(Math.random() < 0.25) bubble(waehle("mehr"));
       next(9000, 16000);
     }
 
@@ -924,7 +1090,7 @@
       next(6000, 11000);
     }
 
-    return {start:start, cheer:cheer, say:bubble};
+    return {start:start, cheer:cheer, say:bubble, satz:function(n){ return waehle(n); }};
   })();
 
   /* ==================================================================
