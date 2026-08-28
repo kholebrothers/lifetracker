@@ -508,6 +508,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 
 /* ---------------------------------------------------------------
+   Wenn-dann-Pläne
+   --------------------------------------------------------------- */
+.planbtn{
+  flex:0 0 auto;width:24px;height:24px;border-radius:8px;
+  display:grid;place-items:center;color:var(--muted);font-size:13px;
+  opacity:.45;transition:opacity .15s, background .15s;
+}
+.row:hover .planbtn,.planbtn:focus-visible{opacity:1;background:var(--surface-2)}
+.hint.plan{color:var(--sage);font-style:italic}
+.plansheet textarea{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);
+  padding:11px 13px;font:inherit;font-size:15px;color:var(--ink);resize:none;
+}
+.plansheet textarea:focus{outline:none;border-color:var(--sage)}
+.plan-btns{display:flex;gap:9px;align-items:center;margin-top:12px}
+.plan-btns .min-done{margin-top:0}
+.plan-del{
+  flex:0 0 auto;padding:13px 15px;border-radius:12px;border:1.5px solid var(--line);
+  font-size:14px;color:var(--muted);
+}
+
+/* ---------------------------------------------------------------
    Automatisch gemessen
    --------------------------------------------------------------- */
 .track{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}

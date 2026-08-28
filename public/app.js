@@ -70,7 +70,7 @@
   var state = {people:[], log:{}};
   var me = null, loaded = false, pending = 0;
   var viewDate = iso(new Date());
-  var othersOpen = false, sheetOpen = false, catStarted = false, minOpen = false;
+  var othersOpen = false, sheetOpen = false, catStarted = false, minOpen = false, planFor = null;
   var flashOnce = {};
 
   try { me = localStorage.getItem("kur.me"); } catch(e){}
@@ -245,6 +245,15 @@
     var ids = s.wert.split(",").filter(function(id){ return !!habitById(id); });
     return ids.length ? {ids:ids.slice(0,3), ab:s.ab} : null;
   }
+  /* Ein selbst geschriebener Wenn-dann-Satz je Eintrag:
+     "Nach dem Kaffee trinke ich warmes Wasser." Konkrete Vorsaetze dieser
+     Form werden nachweislich deutlich haeufiger umgesetzt als Vorsaetze
+     ohne Ankerpunkt. */
+  function plan(hid, pid){
+    var v = setting(pid || me, "plan-" + hid);
+    return typeof v === "string" ? v : "";
+  }
+
   function habitById(id){
     var alle = dailyHabits();
     for(var i=0;i<alle.length;i++) if(alle[i].id === id) return alle[i];
@@ -1014,6 +1023,8 @@
     }
     function angebot(h){
       if(!h) return "";
+      var pl = plan(h.id);
+      if(pl && Math.random() < 0.6) return " Du wolltest: „" + pl + "“";
       return pick([
         " Wie wär's mit „" + h.name + "“?",
         " " + h.name + " wäre so eine.",
@@ -1387,6 +1398,7 @@
 
     if(sheetOpen) h.push(sheetHtml());
     if(minOpen) h.push(minSheetHtml());
+    if(planFor) h.push(planSheetHtml());
 
     root.innerHTML = h.join("");
   }
@@ -1409,14 +1421,18 @@
 
   function rowHtml(hb){
     var v = get(viewDate, me, hb.id);
+    var pl = plan(hb.id);
     var name = '<span class="name"><span class="n">' + esc(hb.name) + '</span>' +
-      (hb.hint ? '<span class="hint">' + esc(hb.hint) + '</span>' : '') + '</span>';
+      (pl ? '<span class="hint plan">' + esc(pl) + '</span>'
+          : hb.hint ? '<span class="hint">' + esc(hb.hint) + '</span>' : '') + '</span>';
+    var griff = '<span class="planbtn" role="button" tabindex="0" data-act="plan" data-h="' + hb.id +
+      '" title="Wenn-dann-Plan" aria-label="Wenn-dann-Plan">' + (pl ? "✎" : "+") + '</span>';
 
     if(hb.type === "count"){
       var n = v || 0, pips = [];
       for(var i=0;i<hb.target;i++) pips.push('<span class="pip' + (i<n?" on":"") + '"></span>');
       return '<div class="row' + (n>=hb.target?" done":"") + '" data-row="' + hb.id + '">' +
-        '<span class="check ghost"></span>' + name +
+        '<span class="check ghost"></span>' + name + griff +
         '<span class="stepper"><span class="pips">' + pips.join("") + '</span>' +
         '<button class="step" data-act="dec" data-h="' + hb.id + '" aria-label="weniger">−</button>' +
         '<span class="count">' + n + '<span class="of">/' + hb.target + '</span></span>' +
@@ -1426,13 +1442,15 @@
     if(hb.type === "weekly"){
       var w = weeklyDone(viewDate, me, hb.id), marks = [];
       for(var j=0;j<Math.max(hb.target,w);j++) marks.push('<span class="mk' + (j<w?" on":"") + '"></span>');
-      return '<button class="row' + (v?" done":"") + '" data-row="' + hb.id + '" data-act="bool" data-h="' + hb.id + '">' +
-        '<span class="check">' + CHECK + '</span>' + name +
+      return '<div class="row' + (v?" done":"") + '" role="button" tabindex="0" data-row="' + hb.id +
+        '" data-act="bool" data-h="' + hb.id + '">' +
+        '<span class="check">' + CHECK + '</span>' + name + griff +
         '<span class="weekly"><span class="marks">' + marks.join("") + '</span>' +
-        '<span class="wk">' + w + '/' + hb.target + '</span></span></button>';
+        '<span class="wk">' + w + '/' + hb.target + '</span></span></div>';
     }
-    return '<button class="row' + (v?" done":"") + '" data-row="' + hb.id + '" data-act="bool" data-h="' + hb.id + '">' +
-      '<span class="check">' + CHECK + '</span>' + name + '</button>';
+    return '<div class="row' + (v?" done":"") + '" role="button" tabindex="0" data-row="' + hb.id +
+      '" data-act="bool" data-h="' + hb.id + '">' +
+      '<span class="check">' + CHECK + '</span>' + name + griff + '</div>';
   }
 
   /* Ein Kästchen pro Tag, Farbe = wie voll der Tag bei allen zusammen war */
@@ -1526,6 +1544,23 @@
     h.push('<button class="min-edit" data-act="min-open">ändern</button>');
     h.push('</div></section>');
     return h.join("");
+  }
+
+  /* Wenn-dann-Plan schreiben. */
+  function planSheetHtml(){
+    var hb = habitById(planFor);
+    if(!hb) return "";
+    var cur = plan(hb.id);
+    return '<div class="sheet-bg" data-act="close-plan"></div><div class="sheet plansheet">' +
+      '<h2>' + esc(hb.name) + '</h2>' +
+      '<p class="min-lead">Wann genau? Ein Satz mit Ankerpunkt hilft mehr als ein guter ' +
+      'Vorsatz: <i>„Nach dem Zähneputzen …“</i>, <i>„Sobald der Kaffee durch ist …“</i></p>' +
+      '<textarea id="planText" maxlength="140" rows="3" placeholder="Nach dem Aufstehen …">' +
+        esc(cur) + '</textarea>' +
+      '<div class="plan-btns">' +
+        (cur ? '<button class="plan-del" data-act="plan-del">Löschen</button>' : '') +
+        '<button class="min-done" data-act="plan-save">Merken</button>' +
+      '</div></div>';
   }
 
   /* Der Auswahlbogen. */
@@ -1675,6 +1710,31 @@
     }
     if(act === "sheet"){ sheetOpen = true; render(); return; }
     if(act === "min-open"){ minOpen = true; render(); return; }
+    if(act === "plan"){
+      planFor = el.getAttribute("data-h");
+      render();
+      var ta = root.querySelector("#planText");
+      if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      return;
+    }
+    if(act === "close-plan"){ planFor = null; render(); return; }
+    if(act === "plan-save"){
+      var ta2 = root.querySelector("#planText");
+      var txt = ta2 ? ta2.value.trim().slice(0,140) : "";
+      var hid2 = planFor;
+      planFor = null;
+      if(txt){ setSetting("plan-" + hid2, txt); flash("Gemerkt.", false, 1800); }
+      else setSetting("plan-" + hid2, undefined);
+      render();
+      return;
+    }
+    if(act === "plan-del"){
+      var hid3 = planFor;
+      planFor = null;
+      setSetting("plan-" + hid3, undefined);
+      render();
+      return;
+    }
     if(act === "close-min"){ minOpen = false; render(); return; }
     if(act === "min-pick"){
       var mid = el.getAttribute("data-h");
@@ -1772,6 +1832,12 @@
   });
 
   root.addEventListener("keydown", function(ev){
+    var rolle = ev.target.closest && ev.target.closest('[role="button"][data-act]');
+    if(rolle && (ev.key === "Enter" || ev.key === " ")){
+      ev.preventDefault();
+      rolle.click();
+      return;
+    }
     if(ev.target.id === "sig" && ev.key === "Enter"){
       ev.preventDefault();
       var go = root.querySelector(".pl-go");
