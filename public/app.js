@@ -477,9 +477,6 @@
     });
   }
 
-  /* Wie save(), aber fuer eine andere Person — nur der Stups geht diesen Weg. */
-  function save2(date, pid, hid, val){ return save(date, pid, hid, val); }
-
   function save(date, pid, hid, val){
     pending++;
     fetch("/api/entry", {
@@ -742,8 +739,8 @@
       spread: k > 0.5 ? "all" : null
     });
     // Ab der Haelfte kommt Nachschlag von den Seiten dazu.
-    var extra = Math.floor(k * 3);
-    for(var i=0;i<extra;i++){
+    var nachschlag = Math.floor(k * 3);
+    for(var i=0;i<nachschlag;i++){
       (function(j){
         setTimeout(function(){
           var r = el.getBoundingClientRect();
@@ -994,7 +991,6 @@
       {ab:1,  t:"Der Tag ist noch ganz leer. Das Schöne daran: eine Sache reicht.{v}"},
       {ab:1,  t:"Mittendrin. Eine Kleinigkeit reicht für heute.{v}", wenn:function(c){ return c.p === "tag"; }},
       {ab:1,  t:"Der Abend ist ein guter Zeitpunkt für was Kleines.{v}", wenn:function(c){ return c.p === "abend"; }},
-      {ab:1,  t:"Spät. Eine Kleinigkeit geht immer noch — und wenn nicht, auch gut.", wenn:function(c){ return c.p === "spaet"; }},
       {ab:2,  t:"Gestern hat gezählt. Heute reicht wieder eine Kleinigkeit.{v}", wenn:function(c){ return c.st === 1 && !c.gesternLeer; }},
       {ab:2,  t:"Gestern war nichts. Einmal auslassen ist nichts — zweimal wär schade.{v}", wenn:function(c){ return c.gesternLeer; }},
       {ab:5,  t:"Ein freier Tag gehört dazu. Heute wieder eine Kleinigkeit, dann läuft's weiter.{v}", wenn:function(c){ return c.gesternLeer; }},
@@ -1860,7 +1856,8 @@
         '<div class="min-txt"><b>Was ist dein Minimum?</b>' +
         '<span>Wähl bis zu drei Kleinigkeiten. Steht eine davon, zählt der Tag — ' +
         'egal was sonst noch war.</span></div>' +
-        '<button class="min-go" data-act="min-open">Aussuchen</button></section>';
+        '<button class="min-go" data-act="min-open">Aussuchen</button>' +
+        '</div></section>';
     }
     var offen = min.filter(function(id){
       var hb = habitById(id), v = get(viewDate, me, id);
@@ -1947,7 +1944,7 @@
       '<div class="ende-btns">' +
         '<button class="min-done" data-act="nochmal">Nochmal vier Wochen</button>' +
         '<button class="plan-del" data-act="ende-weg">Erstmal so lassen</button>' +
-      '</div></section>';
+      '</div></div></section>';
   }
 
   /* Was war die Woche? Zaehlen ohne zu bewerten. */
@@ -2131,7 +2128,8 @@
       var wem = el.getAttribute("data-id");
       var wer = personName(me);
       applyLocal(today(), wem, "stups", wer);
-      save2(today(), wem, "stups", wer);
+      // Der Stups ist der einzige Schreibvorgang auf eine fremde Person.
+      save(today(), wem, "stups", wer);
       render();
       burstAt(el, {count:10, power:5, scale:.9});
       flash("Zugewinkt.", false, 2200);
@@ -2340,7 +2338,7 @@
   }
 
   /* Nachts wird die Seite ruhiger: waermer, dunkler, weniger Kontrast.
-     Wird beim Laden gesetzt und danach viertelstuendlich geprueft. */
+     Wird beim Laden gesetzt und danach alle fuenf Minuten geprueft. */
   function nachtModus(){
     var wurzel = document.documentElement;
     var an = istNacht();
