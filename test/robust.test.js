@@ -6,6 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { ladeApp } = require("./app-laden.js");
+const { antwort } = require("./attrappen.js");
 
 function iso(d) { return d.toISOString().slice(0, 10); }
 function vorTagen(n) {
@@ -27,7 +28,7 @@ function app(opt) {
       fetch: (url, init) => {
         anfragen.push({ url, init });
         if (url === "/api/state") {
-          return Promise.resolve({ ok: true, json: () => Promise.resolve({ people, log }) });
+          return Promise.resolve(antwort({ people, log, settings: {} }));
         }
         return new Promise((r) => (anfragen[anfragen.length - 1].fertig = r));
       },
@@ -47,7 +48,7 @@ test("Der Tracker blockiert den Poll, solange er schreibt", async () => {
   // Beim Start schreibt der Tracker einmal (geoeffnet -> schreiben(true)).
   // Der zaehlt genauso mit; erst wenn er durch ist, ist der Poll wieder frei.
   assert.strictEqual(a.lese.pending(), 1, "der Start-Schreibvorgang blockiert schon");
-  a.anfragen.filter((x) => x.fertig).forEach((x) => x.fertig({ ok: true }));
+  a.anfragen.filter((x) => x.fertig).forEach((x) => x.fertig(antwort({ ok: true })));
   await ruhe();
   assert.strictEqual(a.lese.pending(), 0, "danach frei");
   const vorher = a.anfragen.length;
@@ -60,7 +61,7 @@ test("Der Tracker blockiert den Poll, solange er schreibt", async () => {
   assert.strictEqual(schreibt.length, 1, "der Tracker hat geschrieben");
   assert.strictEqual(a.lese.pending(), 1, "und blockiert den Poll dabei");
 
-  schreibt[0].fertig({ ok: true, json: () => Promise.resolve({ ok: true }) });
+  schreibt[0].fertig(antwort({ ok: true }));
   await ruhe();
   assert.strictEqual(a.lese.pending(), 0, "danach wieder frei");
 });

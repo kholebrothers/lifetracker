@@ -16,7 +16,7 @@ export default {
     }
     try {
       if (url.pathname === "/api/state" && request.method === "GET") {
-        return json(await readState(env.DB));
+        return await stateAntwort(env.DB, request.headers.get("if-none-match"));
       }
       if (url.pathname === "/api/person" && request.method === "POST") {
         return json(await addPerson(env.DB, await request.json()));
@@ -54,6 +54,40 @@ function bad(message, status = 400) {
 /* ------------------------------------------------------------------ */
 /* Lesen                                                               */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Der Client fragt alle fuenfzehn Sekunden — und bekam jedes Mal das komplette
+ * 90-Tage-Protokoll aller Personen zurueck, auch wenn sich nichts geruehrt
+ * hatte. Das ist praktisch der gesamte Traffic dieser App.
+ *
+ * Das ETag haengt am tatsaechlichen Inhalt, nicht an Zaehlern oder einem
+ * MAX(updated_at): Loeschungen, das taegliche Weiterruecken des 90-Tage-
+ * Fensters und alles andere sind damit von selbst mit drin. Ein verpasster
+ * Wechsel waere schlimmer als die Ersparnis wert ist.
+ */
+async function stateAntwort(db, ifNoneMatch) {
+  const body = JSON.stringify(await readState(db));
+  const etag = await etagVon(body);
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    etag,
+  };
+  if (ifNoneMatch && ifNoneMatch === etag) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(body, { status: 200, headers });
+}
+
+async function etagVon(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const hex = [...new Uint8Array(digest)]
+    .slice(0, 8)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `"${hex}"`;
+}
+
 async function readState(db) {
   const since = isoDaysAgo(DAYS_BACK);
   const [people, entries, settings] = await Promise.all([

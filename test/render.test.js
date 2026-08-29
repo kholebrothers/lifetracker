@@ -6,6 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { ladeApp } = require("./app-laden.js");
+const { antwort } = require("./attrappen.js");
 
 function iso(d) { return d.toISOString().slice(0, 10); }
 function tage(n) {
@@ -23,7 +24,7 @@ function app(log) {
   const people = [{ id: "p1", name: "Kim", created_at: 0 }];
   return ladeApp(["doneCount", "applyLocal", "state", "logGeaendert", "today", "load"], {
     speicher: { "kur.me": "p1" },
-    fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({ people, log }) }),
+    fetch: () => Promise.resolve(antwort({ people, log, settings: {} })),
   });
 }
 

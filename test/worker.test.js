@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { ladeWorker, db } = require("./worker-laden.js");
 
-const w = ladeWorker(["normalize", "leer", "readState", "addPerson", "putEntry", "putSetting"]);
+const w = ladeWorker(["normalize", "leer", "readState", "addPerson", "putEntry", "putSetting", "stateAntwort"]);
 
 /* ---- normalize --------------------------------------------------------- */
 
@@ -174,4 +174,37 @@ test("Eine kaputte Einstellung nimmt die anderen nicht mit", async () => {
   const stand = await w.readState(daten);
   assert.ok(!("minimum" in stand.settings.p1));
   assert.strictEqual(stand.settings.p1.start.wert, "2026-01-01");
+});
+
+/* ---- ETag --------------------------------------------------------------- */
+
+test("Unveraenderter Stand wird nicht noch einmal geschickt", async () => {
+  // Alle 15 Sekunden das komplette 90-Tage-Protokoll zu uebertragen, obwohl
+  // sich nichts geaendert hat, ist der gesamte Traffic dieser App.
+  const daten = db({
+    people: [{ id: "p1", name: "Kim", created_at: 0 }],
+    entries: [{ date: "2026-08-28", person_id: "p1", habit: "wasser", value: "true" }],
+  });
+  const eins = await w.stateAntwort(daten, null);
+  assert.strictEqual(eins.status, 200);
+  const etag = eins.headers.get("etag");
+  assert.ok(etag, "es gibt ein ETag");
+
+  const zwei = await w.stateAntwort(daten, etag);
+  assert.strictEqual(zwei.status, 304, "kein zweites Mal");
+  assert.strictEqual(await zwei.text(), "");
+  assert.strictEqual(zwei.headers.get("etag"), etag);
+});
+
+test("Nach einer Aenderung kommt der Stand wieder ganz", async () => {
+  const daten = db({
+    people: [{ id: "p1", name: "Kim", created_at: 0 }],
+    entries: [{ date: "2026-08-28", person_id: "p1", habit: "wasser", value: "true" }],
+  });
+  const alt = (await w.stateAntwort(daten, null)).headers.get("etag");
+
+  daten.settings.push({ person_id: "p1", key: "start", value: '"2026-08-01"', ab: "2026-08-01", updated_at: 9 });
+  const neu = await w.stateAntwort(daten, alt);
+  assert.strictEqual(neu.status, 200, "geaendert, also voll");
+  assert.notStrictEqual(neu.headers.get("etag"), alt);
 });

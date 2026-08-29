@@ -459,14 +459,29 @@
   /* ==================================================================
      Server
      ================================================================== */
+  /* Alle fuenfzehn Sekunden das komplette Protokoll zu holen, obwohl sich
+     nichts geruehrt hat, ist der gesamte Traffic dieser App. Das ETag vom
+     letzten Mal geht deshalb mit; kommt 304 zurueck, bleibt der Stand stehen
+     und es wurden nur ein paar Byte uebertragen. */
+  var stateEtag = null;
+
   function load(quiet){
-    return fetch("/api/state", {headers:{accept:"application/json"}})
-      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    var kopf = {accept:"application/json"};
+    if(stateEtag) kopf["if-none-match"] = stateEtag;
+    return fetch("/api/state", {headers:kopf})
+      .then(function(r){
+        if(r.status === 304) return null;
+        if(!r.ok) throw new Error(r.status);
+        stateEtag = r.headers.get("etag");
+        return r.json();
+      })
       .then(function(data){
-        state.people = data.people || [];
-        state.log = data.log || {};
-        state.settings = data.settings || {};
-        logGeaendert();
+        if(data){
+          state.people = data.people || [];
+          state.log = data.log || {};
+          state.settings = data.settings || {};
+          logGeaendert();
+        }
         loaded = true;
         if(me && !state.people.some(function(p){ return p.id===me; })) me = null;
         renderBg();

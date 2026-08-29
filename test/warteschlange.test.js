@@ -8,6 +8,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { ladeApp } = require("./app-laden.js");
+const { antwort: mach } = require("./attrappen.js");
 
 function heute() { return new Date().toISOString().slice(0, 10); }
 
@@ -23,21 +24,14 @@ function app(antworten, speicher) {
         const nr = anfragen.length;
         anfragen.push({ url, body: init && init.body ? JSON.parse(init.body) : null });
         if (url === "/api/state") {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({
-              people: [{ id: "p1", name: "Kim", created_at: 0 }],
-              log: {}, settings: {},
-            }),
-          });
+          return Promise.resolve(mach({
+            people: [{ id: "p1", name: "Kim", created_at: 0 }],
+            log: {}, settings: {},
+          }));
         }
         const a = antworten(url, nr);
         if (a === "netz weg") return Promise.reject(new TypeError("Failed to fetch"));
-        return Promise.resolve({
-          ok: a.ok !== false,
-          status: a.status || 200,
-          json: () => Promise.resolve(a.body || { ok: true }),
-        });
+        return Promise.resolve(mach(a.body || { ok: true }, { status: a.status || 200 }));
       },
     }
   );

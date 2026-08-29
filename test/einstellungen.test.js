@@ -7,6 +7,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { ladeApp } = require("./app-laden.js");
+const { antwort } = require("./attrappen.js");
 
 function iso(d) { return d.toISOString().slice(0, 10); }
 function vorTagen(n) {
@@ -27,16 +28,11 @@ function app(opt) {
       fetch: (url, init) => {
         anfragen.push({ url, body: init && init.body ? JSON.parse(init.body) : null });
         if (url === "/api/state") {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({
-              people,
-              log: opt.log || {},
-              settings: opt.settings || {},
-            }),
-          });
+          return Promise.resolve(antwort({
+            people, log: opt.log || {}, settings: opt.settings || {},
+          }));
         }
-        return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true }) });
+        return Promise.resolve(antwort({ ok: true }));
       },
     }
   );
