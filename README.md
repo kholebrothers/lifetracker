@@ -22,6 +22,8 @@ nicht öffentlich streuen.
 - `schema.sql` — die drei Tabellen in D1 (Cloudflares SQLite)
 - `public/fonts/` — Fraunces und Karla als eigene Kopie, siehe unten
 - `tools/schriften-holen.sh` — holt sie neu, wenn sich die Schnitte ändern
+- `public/sw.js`, `public/manifest.webmanifest` — Homescreen und Offline-Start
+- `tools/icons-bauen.js` — malt die App-Symbole (reines Node, keine Bibliothek)
 
 ## Lokal starten
 
@@ -77,6 +79,20 @@ Beides sind Variable Fonts: eine Datei je Familie und Subset (nur Latein)
 deckt alle Gewichte ab, zusammen 164 KB. Neu holen mit
 `tools/schriften-holen.sh`, danach die `unicode-range`-Angaben in
 `public/fonts.css` gegen die Antwort von Google prüfen.
+
+## Auf dem Homescreen
+
+`manifest.webmanifest` und `public/sw.js` machen die Seite installierbar. Der
+Service Worker hält die statischen Dateien vor und erneuert sie im
+Hintergrund; die Seite selbst geht zuerst ans Netz, damit eine neue Fassung
+sofort ankommt.
+
+**`/api/` fasst er nie an.** Das sind Tagebücher, keine Statik. Was ohne Netz
+verlorenginge, fängt die Warteschlange in `app.js` ab — nicht der Cache.
+
+Ändert sich die Dateiliste in `sw.js`, die Zahl in `VORRAT` hochzählen; dann
+wird beim nächsten Start alles Alte weggeräumt. Symbole neu malen mit
+`node tools/icons-bauen.js`.
 
 ## Tests
 

@@ -2511,5 +2511,16 @@
     if(top) top.classList.toggle("stuck", scrollY > 6);
   }, {passive:true});
 
+  /* Der Service Worker macht die App vom Homescreen aus startfaehig, auch
+     ohne Netz. Er ist Beiwerk: geht die Anmeldung schief, laeuft alles
+     genauso weiter — nur eben online. */
+  if(navigator.serviceWorker && location.protocol !== "file:"){
+    addEventListener("load", function(){
+      navigator.serviceWorker.register("/sw.js").catch(function(e){
+        if(window.console) window.console.warn("Service Worker nicht angemeldet", e);
+      });
+    });
+  }
+
   load();
 })();
