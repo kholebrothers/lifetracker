@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { ladeWorker, db } = require("./worker-laden.js");
 
-const w = ladeWorker(["normalize", "leer", "readState", "addPerson", "putEntry"]);
+const w = ladeWorker(["normalize", "leer", "readState", "addPerson", "putEntry", "putSetting"]);
 
 /* ---- normalize --------------------------------------------------------- */
 
@@ -105,4 +105,73 @@ test("putEntry prueft Datum, Person und Eintrag", async () => {
   await assert.rejects(() => w.putEntry(daten, { date: heute, person: "p1", habit: "GROSS", value: true }), /Eintrag ungültig/);
   await assert.rejects(() => w.putEntry(daten, { date: "2099-01-01", person: "p1", habit: "x", value: true }), /Zukunft/);
   await assert.rejects(() => w.putEntry(daten, { date: heute, person: "p9", habit: "x", value: true }), /gibt es nicht/);
+});
+
+/* ---- Einstellungen ------------------------------------------------------ */
+
+test("readState liefert Einstellungen getrennt vom Tagesprotokoll", async () => {
+  const daten = db({
+    people: [{ id: "p1", name: "Kim", created_at: 0 }],
+    entries: [{ date: "2026-08-28", person_id: "p1", habit: "wasser", value: "true" }],
+    settings: [
+      { person_id: "p1", key: "start", value: '"2020-01-01"', ab: "2020-01-01", updated_at: 0 },
+      { person_id: "p1", key: "minimum", value: '"wasser,lesen"', ab: "2020-02-01", updated_at: 0 },
+    ],
+  });
+  const stand = await w.readState(daten);
+  assert.deepStrictEqual(stand.settings.p1.start, { wert: "2020-01-01", ab: "2020-01-01" });
+  assert.deepStrictEqual(stand.settings.p1.minimum, { wert: "wasser,lesen", ab: "2020-02-01" });
+  assert.deepStrictEqual(Object.keys(stand.log["2026-08-28"].p1), ["wasser"],
+    "Einstellungen tauchen nicht zusaetzlich im Log auf");
+});
+
+test("Einstellungen haengen nicht an den 90 Tagen", async () => {
+  // Genau der Fehler: das Log wird bei 90 Tagen abgeschnitten, und mit ihm
+  // verschwanden start, Minimum und die Wenn-dann-Plaene.
+  const daten = db({
+    people: [{ id: "p1", name: "Kim", created_at: 0 }],
+    entries: [],
+    settings: [{ person_id: "p1", key: "start", value: '"2019-05-05"', ab: "2019-05-05", updated_at: 0 }],
+  });
+  const stand = await w.readState(daten);
+  assert.strictEqual(stand.settings.p1.start.wert, "2019-05-05");
+});
+
+test("putSetting legt an, aendert und loescht", async () => {
+  const daten = db({ people: [{ id: "p1", name: "Kim", created_at: 0 }] });
+  const heute = new Date().toISOString().slice(0, 10);
+
+  await w.putSetting(daten, { person: "p1", key: "minimum", value: "wasser", ab: heute });
+  assert.strictEqual(daten.settings.length, 1);
+  assert.strictEqual(JSON.parse(daten.settings[0].value), "wasser");
+
+  await w.putSetting(daten, { person: "p1", key: "minimum", value: "wasser,lesen", ab: heute });
+  assert.strictEqual(daten.settings.length, 1, "derselbe Schluessel wird ueberschrieben");
+  assert.strictEqual(JSON.parse(daten.settings[0].value), "wasser,lesen");
+
+  const weg = await w.putSetting(daten, { person: "p1", key: "minimum", value: "", ab: heute });
+  assert.deepStrictEqual(weg, { ok: true, deleted: true });
+  assert.strictEqual(daten.settings.length, 0);
+});
+
+test("putSetting prueft Person, Schluessel und Datum", async () => {
+  const daten = db({ people: [{ id: "p1", name: "Kim", created_at: 0 }] });
+  const heute = new Date().toISOString().slice(0, 10);
+  await assert.rejects(() => w.putSetting(daten, { person: "X", key: "start", value: "x", ab: heute }), /Person ungültig/);
+  await assert.rejects(() => w.putSetting(daten, { person: "p9", key: "start", value: "x", ab: heute }), /gibt es nicht/);
+  await assert.rejects(() => w.putSetting(daten, { person: "p1", key: "GROSS", value: "x", ab: heute }), /Einstellung ungültig/);
+  await assert.rejects(() => w.putSetting(daten, { person: "p1", key: "start", value: "x", ab: "kaputt" }), /Datum ungültig/);
+});
+
+test("Eine kaputte Einstellung nimmt die anderen nicht mit", async () => {
+  const daten = db({
+    people: [{ id: "p1", name: "Kim", created_at: 0 }],
+    settings: [
+      { person_id: "p1", key: "minimum", value: "{kaputt", ab: "2026-01-01", updated_at: 0 },
+      { person_id: "p1", key: "start", value: '"2026-01-01"', ab: "2026-01-01", updated_at: 0 },
+    ],
+  });
+  const stand = await w.readState(daten);
+  assert.ok(!("minimum" in stand.settings.p1));
+  assert.strictEqual(stand.settings.p1.start.wert, "2026-01-01");
 });

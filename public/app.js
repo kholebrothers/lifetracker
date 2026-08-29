@@ -115,7 +115,7 @@
   /* ==================================================================
      Zustand
      ================================================================== */
-  var state = {people:[], log:{}};
+  var state = {people:[], log:{}, settings:{}};
   var me = null, loaded = false, pending = 0;
   var viewDate = iso(new Date());
   var othersOpen = false, sheetOpen = false, catStarted = false, minOpen = false, planFor = null;
@@ -174,10 +174,9 @@
      sobald sich am Log etwas aendert — beim eigenen Schreiben und bei jedem
      Poll. Damit ist er nie aelter als 15 Sekunden und ueberlebt auch
      Mitternacht nicht. */
-  var settingSpeicher, minimumSpeicher, doneSpeicher;
+  var minimumSpeicher, doneSpeicher;
   function logGeaendert(){
-    settingSpeicher = Object.create(null);   // kein geerbtes "toString" im Weg
-    minimumSpeicher = Object.create(null);
+    minimumSpeicher = Object.create(null);   // kein geerbtes "toString" im Weg
     doneSpeicher = Object.create(null);
   }
   logGeaendert();
@@ -279,11 +278,12 @@
     return !dabei(shift(today(),-1), pid);
   }
   /* Gemeinsam heißt: alle, die an dem Tag schon dabei waren, haben etwas. */
-  /* Die Unterschrift liegt als eigener Eintrag im Log — sie zaehlt bei keinem
-     Zaehler mit, weil doneCount nur ueber GROUPS geht. */
+  /* Die Unterschrift ist eine Einstellung, kein Tageseintrag: sie gilt ab dem
+     Tag, an dem sie geleistet wurde, und darf nicht mit dem Log verfallen —
+     sonst wuerde nach 90 Tagen erneut danach gefragt, obwohl das Startdatum
+     noch steht. */
   function hasPledged(pid){
-    for(var d in state.log){ if(entry(d,pid).pledge) return true; }
-    return false;
+    return !!settingAb(pid || me, "pledge");
   }
   function hasAnything(pid){
     for(var d in state.log){ for(var k in entry(d,pid)) return true; }
@@ -291,8 +291,15 @@
   }
 
   /* ------------------------------------------------------------------
-     Einstellungen liegen wie alles andere im Log: unter dem Tag, an dem
-     sie zuletzt geaendert wurden. Gelesen wird der juengste Eintrag.
+     Einstellungen liegen nicht im Tagesprotokoll, sondern in state.settings:
+     je Person und Schluessel ein Wert plus "ab" — der Tag, ab dem er gilt.
+
+     Vorher standen sie unter dem Tag ihrer letzten Aenderung, und settingAb
+     suchte bis zu 91 Tage rueckwaerts. Beides war falsch: /api/state liefert
+     nur 90 Tage, also verschwanden Minimum, Wenn-dann-Plaene, Unterschrift
+     und Startdatum nach zwei "Nochmal"-Runden lautlos — die Kur fiel auf den
+     fest eingebauten Termin zurueck. Und die Sucherei kostete bei jedem
+     Zugriff bis zu 91 Lookups.
      ------------------------------------------------------------------ */
   function setting(pid, key){
     var s = settingAb(pid, key);
@@ -302,21 +309,24 @@
      sonst wuerde die Wahl eines Minimums die eigene Vergangenheit
      zerlegen und den Lauf im Nachhinein kaputtmachen. */
   function settingAb(pid, key){
-    var k = pid + "\u0000" + key;
-    if(k in settingSpeicher) return settingSpeicher[k];
-    var d = today(), fund = null;
-    for(var i=0;i<=HEAT_DAYS;i++){
-      var v = get(d, pid, key);
-      if(v !== undefined){ fund = {wert:v, ab:d}; break; }
-      d = shift(d,-1);
-    }
-    settingSpeicher[k] = fund;
-    return fund;
+    var fuer = state.settings[pid];
+    var s = fuer && fuer[key];
+    return (s && s.wert !== undefined) ? s : null;
   }
+  /* Setzen heisst: ab heute. Lokal sofort, damit die Oberflaeche nicht auf
+     den Server wartet — und dann hinterher. */
   function setSetting(key, value){
     var d = today();
-    applyLocal(d, me, key, value);
-    save(d, me, key, value);
+    applyEinstellung(me, key, value, d);
+    saveSetting(me, key, value, d);
+  }
+
+  function applyEinstellung(pid, key, value, ab){
+    if(!state.settings[pid]) state.settings[pid] = {};
+    if(value === undefined || value === null || value === false || value === "" ||
+       (Array.isArray(value) && !value.length)) delete state.settings[pid][key];
+    else state.settings[pid][key] = {wert:value, ab:ab};
+    logGeaendert();
   }
 
   /* Bis zu drei selbst gewaehlte Kleinigkeiten. Steht eine davon, zaehlt
@@ -455,6 +465,7 @@
       .then(function(data){
         state.people = data.people || [];
         state.log = data.log || {};
+        state.settings = data.settings || {};
         logGeaendert();
         loaded = true;
         if(me && !state.people.some(function(p){ return p.id===me; })) me = null;
@@ -496,6 +507,24 @@
       method:"POST",
       headers:{"content-type":"application/json"},
       body:JSON.stringify({date:date, person:pid, habit:hid, value:(val === undefined ? null : val)})
+    }).then(function(r){
+      if(r.ok) return;
+      return fehlerText(r).then(function(t){
+        flash("Nicht gespeichert — " + t, true, 6000);
+      });
+    }, function(){
+      flash("Nicht gespeichert — Verbindung weg", true, 6000);
+    }).then(function(){ fertig(); }, function(e){ fertig(e); });
+  }
+
+  /* Wie save(), aber fuer Einstellungen — sie haben kein Datum, unter dem sie
+     liegen, sondern ein "ab". */
+  function saveSetting(pid, key, value, ab){
+    pending++;
+    fetch("/api/setting", {
+      method:"POST",
+      headers:{"content-type":"application/json"},
+      body:JSON.stringify({person:pid, key:key, value:(value === undefined ? null : value), ab:ab})
     }).then(function(r){
       if(r.ok) return;
       return fehlerText(r).then(function(t){
@@ -2271,8 +2300,8 @@
       var sig = root.querySelector("#sig");
       if(!sig || !sig.value.trim()) return;
       var d = today();
-      applyLocal(d, me, "pledge", true);
-      save(d, me, "pledge", true);
+      applyEinstellung(me, "pledge", true, d);
+      saveSetting(me, "pledge", true, d);
       render();
       rain();
       flash("Unterschrieben. Los geht's, " + personName(me) + ".", false, 4000);

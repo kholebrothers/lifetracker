@@ -28,10 +28,12 @@ function ladeWorker(namen) {
 function db(daten) {
   const people = daten.people || [];
   const entries = daten.entries || [];
+  const settings = daten.settings || [];
   const protokoll = [];
 
   return {
     protokoll,
+    settings,
     prepare(sql) {
       const s = sql.replace(/\s+/g, " ").trim();
       let werte = [];
@@ -51,10 +53,24 @@ function db(daten) {
           protokoll.push({ sql: s, werte });
           if (/FROM people/.test(s)) return { results: people };
           if (/FROM entries/.test(s)) return { results: entries };
+          if (/FROM settings/.test(s)) return { results: settings };
           return { results: [] };
         },
         async run() {
           protokoll.push({ sql: s, werte });
+          if (/^INSERT INTO settings/.test(s)) {
+            const [person_id, key, value, ab, updated_at] = werte;
+            const da = settings.find((x) => x.person_id === person_id && x.key === key);
+            if (da) Object.assign(da, { value, ab, updated_at });
+            else settings.push({ person_id, key, value, ab, updated_at });
+            return { meta: { changes: 1 } };
+          }
+          if (/^DELETE FROM settings/.test(s)) {
+            const [person_id, key] = werte;
+            const i = settings.findIndex((x) => x.person_id === person_id && x.key === key);
+            if (i >= 0) settings.splice(i, 1);
+            return { meta: { changes: i >= 0 ? 1 : 0 } };
+          }
           if (/^INSERT INTO people/.test(s)) {
             const grenze = /COUNT\(\*\) FROM people\) < (\d+)/.exec(s);
             if (grenze && people.length >= +grenze[1]) return { meta: { changes: 0 } };

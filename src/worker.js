@@ -24,6 +24,9 @@ export default {
       if (url.pathname === "/api/entry" && request.method === "POST") {
         return json(await putEntry(env.DB, await request.json()));
       }
+      if (url.pathname === "/api/setting" && request.method === "POST") {
+        return json(await putSetting(env.DB, await request.json()));
+      }
     } catch (err) {
       const status = err && err.status ? err.status : 500;
       return json({ error: err && err.message ? err.message : "Fehler" }, status);
@@ -53,12 +56,14 @@ function bad(message, status = 400) {
 /* ------------------------------------------------------------------ */
 async function readState(db) {
   const since = isoDaysAgo(DAYS_BACK);
-  const [people, entries] = await Promise.all([
+  const [people, entries, settings] = await Promise.all([
     db.prepare("SELECT id, name, created_at FROM people ORDER BY created_at").all(),
     db
       .prepare("SELECT date, person_id, habit, value FROM entries WHERE date >= ?")
       .bind(since)
       .all(),
+    // Ohne Datumsgrenze: Einstellungen verfallen nicht.
+    db.prepare("SELECT person_id, key, value, ab FROM settings").all(),
   ]);
 
   const log = {};
@@ -75,7 +80,18 @@ async function readState(db) {
     if (!log[row.date][row.person_id]) log[row.date][row.person_id] = {};
     log[row.date][row.person_id][row.habit] = wert;
   }
-  return { people: people.results, log };
+  const einstellungen = {};
+  for (const row of settings.results) {
+    let wert;
+    try {
+      wert = JSON.parse(row.value);
+    } catch (err) {
+      continue;
+    }
+    if (!einstellungen[row.person_id]) einstellungen[row.person_id] = {};
+    einstellungen[row.person_id][row.key] = { wert, ab: row.ab };
+  }
+  return { people: people.results, log, settings: einstellungen };
 }
 
 /* ------------------------------------------------------------------ */
@@ -137,6 +153,46 @@ async function putEntry(db, body) {
        DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
     )
     .bind(date, person, habit, JSON.stringify(stored), Date.now())
+    .run();
+  return { ok: true };
+}
+
+/**
+ * Einstellungen: Startdatum, eigenes Minimum, Wenn-dann-Plaene, Unterschrift.
+ * Anders als Tageseintraege haben sie kein Datum, unter dem sie liegen,
+ * sondern ein "ab" — den Tag, ab dem sie gelten.
+ */
+async function putSetting(db, body) {
+  const person = body?.person;
+  const key = body?.key;
+  const ab = body?.ab;
+  const value = body?.value === undefined ? null : body.value;
+
+  if (!/^p[a-z0-9]{1,16}$/.test(person || "")) throw bad("Person ungültig");
+  if (!/^[a-z0-9-]{1,32}$/.test(key || "")) throw bad("Einstellung ungültig");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ab || "")) throw bad("Datum ungültig");
+
+  const known = await db.prepare("SELECT 1 FROM people WHERE id = ?").bind(person).first();
+  if (!known) throw bad("Person gibt es nicht", 404);
+
+  if (leer(value)) {
+    await db
+      .prepare("DELETE FROM settings WHERE person_id = ? AND key = ?")
+      .bind(person, key)
+      .run();
+    return { ok: true, deleted: true };
+  }
+
+  const stored = normalize(value);
+  await db
+    .prepare(
+      `INSERT INTO settings (person_id, key, value, ab, updated_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (person_id, key)
+       DO UPDATE SET value = excluded.value, ab = excluded.ab,
+                     updated_at = excluded.updated_at`
+    )
+    .bind(person, key, JSON.stringify(stored), ab, Date.now())
     .run();
   return { ok: true };
 }

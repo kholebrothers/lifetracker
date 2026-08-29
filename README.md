@@ -19,7 +19,7 @@ nicht öffentlich streuen.
 
 - `public/` — die Seite (HTML, CSS, JS), wird als statische Datei ausgeliefert
 - `src/worker.js` — die API (`/api/state`, `/api/person`, `/api/entry`)
-- `schema.sql` — die zwei Tabellen in D1 (Cloudflares SQLite)
+- `schema.sql` — die drei Tabellen in D1 (Cloudflares SQLite)
 
 ## Lokal starten
 
@@ -31,10 +31,26 @@ nicht öffentlich streuen.
 
     npx wrangler login                  # einmalig, öffnet den Browser
     npx wrangler d1 create kur          # database_id in wrangler.jsonc eintragen
-    npm run db:remote                   # Tabellen in der echten DB anlegen
+    npm run db:remote                   # Tabellen anlegen — auch bei jedem Update
     npm run deploy
 
+`schema.sql` ist so geschrieben, dass es mehrfach laufen darf: alles ist
+`CREATE TABLE IF NOT EXISTS`, und die einmalige Übernahme alter Einstellungen
+ist `INSERT OR IGNORE`. Vor einem `npm run deploy` also ruhig `db:remote`
+mitlaufen lassen — sonst fehlt der App eine Tabelle, die der Worker abfragt.
+
 Danach läuft die App unter `https://vier-wochen-kur.<dein-name>.workers.dev`.
+
+## Einstellungen liegen woanders
+
+Häkchen, Notizen und Messwerte stehen in `entries`, unter dem Tag, zu dem sie
+gehören. `/api/state` liefert davon 90 Tage — für eine Heatmap reicht das.
+
+Was dauerhaft gilt, steht dagegen in `settings`: das Startdatum, das eigene
+Minimum, die Wenn-dann-Pläne und die Unterschrift. Je Person und Schlüssel ein
+Wert plus `ab` — der Tag, ab dem er gilt. Diese Tabelle wird ohne Datumsgrenze
+gelesen; sonst wäre nach zwei „Nochmal"-Runden das Startdatum weg und die Kur
+fiele auf den fest eingebauten Termin zurück.
 
 ## Was automatisch mitläuft
 
