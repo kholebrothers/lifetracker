@@ -389,6 +389,21 @@
     try { if(navigator.vibrate && !calm()) navigator.vibrate(ms); } catch(e){}
   }
 
+  /* Schreibt gerade jemand? render() ersetzt das ganze innerHTML und nimmt
+     halb getippten Text und den Cursor mit — der Poll alle 15 Sekunden hat
+     so schon Saetze gefressen. Hintergrund-Renders warten deshalb, bis das
+     Feld wieder frei ist. */
+  function tippt(){
+    var a = document.activeElement;
+    return !!a && root.contains(a) && (a.tagName === "TEXTAREA" || a.tagName === "INPUT");
+  }
+  var nachzuholen = false;
+  function renderBg(){
+    if(tippt()){ nachzuholen = true; return; }
+    nachzuholen = false;
+    render();
+  }
+
   /* ==================================================================
      Server
      ================================================================== */
@@ -400,7 +415,7 @@
         state.log = data.log || {};
         loaded = true;
         if(me && !state.people.some(function(p){ return p.id===me; })) me = null;
-        render();
+        renderBg();
         maybeGreet();
         maybeStups();
       })
@@ -865,7 +880,7 @@
       stempel();
       merken();
       beats++;
-      if(beats % 5 === 0) render();     // sparsam neu zeichnen
+      if(beats % 5 === 0) renderBg();   // sparsam neu zeichnen
       schreiben(false);
     }
     /* Hoechstens alle fuenf Minuten schreiben — ausser beim Weggehen. */
@@ -2189,6 +2204,13 @@
       }
       return;
     }
+  });
+
+  /* Feld verlassen: nachholen, was der Poll waehrenddessen ausgelassen hat.
+     Erst im naechsten Tick, sonst faengt es den Sprung ins naechste Feld ab. */
+  root.addEventListener("focusout", function(){
+    if(!nachzuholen) return;
+    setTimeout(function(){ if(nachzuholen) renderBg(); }, 0);
   });
 
   root.addEventListener("focusout", function(ev){
