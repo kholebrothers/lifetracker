@@ -30,39 +30,35 @@ sobald jemand CSS auf Geschwisterebene anfasst.
 
 ## 🟠 Verhalten & Robustheit
 
-**3. Fehlermeldung lügt.** `save()`s `.catch` zeigt immer „Verbindung weg" —
-auch bei 400/404 vom Server. Die eigentliche Ursache (Bugs 1 und 2) war dadurch
-unsichtbar. Response lesen und `body.error` zeigen.
-
-**4. Einstellungen verfallen nach 90 Tagen.** `settingAb` schaut `HEAT_DAYS`
+**3. Einstellungen verfallen nach 90 Tagen.** `settingAb` schaut `HEAT_DAYS`
 zurück, und `readState` liefert ohnehin nur 90 Tage. Minimum, Wenn-dann-Pläne
 und vor allem `start` verschwinden danach lautlos — nach zwei „Nochmal"-Runden
 fällt die Kur auf `START = "2026-08-28"` zurück. Einstellungen gehören in eine
 eigene Tabelle (oder auf ein festes Pseudodatum), nicht ins Tagesprotokoll.
 
-**5. Tracker-Schreibvorgänge zählen nicht in `pending`.** `tracker.schreiben`
+**4. Tracker-Schreibvorgänge zählen nicht in `pending`.** `tracker.schreiben`
 benutzt rohes `fetch`, der Poll blockiert also nicht — die „Automatisch
 gemessen"-Karte springt zwischendurch auf einen bis zu 5 Minuten alten Stand
 zurück.
 
-**6. `localStorage`-Müll.** `kur.stups.<datum>` legt pro Tag einen Schlüssel an
+**5. `localStorage`-Müll.** `kur.stups.<datum>` legt pro Tag einen Schlüssel an
 und räumt nie auf.
 
-**7. Keine Offline-Warteschlange.** Ein Häkchen bei schlechtem Netz ist
+**6. Keine Offline-Warteschlange.** Ein Häkchen bei schlechtem Netz ist
 verloren — lokal gesetzt, nie gespeichert, beim nächsten Poll weg. Für einen
 Tracker, der auch mal im Wald angetippt wird, wäre eine kleine Retry-Queue in
 `localStorage` der größte einzelne Zuverlässigkeitsgewinn.
 
-**8. `activePeople`-Fallback ist irreführend.** `list.length ? list :
+**7. `activePeople`-Fallback ist irreführend.** `list.length ? list :
 state.people` — für Tage vor der ersten Person zählt plötzlich jeder mit, was
 die Heatmap historisch verfälscht.
 
-**9. Kommentar/Code weichen ab.** „danach viertelstuendlich geprueft" bei
+**8. Kommentar/Code weichen ab.** „danach viertelstuendlich geprueft" bei
 `setInterval(nachtModus, 300000)` — das sind 5 Minuten.
 
-**10. `save2` ist ein reines Alias** für `save`. Weg damit.
+**9. `save2` ist ein reines Alias** für `save`. Weg damit.
 
-**11. `zing` überschreibt seinen eigenen Parameter** `extra` mit
+**10. `zing` überschreibt seinen eigenen Parameter** `extra` mit
 `var extra = Math.floor(k*3)`. Funktioniert durch Hoisting, liest sich aber wie
 ein Bug. Umbenennen.
 
@@ -149,13 +145,14 @@ aller Personen (bis zu ~63 000 Zeilen) ohne ETag. Ein `If-None-Match` gegen
   der bekannte DSGVO-Stolperstein (LG München). Fraunces und Karla selbst hosten
   unter `public/fonts/` — spart nebenbei zwei `preconnect`-Roundtrips.
 - **Kein `manifest.json`, kein Service Worker.** Für einen Tracker, den man
-  täglich vom Homescreen antippt, wäre beides wenig Arbeit und würde Punkt 12
+  täglich vom Homescreen antippt, wäre beides wenig Arbeit und würde Punkt 6
   (Offline) gleich mit erschlagen. `apple-mobile-web-app-capable` ist inzwischen
   zugunsten von `mobile-web-app-capable` deprecated.
-- **Keine Tests, kein Lint.** Für `normalize()`, `dayNumber()`, `nacht()` und
-  `dabei()` — die vier Funktionen, in denen alle gefundenen Logikfehler stecken —
-  wären ein Dutzend reine Unit-Tests ohne Framework-Aufwand machbar und hätten
-  Bug 1, 2 und 5 gefunden.
+- **Kaum Tests, kein Lint.** `npm test` deckt bislang nur die Fehlermeldungen der
+  Schreibvorgänge ab. `normalize()`, `dayNumber()`, `nacht()` und `dabei()` — die
+  vier Funktionen, in denen alle gefundenen Logikfehler steckten — hängen weiter
+  ungetestet in der Luft, dabei liefe jede über denselben Weg wie
+  `test/quelle.js` ohne Framework-Aufwand.
 - `entries` hat keinen Index auf `person_id`, `people` keinen Unique auf `name`.
   Bei dieser Größe egal, aber billig zu haben.
 
@@ -163,9 +160,8 @@ aller Personen (bis zu ~63 000 Zeilen) ohne ETag. Ein `If-None-Match` gegen
 
 ## Reihenfolge
 
-1. Fehlermeldung ehrlich machen (3) — deckt künftige Serverfehler überhaupt erst auf
-2. Kleinkram am Weg räumen: 1, 2, 9, 10, 11
-3. `doneCount` in den Heatmap-Tooltips (Performance)
-4. Zugänglichkeit: verschachtelte Buttons, `aria-label`, `aria-pressed`
-5. Einstellungen aus dem Tagesprotokoll holen (4) — die einzige echte Umbaumaßnahme
-6. Offline-Warteschlange (7) und Service Worker, falls die App aufs Homescreen soll
+1. Kleinkram am Weg räumen: 1, 2, 8, 9, 10
+2. `doneCount` in den Heatmap-Tooltips (Performance)
+3. Zugänglichkeit: verschachtelte Buttons, `aria-label`, `aria-pressed`
+4. Einstellungen aus dem Tagesprotokoll holen (3) — die einzige echte Umbaumaßnahme
+5. Offline-Warteschlange (6) und Service Worker, falls die App aufs Homescreen soll

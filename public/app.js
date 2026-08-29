@@ -455,6 +455,28 @@
       });
   }
 
+  /* Ende eines Schreibvorgangs. Der Poll wartet auf pending, der Zaehler muss
+     also in jedem Ausgang zurueck. Was hier als Fehler ankommt, hat seine
+     Meldung schon hinter sich — es kann nur noch ein Fehler in flash() oder im
+     Erfolgspfad selbst sein. Der gehoert in die Konsole, nicht in eine Meldung,
+     die dem Nutzer etwas Falsches ueber seinen Klick erzaehlt. */
+  function fertig(fehler){
+    pending--;
+    if(fehler && window.console) window.console.error(fehler);
+  }
+
+  /* Warum es schiefging. Der Server schickt bei 4xx/5xx {error:"..."} — das ist
+     die eigentliche Ursache und gehoert angezeigt. "Verbindung weg" darf nur
+     stehen, wenn gar keine Antwort kam; sonst bleibt jeder Serverfehler
+     unsichtbar hinter einer Meldung, die nicht stimmt. */
+  function fehlerText(r){
+    return r.json().then(function(b){
+      return (b && b.error) ? b.error : "Serverfehler " + r.status;
+    }, function(){
+      return "Serverfehler " + r.status;
+    });
+  }
+
   /* Wie save(), aber fuer eine andere Person — nur der Stups geht diesen Weg. */
   function save2(date, pid, hid, val){ return save(date, pid, hid, val); }
 
@@ -465,10 +487,13 @@
       headers:{"content-type":"application/json"},
       body:JSON.stringify({date:date, person:pid, habit:hid, value:(val === undefined ? null : val)})
     }).then(function(r){
-      if(!r.ok) throw new Error(r.status);
-    }).catch(function(){
+      if(r.ok) return;
+      return fehlerText(r).then(function(t){
+        flash("Nicht gespeichert — " + t, true, 6000);
+      });
+    }, function(){
       flash("Nicht gespeichert — Verbindung weg", true, 6000);
-    }).then(function(){ pending--; });
+    }).then(function(){ fertig(); }, function(e){ fertig(e); });
   }
 
   function addPerson(name){
@@ -478,18 +503,25 @@
       headers:{"content-type":"application/json"},
       body:JSON.stringify({name:name})
     }).then(function(r){
-      if(!r.ok) throw new Error(r.status);
-      return r.json();
-    }).then(function(p){
-      state.people.push(p);
-      me = p.id;
-      try { localStorage.setItem("kur.me", me); } catch(e){}
-      sheetOpen = false;
-      render();
-      flash("Willkommen, " + p.name + " 👋", false, 3000);
-    }).catch(function(){
-      flash("Person konnte nicht angelegt werden", true, 5000);
-    }).then(function(){ pending--; });
+      if(!r.ok){
+        return fehlerText(r).then(function(t){
+          flash("Person konnte nicht angelegt werden — " + t, true, 5000);
+        });
+      }
+      // Bewusst innerhalb des Erfolgszweigs: was hier noch schiefgeht, ist
+      // passiert, nachdem die Person angelegt wurde. Das darf nicht als
+      // "konnte nicht angelegt werden" beim Nutzer landen.
+      return r.json().then(function(p){
+        state.people.push(p);
+        me = p.id;
+        try { localStorage.setItem("kur.me", me); } catch(e){}
+        sheetOpen = false;
+        render();
+        flash("Willkommen, " + p.name + " 👋", false, 3000);
+      });
+    }, function(){
+      flash("Person konnte nicht angelegt werden — Verbindung weg", true, 5000);
+    }).then(function(){ fertig(); }, function(e){ fertig(e); });
   }
 
   setInterval(function(){

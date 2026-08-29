@@ -5,7 +5,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "db:local": "wrangler d1 execute kur --local --file=schema.sql",
-    "db:remote": "wrangler d1 execute kur --remote --file=schema.sql"
+    "db:remote": "wrangler d1 execute kur --remote --file=schema.sql",
+    "test": "node --test test/*.test.js"
   },
   "devDependencies": {
     "wrangler": "^4.127.1"
