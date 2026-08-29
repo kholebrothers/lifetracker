@@ -74,7 +74,9 @@
 
   function sonne(date){
     var d = parse(date);
-    var tagImJahr = Math.floor((d - new Date(d.getFullYear(),0,0)) / 86400000);
+    // Runden, nicht abschneiden: ueber die Zeitumstellung fehlt bzw. kommt
+    // eine Stunde dazu, und floor macht daraus einen ganzen Tag Fehler.
+    var tagImJahr = Math.round((d - new Date(d.getFullYear(),0,0)) / 86400000);
     var rad = Math.PI/180;
     var gamma = 2*Math.PI/365 * (tagImJahr - 1);
     var eqtime = 229.18*(0.000075 + 0.001868*Math.cos(gamma) - 0.032077*Math.sin(gamma)
@@ -138,7 +140,9 @@
     return out;
   }
   function longDate(s){ var d = parse(s); return d.getDate()+". "+MON[d.getMonth()]; }
-  function dayNumber(s){ return Math.floor((parse(s) - parse(startDatum()))/86400000) + 1; }
+  /* Runden statt abschneiden — sonst frisst die Sommerzeit einen Tag und die
+     Kur erreicht Tag 28 nie. */
+  function dayNumber(s){ return Math.round((parse(s) - parse(startDatum()))/86400000) + 1; }
   /* Wer verlaengert, faengt bei Tag 1 an — der eigene Start liegt dann im Log. */
   function startDatum(){
     var v = me ? setting(me, "start") : null;
