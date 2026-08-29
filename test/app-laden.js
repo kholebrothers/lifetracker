@@ -1,0 +1,118 @@
+/**
+ * Laedt die echte public/app.js in einer Attrappen-Umgebung und gibt Inneres
+ * heraus.
+ *
+ * app.js ist eine IIFE ohne Export — fuer den Browser genau richtig, fuer einen
+ * Test unbrauchbar. Hier wird die aeussere Huelle abgestreift und ein return
+ * angehaengt; gemessen und geprueft wird damit die ausgelieferte Datei, nicht
+ * eine Kopie. Fuer einzelne Funktionen ohne Umgebung reicht test/quelle.js.
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+
+const APP = path.join(__dirname, "..", "public", "app.js");
+const KOPF = "(function(){";
+const FUSS = "})();";
+
+/** Genug DOM, damit app.js durchlaeuft. Mehr kann es nicht, mehr braucht es nicht. */
+function element(id) {
+  const el = {
+    id: id || "",
+    className: "",
+    innerHTML: "",
+    textContent: "",
+    style: { setProperty() {}, removeProperty() {} },
+    dataset: {},
+    kinder: [],
+    classList: {
+      _: new Set(),
+      add(...c) { c.forEach((x) => this._.add(x)); },
+      remove(...c) { c.forEach((x) => this._.delete(x)); },
+      toggle(c, an) { an ? this._.add(c) : this._.delete(c); },
+      contains(c) { return this._.has(c); },
+    },
+    appendChild(k) { el.kinder.push(k); return k; },
+    removeChild(k) { el.kinder = el.kinder.filter((x) => x !== k); return k; },
+    remove() {},
+    addEventListener() {},
+    removeEventListener() {},
+    contains() { return false; },
+    querySelector() { return element(); },
+    querySelectorAll() { return []; },
+    getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 20 }; },
+    focus() {},
+    setAttribute() {},
+    getAttribute() { return null; },
+    // Das Konfetti-Canvas. Zeichnen tut hier nichts, es darf nur nicht krachen.
+    width: 800,
+    height: 600,
+    getContext: () => new Proxy({}, {
+      get: (z, k) => (k in z ? z[k] : (z[k] = () => {})),
+    }),
+  };
+  return el;
+}
+
+/**
+ * @param {string[]} namen  Was aus dem Inneren herauskommen soll.
+ * @param {object}   opt    .transform(src) darf die Quelle vor dem Lauf
+ *                          umschreiben — so zaehlt der Bench Aufrufe mit,
+ *                          ohne die ausgelieferte Datei anzufassen.
+ *                          .speicher setzt localStorage vor dem Lauf.
+ */
+function ladeApp(namen, opt) {
+  opt = opt || {};
+  let src = fs.readFileSync(APP, "utf8").trim();
+  if (!src.startsWith(KOPF) || !src.endsWith(FUSS)) {
+    throw new Error("app.js ist keine IIFE mehr — test/app-laden.js anpassen");
+  }
+  src = src.slice(KOPF.length, -FUSS.length);
+  if (opt.transform) src = opt.transform(src);
+
+  const raus = namen
+    .map((n) => `  try { o[${JSON.stringify(n)}] = ${n}; } catch(e) {}`)
+    .join("\n");
+  src += `\n;var o = {};\n${raus}\nreturn o;`;
+
+  const speicher = new Map(Object.entries(opt.speicher || {}));
+  const localStorage = {
+    getItem: (k) => (speicher.has(k) ? speicher.get(k) : null),
+    setItem: (k, v) => speicher.set(k, String(v)),
+    removeItem: (k) => speicher.delete(k),
+    get length() { return speicher.size; },
+    key: (i) => [...speicher.keys()][i] ?? null,
+  };
+  const elemente = new Map();
+  const document = {
+    hidden: false,
+    body: element("body"),
+    documentElement: element("html"),
+    activeElement: null,
+    getElementById(id) {
+      if (!elemente.has(id)) elemente.set(id, element(id));
+      return elemente.get(id);
+    },
+    createElement: () => element(),
+    addEventListener() {},
+  };
+  const window = { matchMedia: null, console };
+
+  const bauen = new Function(
+    "window", "document", "localStorage", "navigator", "matchMedia",
+    "setInterval", "setTimeout", "clearTimeout", "requestAnimationFrame",
+    "addEventListener", "scrollY", "innerWidth", "innerHeight",
+    "devicePixelRatio", "fetch", "console",
+    src
+  );
+
+  const inneres = bauen(
+    window, document, localStorage, {}, null,
+    () => 0, () => 0, () => {}, () => 0,
+    () => {}, 0, 390, 844, 2,
+    opt.fetch || (() => new Promise(() => {})),   // haengt: kein Laden im Test
+    opt.console || console
+  );
+  return { ...inneres, dom: { document, localStorage, elemente } };
+}
+
+module.exports = { ladeApp, APP };

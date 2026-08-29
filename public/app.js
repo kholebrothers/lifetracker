@@ -174,10 +174,11 @@
      sobald sich am Log etwas aendert — beim eigenen Schreiben und bei jedem
      Poll. Damit ist er nie aelter als 15 Sekunden und ueberlebt auch
      Mitternacht nicht. */
-  var settingSpeicher, minimumSpeicher;
+  var settingSpeicher, minimumSpeicher, doneSpeicher;
   function logGeaendert(){
     settingSpeicher = Object.create(null);   // kein geerbtes "toString" im Weg
     minimumSpeicher = Object.create(null);
+    doneSpeicher = Object.create(null);
   }
   logGeaendert();
 
@@ -201,7 +202,14 @@
     });
     return found;
   }
+  /* Ein Render fragt denselben Tag mehrfach: die Heatmap einmal fuer die
+     Faerbung (ueber teamRatio -> dabei) und gleich noch einmal fuer den
+     Tooltip, die Streaks noch einmal. Jede Frage kostet 26 Lookups. Gerechnet
+     wird deshalb einmal je Tag und Person; logGeaendert() wirft den Speicher
+     weg, sobald sich am Log etwas aendert. */
   function doneCount(date, pid){
+    var k = date + "|" + pid;
+    if(k in doneSpeicher) return doneSpeicher[k];
     var n = 0;
     dailyHabits().forEach(function(h){
       var v = get(date,pid,h.id);
@@ -209,6 +217,7 @@
       else if(v) n++;
     });
     if((get(date,pid,"selbst")||[]).length) n++;
+    doneSpeicher[k] = n;
     return n;
   }
   function weeklyDone(date, pid, hid){
