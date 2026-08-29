@@ -20,6 +20,8 @@ nicht öffentlich streuen.
 - `public/` — die Seite (HTML, CSS, JS), wird als statische Datei ausgeliefert
 - `src/worker.js` — die API (`/api/state`, `/api/person`, `/api/entry`)
 - `schema.sql` — die drei Tabellen in D1 (Cloudflares SQLite)
+- `public/fonts/` — Fraunces und Karla als eigene Kopie, siehe unten
+- `tools/schriften-holen.sh` — holt sie neu, wenn sich die Schnitte ändern
 
 ## Lokal starten
 
@@ -62,6 +64,19 @@ Die Nacht wird nicht gerechnet, sondern gemessen: der Client merkt sich in
 `localStorage`, wann er zuletzt wach war, und trägt eine Pause zwischen drei
 und vierzehn Stunden als Offline-Zeit ein. Nur wenn die fehlt, fällt die
 Anzeige auf den Umweg zurück — letztes Öffnen am Vortag bis erstes an diesem.
+
+## Schriften
+
+Fraunces und Karla liegen unter `public/fonts/` und werden vom eigenen Server
+ausgeliefert. Vorher holte `index.html` sie direkt bei Google — damit geht bei
+jedem Aufruf die IP-Adresse der Besucherin an einen Dritten, in Deutschland
+der bekannte Stolperstein (LG München I, 3 O 17493/20). Nebenbei fallen zwei
+`preconnect`-Roundtrips weg.
+
+Beides sind Variable Fonts: eine Datei je Familie und Subset (nur Latein)
+deckt alle Gewichte ab, zusammen 164 KB. Neu holen mit
+`tools/schriften-holen.sh`, danach die `unicode-range`-Angaben in
+`public/fonts.css` gegen die Antwort von Google prüfen.
 
 ## Tests
 
