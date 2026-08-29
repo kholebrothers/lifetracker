@@ -472,6 +472,7 @@
         renderBg();
         maybeGreet();
         maybeStups();
+        warteAbarbeiten();
       })
       .catch(function(){
         if(!quiet) flash(loaded ? "Keine Verbindung — Stand kann veraltet sein"
@@ -489,6 +490,71 @@
     if(fehler && window.console) window.console.error(fehler);
   }
 
+  /* ------------------------------------------------------------------
+     Warteschlange fuer schlechtes Netz
+
+     Ein Haken im Wald war bisher verloren: lokal gesetzt, nie gespeichert,
+     beim naechsten Poll weg. Was keine Antwort bekommen hat, wird deshalb
+     gemerkt und nachgereicht.
+
+     Nur das. Wer eine Antwort bekommen hat, hat sein Ergebnis — auch ein
+     schlechtes. Ein 400 kommt beim zweiten Mal genauso zurueck, und ein 500
+     wuerde bei jedem Poll erneut versucht, solange der Server kaputt ist. Also
+     wartet ausschliesslich, wer gar keine Antwort bekam.
+     ------------------------------------------------------------------ */
+  var WARTE = "kur.warte", WARTE_MAX = 200;
+
+  function warteLesen(){
+    try {
+      var l = JSON.parse(localStorage.getItem(WARTE) || "[]");
+      return Array.isArray(l) ? l : [];
+    } catch(e){ return []; }
+  }
+  function warteSchreiben(liste){
+    try {
+      if(liste.length) localStorage.setItem(WARTE, JSON.stringify(liste.slice(-WARTE_MAX)));
+      else localStorage.removeItem(WARTE);
+    } catch(e){}
+  }
+  /* Derselbe Haken zweimal ergibt einen Auftrag, nicht zwei — es zaehlt der
+     letzte Stand, nicht der Weg dorthin. */
+  function warteEinreihen(auftrag){
+    var liste = warteLesen().filter(function(x){ return x.k !== auftrag.k; });
+    liste.push(auftrag);
+    warteSchreiben(liste);
+  }
+
+  var warteLaeuft = false;
+  function warteAbarbeiten(){
+    if(warteLaeuft) return Promise.resolve();
+    var liste = warteLesen();
+    if(!liste.length) return Promise.resolve();
+    warteLaeuft = true;
+    warteSchreiben([]);
+
+    var bleibt = [];
+    return liste.reduce(function(kette, auftrag){
+      return kette.then(function(){
+        return fetch(auftrag.u, {
+          method:"POST",
+          headers:{"content-type":"application/json"},
+          body:JSON.stringify(auftrag.b)
+        }).then(function(){
+          // Antwort gekommen, egal welche: der Auftrag ist erledigt.
+        }, function(){
+          bleibt.push(auftrag);
+        });
+      });
+    }, Promise.resolve()).then(function(){
+      warteLaeuft = false;
+      // Was in der Zwischenzeit dazukam, darf nicht verlorengehen.
+      warteSchreiben(bleibt.concat(warteLesen()));
+      if(!bleibt.length && liste.length) load(true);
+    });
+  }
+
+  addEventListener("online", function(){ warteAbarbeiten(); });
+
   /* Warum es schiefging. Der Server schickt bei 4xx/5xx {error:"..."} — das ist
      die eigentliche Ursache und gehoert angezeigt. "Verbindung weg" darf nur
      stehen, wenn gar keine Antwort kam; sonst bleibt jeder Serverfehler
@@ -502,36 +568,34 @@
   }
 
   function save(date, pid, hid, val){
-    pending++;
-    fetch("/api/entry", {
-      method:"POST",
-      headers:{"content-type":"application/json"},
-      body:JSON.stringify({date:date, person:pid, habit:hid, value:(val === undefined ? null : val)})
-    }).then(function(r){
-      if(r.ok) return;
-      return fehlerText(r).then(function(t){
-        flash("Nicht gespeichert — " + t, true, 6000);
-      });
-    }, function(){
-      flash("Nicht gespeichert — Verbindung weg", true, 6000);
-    }).then(function(){ fertig(); }, function(e){ fertig(e); });
+    var body = {date:date, person:pid, habit:hid, value:(val === undefined ? null : val)};
+    schreib("/api/entry", body, "e|" + date + "|" + pid + "|" + hid);
   }
 
   /* Wie save(), aber fuer Einstellungen — sie haben kein Datum, unter dem sie
      liegen, sondern ein "ab". */
   function saveSetting(pid, key, value, ab){
+    var body = {person:pid, key:key, value:(value === undefined ? null : value), ab:ab};
+    schreib("/api/setting", body, "s|" + pid + "|" + key);
+  }
+
+  /* Ein Schreibvorgang, der schlechtes Netz aushaelt. schluessel sagt, welchen
+     frueheren Auftrag dieser hier ersetzt. */
+  function schreib(url, body, schluessel){
     pending++;
-    fetch("/api/setting", {
+    fetch(url, {
       method:"POST",
       headers:{"content-type":"application/json"},
-      body:JSON.stringify({person:pid, key:key, value:(value === undefined ? null : value), ab:ab})
+      body:JSON.stringify(body)
     }).then(function(r){
       if(r.ok) return;
       return fehlerText(r).then(function(t){
         flash("Nicht gespeichert — " + t, true, 6000);
       });
     }, function(){
-      flash("Nicht gespeichert — Verbindung weg", true, 6000);
+      // Keine Antwort: das kann ein zweiter Versuch richten.
+      warteEinreihen({u:url, b:body, k:schluessel});
+      flash("Kein Netz — wird nachgeholt", false, 4000);
     }).then(function(){ fertig(); }, function(e){ fertig(e); });
   }
 

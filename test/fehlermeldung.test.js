@@ -15,18 +15,28 @@ function stand(name, fetchFake, extras, flashFake) {
   const src =
     "var pending = 0;\n" +
     "var window = { console: { error: function(){ gemeckert.push(arguments[0]); } } };\n" +
+    'var WARTE = "kur.warte", WARTE_MAX = 200, warteLaeuft = false;\n' +
+    "var localStorage = { _:{}, getItem: function(k){ return k in this._ ? this._[k] : null; },\n" +
+    "  setItem: function(k,v){ this._[k] = String(v); },\n" +
+    "  removeItem: function(k){ delete this._[k]; } };\n" +
     (extras || "") +
     funktion("fertig") + "\n" +
     funktion("fehlerText") + "\n" +
-    funktion(name) + "\n" +
-    "return { ruf: " + name + ", pending: function(){ return pending; } };";
+    funktion("warteLesen") + "\n" +
+    funktion("warteSchreiben") + "\n" +
+    funktion("warteEinreihen") + "\n" +
+    funktion("schreib") + "\n" +
+    funktion("save") + "\n" +
+    (name === "save" ? "" : funktion(name) + "\n") +
+    "return { ruf: " + name + ", pending: function(){ return pending; }," +
+    "         warte: warteLesen };";
   const bauen = new Function("fetch", "flash", "gemeckert", src);
   const teil = bauen(
     fetchFake,
     flashFake || function (text) { meldungen.push(text); },
     gemeckert
   );
-  return { meldungen, gemeckert, ruf: teil.ruf, pending: teil.pending };
+  return { meldungen, gemeckert, ruf: teil.ruf, pending: teil.pending, warte: teil.warte };
 }
 
 /** Antwort wie fetch sie liefert. */
@@ -67,11 +77,20 @@ test("Serverfehler ohne lesbaren Body nennt wenigstens den Status", async () => 
   assert.doesNotMatch(s.meldungen[0], /Verbindung/);
 });
 
-test("Netz wirklich weg: dann und nur dann die Verbindungsmeldung", async () => {
+test("Netz wirklich weg: gemerkt statt verloren", async () => {
   const s = stand("save", () => Promise.reject(new TypeError("Failed to fetch")));
   s.ruf("2026-08-29", "pabc", "notiz", true);
   await ruhe();
-  assert.match(s.meldungen[0], /Verbindung weg/);
+  assert.match(s.meldungen[0], /Kein Netz/);
+  assert.strictEqual(s.warte().length, 1, "und in der Warteschlange");
+});
+
+test("Ein abgelehnter Wert wandert nicht in die Warteschlange", async () => {
+  // Ein 400 kommt beim zweiten Versuch genauso zurueck.
+  const s = stand("save", () => Promise.resolve(antwort(400, { error: "Leere Liste" })));
+  s.ruf("2026-08-29", "pabc", "notiz", []);
+  await ruhe();
+  assert.deepStrictEqual(s.warte(), []);
 });
 
 test("Erfolg meldet nichts", async () => {
