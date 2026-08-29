@@ -208,3 +208,21 @@ test("Nach einer Aenderung kommt der Stand wieder ganz", async () => {
   assert.strictEqual(neu.status, 200, "geaendert, also voll");
   assert.notStrictEqual(neu.headers.get("etag"), alt);
 });
+
+test("Ein schon vergebener Name wird freundlich abgelehnt", async () => {
+  const daten = db({ people: [{ id: "p1", name: "Kim", created_at: 0 }] });
+  // So meldet SQLite eine verletzte Eindeutigkeit.
+  const echt = daten.prepare;
+  daten.prepare = (sql) => {
+    const api = echt(sql);
+    if (/^INSERT INTO people/.test(sql.replace(/\s+/g, " ").trim())) {
+      return Object.assign({}, api, {
+        bind: () => Object.assign({}, api, {
+          run: async () => { throw new Error("UNIQUE constraint failed: people.name"); },
+        }),
+      });
+    }
+    return api;
+  };
+  await assert.rejects(() => w.addPerson(daten, { name: "Kim" }), /Namen gibt es schon/);
+});

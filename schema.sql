@@ -38,3 +38,17 @@ SELECT e.person_id, e.habit, e.value, e.date, e.updated_at
  WHERE (e.habit IN ('start', 'minimum', 'pledge') OR e.habit LIKE 'plan-%')
    AND e.date = (SELECT MAX(e2.date) FROM entries e2
                   WHERE e2.person_id = e.person_id AND e2.habit = e.habit);
+
+-- Nach Person zu suchen kam bisher ohne Index aus: bei drei Leuten egal,
+-- aber billig zu haben.
+CREATE INDEX IF NOT EXISTS entries_by_person ON entries (person_id);
+
+-- Namen sind in dieser App die Identitaet — zweimal "Kim" waere in der Liste,
+-- in der Heatmap und beim Zuwinken nicht auseinanderzuhalten. NOCASE, damit
+-- auch "kim" nicht durchrutscht.
+--
+-- ACHTUNG bei Bestandsdaten: gibt es bereits zwei gleiche Namen, schlaegt
+-- diese Zeile fehl und db:remote bricht ab. Dann erst umbenennen:
+--   npx wrangler d1 execute kur --remote \
+--     --command "UPDATE people SET name = name || ' 2' WHERE id = '<die-id>'"
+CREATE UNIQUE INDEX IF NOT EXISTS people_by_name ON people (name COLLATE NOCASE);

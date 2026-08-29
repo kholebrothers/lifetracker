@@ -65,3 +65,20 @@ test("schema.sql legt an, was der Worker abfragt", { skip: !DatabaseSync }, () =
   assert.deepStrictEqual(tabellen, ["entries", "people", "settings"]);
   db.close();
 });
+
+test("Indizes: nach Person suchen, Namen nur einmal vergeben", { skip: !DatabaseSync }, () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(SCHEMA);
+
+  const plan = db.prepare(
+    "EXPLAIN QUERY PLAN SELECT * FROM entries WHERE person_id = 'p1'"
+  ).all().map((r) => r.detail).join(" ");
+  assert.match(plan, /USING INDEX/, "sonst wird die ganze Tabelle gelesen: " + plan);
+
+  db.exec("INSERT INTO people VALUES ('p1','Kim',1)");
+  assert.throws(() => db.exec("INSERT INTO people VALUES ('p2','Kim',2)"), /UNIQUE|constraint/i);
+  assert.throws(() => db.exec("INSERT INTO people VALUES ('p3','kim',3)"), /UNIQUE|constraint/i,
+    "Gross- und Kleinschreibung unterscheidet nicht");
+  db.exec("INSERT INTO people VALUES ('p4','Alex',4)");
+  db.close();
+});

@@ -139,13 +139,23 @@ async function addPerson(db, body) {
   // COUNT und den INSERT passt sonst ein zweiter Request, der die Grenze
   // gemeinsam mit diesem hier ueberschreitet.
   const id = "p" + crypto.randomUUID().slice(0, 8);
-  const res = await db
-    .prepare(
-      `INSERT INTO people (id, name, created_at)
-       SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM people) < ${MAX_PEOPLE}`
-    )
-    .bind(id, name, Date.now())
-    .run();
+  let res;
+  try {
+    res = await db
+      .prepare(
+        `INSERT INTO people (id, name, created_at)
+         SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM people) < ${MAX_PEOPLE}`
+      )
+      .bind(id, name, Date.now())
+      .run();
+  } catch (err) {
+    // Der Name ist eindeutig (NOCASE). Das ist keine Panne, sondern eine
+    // Auskunft — und die gehoert lesbar zurueck, nicht als 500.
+    if (/unique|constraint/i.test((err && err.message) || "")) {
+      throw bad("Den Namen gibt es schon");
+    }
+    throw err;
+  }
   if (!res || !res.meta || !res.meta.changes) throw bad("Zu viele Personen");
   return { id, name };
 }
