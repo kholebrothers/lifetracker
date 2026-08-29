@@ -170,6 +170,8 @@
     });
     return out;
   }
+  /* Sucht in allen Gruppen, auch den Wochenzielen — sonst stehen bei den
+     anderen rohe ids statt Namen. */
   function habitById(hid){
     if(hid === VERBOT.id) return VERBOT;
     var found = null;
@@ -303,12 +305,6 @@
   function plan(hid, pid){
     var v = setting(pid || me, "plan-" + hid);
     return typeof v === "string" ? v : "";
-  }
-
-  function habitById(id){
-    var alle = dailyHabits();
-    for(var i=0;i<alle.length;i++) if(alle[i].id === id) return alle[i];
-    return null;
   }
 
   /* War jemand an dem Tag dabei? Genau eine Stelle entscheidet das. */
