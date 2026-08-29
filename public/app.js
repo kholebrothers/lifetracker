@@ -2110,7 +2110,7 @@
       if(at >= 0) cur.splice(at,1);
       else if(cur.length < 3) cur.push(mid);
       else { flash("Drei reichen. Nimm erst eine weg.", false, 2600); return; }
-      setSetting("minimum", cur.join(",") || " ");
+      setSetting("minimum", cur.length ? cur.join(",") : undefined);
       render();
       if(at < 0){
         var chip = root.querySelector('[data-h="' + mid + '"].min-chip');

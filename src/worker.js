@@ -104,7 +104,11 @@ async function putEntry(db, body) {
   const known = await db.prepare("SELECT 1 FROM people WHERE id = ?").bind(person).first();
   if (!known) throw bad("Person gibt es nicht", 404);
 
-  if (value === null || value === false || value === 0) {
+  // Leer heisst weg: null, false, 0, aber auch die leere Liste und ein Text,
+  // von dem nach dem Trimmen nichts uebrig bleibt. Der Client behandelt beides
+  // schon lokal als Loeschung — der Server muss es genauso sehen, sonst
+  // scheitert das Abwaehlen des letzten Eintrags mit einem 400.
+  if (leer(value)) {
     await db
       .prepare("DELETE FROM entries WHERE date = ? AND person_id = ? AND habit = ?")
       .bind(date, person, habit)
@@ -123,6 +127,14 @@ async function putEntry(db, body) {
     .bind(date, person, habit, JSON.stringify(stored), Date.now())
     .run();
   return { ok: true };
+}
+
+/** Zaehlt als "weg" — siehe putEntry. */
+function leer(value) {
+  if (value === null || value === false || value === 0) return true;
+  if (Array.isArray(value)) return !value.length;
+  if (typeof value === "string") return !value.trim();
+  return false;
 }
 
 /**
