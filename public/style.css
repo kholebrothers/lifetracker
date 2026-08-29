@@ -732,11 +732,8 @@ html.nachtmodus .top{backdrop-filter:blur(6px)}
                 0 0 26px -4px color-mix(in oklab, var(--yolk) 55%, transparent)}
 }
 
-@media (prefers-reduced-motion:reduce){
-  #cat .cat-svg,#cat .cat-tail,#cat .cat-eyes ellipse{animation:none!important}
-}
-
-@media (prefers-reduced-motion:reduce){
-  *{transition-duration:.01ms!important;animation-duration:.01ms!important;
-    animation-iteration-count:1!important}
-}
+/* Frueher stand hier ein Block, der bei "Bewegung reduzieren" alles anhielt —
+   die Katze samt Schwanz und Blinzeln, und darunter App-weit jede Animation.
+   Er ist absichtlich weg: auf dem iPhone meldet Safari diese Einstellung auch
+   im Stromsparmodus, und dann sass die Katze nur noch da, ohne dass jemand
+   eine Bedienungshilfe angefasst haette. Siehe test/bewegung.test.js. */

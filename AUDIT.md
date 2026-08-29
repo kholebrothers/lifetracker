@@ -27,6 +27,11 @@ nicht sofort. Die Seite selbst geht zuerst ans Netz, ein kaputter Vorrat sperrt
 also niemanden aus. Wer das nicht will, stellt in `sw.js` auf Netz zuerst um und
 zahlt es mit dem Offline-Start.
 
+**„Bewegung reduzieren" wird ignoriert.** Auf dem iPhone meldet Safari die
+Einstellung auch im Stromsparmodus; die Katze saß dann nur noch da. Die App
+animiert jetzt immer. Der Preis: wer die Bedienungshilfe wirklich braucht,
+bekommt sie hier nicht — bewusst so entschieden, nachdem es zur Sprache kam.
+
 **Die Messwerte des Trackers gehen nicht durch die Warteschlange.** Sie werden
 laufend neu erhoben; ein nachgereichter alter Stand dürfte einen neueren nicht
 überschreiben. Häkchen und Einstellungen warten, Messungen nicht.

@@ -80,6 +80,18 @@ deckt alle Gewichte ab, zusammen 164 KB. Neu holen mit
 `tools/schriften-holen.sh`, danach die `unicode-range`-Angaben in
 `public/fonts.css` gegen die Antwort von Google prüfen.
 
+## Bewegung
+
+Die App richtet sich bewusst **nicht** nach „Bewegung reduzieren". Auf dem
+iPhone meldet Safari diese Einstellung nämlich auch im Stromsparmodus — ein
+halbleerer Akku ließ die Katze einfrieren, ohne dass jemand eine
+Bedienungshilfe angefasst hatte. Katze, Konfetti und Effekte laufen deshalb
+immer.
+
+Wer das zurückdrehen will, führt `calm()` wieder ein (Abfrage auf
+`prefers-reduced-motion`) und hängt die Effekte daran; `test/bewegung.test.js`
+schlägt dann an und will angepasst werden.
+
 ## Auf dem Homescreen
 
 `manifest.webmanifest` und `public/sw.js` machen die Seite installierbar. Der

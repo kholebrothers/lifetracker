@@ -434,11 +434,8 @@
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
     });
   }
-  function calm(){
-    return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
   function buzz(ms){
-    try { if(navigator.vibrate && !calm()) navigator.vibrate(ms); } catch(e){}
+    try { if(navigator.vibrate) navigator.vibrate(ms); } catch(e){}
   }
 
   /* Schreibt gerade jemand? render() ersetzt das ganze innerHTML und nimmt
@@ -673,7 +670,6 @@
   }
 
   function burst(x, y, opts){
-    if(calm()) return;
     opts = opts || {};
     var count = opts.count || 18;
     var power = opts.power || 7;
@@ -838,7 +834,7 @@
   /* Der erste Haken des Tages: je laenger der Lauf, desto mehr passiert.
      Jeder weitere Haken: manchmal was, meistens nichts extra. */
   function zeremonie(el, erst){
-    if(calm() || !el) return;
+    if(!el) return;
     var kontext = {tag: Math.max(1, dayNumber(today())), st: personStreak(me), p: phase()};
     var wieViele = erst
       ? 1 + Math.min(2, Math.floor(kontext.st / 6))
@@ -953,7 +949,6 @@
   }
 
   function rain(){
-    if(calm()) return;
     for(var i=0;i<5;i++){
       (function(k){
         setTimeout(function(){
@@ -1442,7 +1437,6 @@
 
     /* ---- Szenen -------------------------------------------------- */
     function scene(){
-      if(calm()) return;
       var n = me ? doneCount(today(), me) : 0;
       var r = Math.random();
 
@@ -1558,7 +1552,6 @@
 
     /* ---- Reaktion auf Häkchen ------------------------------------ */
     function cheer(n){
-      if(calm()) return;
       lastPoke = Date.now();
       var k = Math.min(1, Math.max(0, (n-1)/11));
       if(el.classList.contains("is-hide")) return;   // die versteckt sich gerade
@@ -1574,7 +1567,7 @@
        wenn der Tag in seinen naechsten Abschnitt kippt. */
     var letztePhase = null;
     setInterval(function(){
-      if(calm() || !me || document.hidden) return;
+      if(!me || document.hidden) return;
       var jetzt = phase();
       if(letztePhase && jetzt !== letztePhase){
         letztePhase = jetzt;
@@ -1597,8 +1590,7 @@
     function start(){
       el.hidden = false;
       place(Math.min(60, innerWidth-90), band(), 0);
-      pose(calm() ? "sit" : "walk");
-      if(calm()) return;
+      pose("walk");
       setTimeout(function(){ pose("sit"); }, 800);
       next(6000, 11000);
     }
