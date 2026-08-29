@@ -360,10 +360,14 @@
     return doneCount(date, pid) > 0;
   }
 
+  /* Wer an diesem Tag schon dabei war. Frueher fiel das auf alle Personen
+     zurueck, wenn die Liste leer blieb — damit zaehlte an Tagen vor der
+     ersten Anmeldung ploetzlich jeder mit und die Heatmap log ueber die
+     eigene Vergangenheit. Leer ist die richtige Antwort; teamDay, teamRatio
+     und die Heatmap kommen damit klar. */
   function activePeople(date){
     var t = parse(date).getTime() + 86399000;
-    var list = state.people.filter(function(p){ return !p.created_at || p.created_at <= t; });
-    return list.length ? list : state.people;
+    return state.people.filter(function(p){ return !p.created_at || p.created_at <= t; });
   }
   function teamDay(date){
     var list = activePeople(date);
@@ -959,12 +963,18 @@
       lastFlush = now;
       dirty = false;
       var body = JSON.stringify({date:tag, person:me, habit:APP_ID, value:rec});
+      // Zaehlt in pending wie jeder andere Schreibvorgang: sonst laeuft der
+      // Poll mitten hinein und ersetzt state.log durch einen Serverstand, der
+      // diese Messung noch nicht kennt — die Karte springt dann bis zu fuenf
+      // Minuten zurueck. keepalive bleibt, damit das Schreiben beim Weggehen
+      // die Seite ueberlebt.
+      pending++;
       try {
         fetch("/api/entry", {
           method:"POST", headers:{"content-type":"application/json"},
           body:body, keepalive:true
-        });
-      } catch(e){}
+        }).then(function(){ fertig(); }, function(e){ fertig(e); });
+      } catch(e){ fertig(e); }
     }
 
     function start(){
@@ -1501,13 +1511,32 @@
   /* ==================================================================
      Begrüßung an einem neuen Tag
      ================================================================== */
+  /* Frueher legte jeder Zuwink-Hinweis einen eigenen Schluessel je Tag an und
+     niemand raeumte ihn je weg. Einmal beim Start durchgehen und die Reste
+     entfernen — danach ist "kur.stups" der einzige. */
+  (function aufraeumen(){
+    try {
+      var weg = [];
+      for(var i=0;i<localStorage.length;i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf("kur.stups.") === 0) weg.push(k);
+      }
+      weg.forEach(function(k){ localStorage.removeItem(k); });
+    } catch(e){}
+  })();
+
   /* Hat mir heute jemand zugewinkt? Einmal zeigen, dann Ruhe. */
   function maybeStups(){
     if(!me || !loaded) return;
     var t = today(), von = get(t, me, "stups");
     if(typeof von !== "string") return;
-    var key = "kur.stups." + t;
-    try { if(localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch(e){}
+    // Ein Schluessel mit dem Datum darin, nicht einer je Tag: sonst waechst
+    // localStorage mit jedem Zuwinken um einen Eintrag, der nie wieder
+    // gelesen wird.
+    try {
+      if(localStorage.getItem("kur.stups") === t) return;
+      localStorage.setItem("kur.stups", t);
+    } catch(e){}
     setTimeout(function(){
       cat.say(von + " hat dir zugewinkt.", 5000);
     }, 2500);
@@ -1842,9 +1871,10 @@
     weeks.forEach(function(w){
       w.forEach(function(d){
         if(d > t){ h.push('<span class="hm-cell void"></span>'); return; }
-        var title = longDate(d) + " · " + activePeople(d).map(function(p){
+        var wer = activePeople(d).map(function(p){
           return p.name + " " + doneCount(d,p.id);
         }).join(", ");
+        var title = wer ? longDate(d) + " · " + wer : longDate(d);
         h.push('<button class="hm-cell' + (d===t?" today":"") + (d===viewDate?" pick":"") +
           '" data-act="goto" data-d="' + d + '" data-cell="' + d + '" ' +
           'style="background:' + tint(teamRatio(d)) + '" title="' + esc(title) + '" ' +

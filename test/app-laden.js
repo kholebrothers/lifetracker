@@ -59,6 +59,8 @@ function element(id) {
  *                          umschreiben — so zaehlt der Bench Aufrufe mit,
  *                          ohne die ausgelieferte Datei anzufassen.
  *                          .speicher setzt localStorage vor dem Lauf.
+ *                          .lesen nennt Variablen, die live abfragbar sein
+ *                          sollen — sie kommen als o.lese.<name>() heraus.
  */
 function ladeApp(namen, opt) {
   opt = opt || {};
@@ -72,7 +74,12 @@ function ladeApp(namen, opt) {
   const raus = namen
     .map((n) => `  try { o[${JSON.stringify(n)}] = ${n}; } catch(e) {}`)
     .join("\n");
-  src += `\n;var o = {};\n${raus}\nreturn o;`;
+  // Werte, die sich aendern, muessen bei jeder Frage neu gelesen werden —
+  // eine Kopie beim Herausgeben waere sofort veraltet.
+  const lese = (opt.lesen || [])
+    .map((n) => `  o.lese[${JSON.stringify(n)}] = function(){ return ${n}; };`)
+    .join("\n");
+  src += `\n;var o = { lese: {} };\n${raus}\n${lese}\nreturn o;`;
 
   const speicher = new Map(Object.entries(opt.speicher || {}));
   const localStorage = {
@@ -93,9 +100,26 @@ function ladeApp(namen, opt) {
       return elemente.get(id);
     },
     createElement: () => element(),
-    addEventListener() {},
+    _horcher: new Map(),
+    addEventListener(typ, fn) {
+      if (!this._horcher.has(typ)) this._horcher.set(typ, []);
+      this._horcher.get(typ).push(fn);
+    },
   };
   const window = { matchMedia: null, console };
+
+  // addEventListener am Fenster: Handler merken statt wegwerfen. Der Tracker
+  // haengt sein Schreiben an pagehide und visibilitychange — ohne das waere
+  // davon nichts zu pruefen.
+  const horcher = new Map();
+  function addEventListener(typ, fn) {
+    if (!horcher.has(typ)) horcher.set(typ, []);
+    horcher.get(typ).push(fn);
+  }
+  function feuere(typ, ev) {
+    (horcher.get(typ) || []).forEach((fn) => fn(ev || { type: typ }));
+    (document._horcher.get(typ) || []).forEach((fn) => fn(ev || { type: typ }));
+  }
 
   const bauen = new Function(
     "window", "document", "localStorage", "navigator", "matchMedia",
@@ -108,11 +132,11 @@ function ladeApp(namen, opt) {
   const inneres = bauen(
     window, document, localStorage, {}, null,
     () => 0, () => 0, () => {}, () => 0,
-    () => {}, 0, 390, 844, 2,
+    addEventListener, 0, 390, 844, 2,
     opt.fetch || (() => new Promise(() => {})),   // haengt: kein Laden im Test
     opt.console || console
   );
-  return { ...inneres, dom: { document, localStorage, elemente } };
+  return { ...inneres, feuere, dom: { document, localStorage, elemente, speicher } };
 }
 
 module.exports = { ladeApp, APP };
