@@ -16,6 +16,7 @@
   --yolk:#B9761A; --yolk-soft:#F5E7CC;
   --sage:#43724D; --sage-soft:#DCE8DC;
   --berry:#8E4A63;
+  --blush:#DE8AA2;              /* Naeschen, Ohrinneres, Wangen der Katze */
   --flame:#D2542A;
 
   --r-sm:10px; --r:16px; --r-lg:22px;
@@ -32,6 +33,7 @@
     --yolk:#E9A63F; --yolk-soft:#3B3018;
     --sage:#7FB58A; --sage-soft:#22301F;
     --berry:#D68CA6;
+    --blush:#F0A8BE;
     --flame:#FF7A45;
     --shadow:0 1px 2px rgba(0,0,0,.5), 0 12px 30px -18px rgba(0,0,0,.9);
     --shadow-lift:0 2px 8px rgba(0,0,0,.6), 0 20px 44px -22px rgba(0,0,0,1);
@@ -44,6 +46,7 @@
   --yolk:#E9A63F; --yolk-soft:#3B3018;
   --sage:#7FB58A; --sage-soft:#22301F;
   --berry:#D68CA6;
+  --blush:#F0A8BE;
   --flame:#FF7A45;
   --shadow:0 1px 2px rgba(0,0,0,.5), 0 12px 30px -18px rgba(0,0,0,.9);
   --shadow-lift:0 2px 8px rgba(0,0,0,.6), 0 20px 44px -22px rgba(0,0,0,1);
@@ -631,7 +634,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   transform-origin:16px 44px;animation:tailwag 2.6s ease-in-out infinite;
 }
 .cat-eyes ellipse{fill:var(--bg);animation:blink 5.4s infinite}
-.cat-mouth{fill:none;stroke:var(--bg);stroke-width:1.6;stroke-linecap:round}
+.cat-mouth{fill:none;stroke:var(--bg);stroke-width:1.5;stroke-linecap:round}
+
+/* Naeschen, Ohrinneres und Wangen: drei winzige rosa Flecken auf der
+   dunklen Silhouette. Mehr braucht es nicht, damit sie niedlich wird. */
+.cat-nose{fill:var(--blush)}
+.cat-innerear{fill:var(--blush);opacity:.78}
+/* Erroeten braucht echte Buntheit: ueber color-mix kam Grau heraus, weil oklab
+   diese Toene stark entsaettigt. */
+.cat-cheek{fill:url(#cat-blush);opacity:0;transition:opacity .7s ease}
+.cat-paw{fill:color-mix(in oklab,var(--ink) 84%,var(--bg))}
 .cat-whisk path{stroke:var(--muted);stroke-width:1.1;stroke-linecap:round;opacity:.75}
 .cat-bow{fill:var(--berry);opacity:0}
 #cat.has-bow .cat-bow{opacity:1}
@@ -641,6 +653,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @keyframes tailwag{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 .cat-eyes ellipse{transform-origin:center;transform-box:fill-box}
+
+/* ---- Verspieltheit ueber die Kurtage ----
+   spiel-0 bis spiel-3 setzt app.js nach dem Kurtag. Was hier steht, ist das
+   Sichtbare; die Szenen dazu stehen im JS. */
+#cat.spiel-2 .cat-cheek,#cat.spiel-3 .cat-cheek{opacity:.85}
+#cat.spiel-3 .cat-cheek{opacity:1}
+/* Je zutraulicher, desto lebhafter der Schwanz — auch im Sitzen. */
+#cat.spiel-2 .cat-tail{animation-duration:2.1s}
+#cat.spiel-3 .cat-tail{animation-duration:1.7s}
 
 /* ---- Posen ---- */
 #cat.is-walk .cat-svg{animation:catwalk .34s ease-in-out infinite}
@@ -652,6 +673,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 #cat.is-chase .cat-tail{animation-duration:.35s}
 #cat.is-loaf .cat-svg{transform:translateY(5px) scaleY(.82)}
 #cat.is-loaf .cat-tail{animation-duration:5s}
+
+/* Sie hat den Schwanz entdeckt: kippelt hin und her und schaut ihm nach,
+   waehrend er ihr davonwedelt. */
+#cat.is-tailplay .cat-svg{animation:tailplay 1.05s ease-in-out infinite}
+#cat.is-tailplay .cat-tail{animation:tailwhip .42s ease-in-out infinite}
+
+/* Ein Saetzchen nach vorn — erst ducken, dann hoch. */
+#cat.is-pounce .cat-svg{animation:pounce .78s cubic-bezier(.3,1.4,.4,1)}
+
+/* Pfoetchenkneten, abwechselnd. */
+#cat.is-knead .cat-paw-l{animation:knead .52s ease-in-out infinite}
+#cat.is-knead .cat-paw-r{animation:knead .52s ease-in-out infinite .26s}
+#cat.is-knead .cat-svg{animation:catpurr .52s ease-in-out infinite}
+.cat-paw{transform-origin:center;transform-box:fill-box}
+
+/* Bauch nach oben: das volle Vertrauen, gibt es erst in Woche drei. */
+#cat.is-belly .cat-svg{animation:belly .7s cubic-bezier(.3,1.3,.4,1) forwards}
+#cat.is-belly .cat-tail{animation-duration:3.6s}
 
 #cat.is-sleep .cat-svg{transform:translateY(6px) scaleY(.78)}
 #cat.is-sleep .cat-eyes ellipse{transform:scaleY(.12);animation:none}
@@ -670,6 +709,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @keyframes catpurr{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 @keyframes catroll{0%,100%{transform:rotate(0)}40%,60%{transform:rotate(180deg) translateY(6px)}}
 @keyframes catchase{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@keyframes tailplay{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes tailwhip{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-32deg)}}
+@keyframes pounce{
+  0%{transform:translateY(0) scaleY(1)}
+  28%{transform:translateY(4px) scaleY(.84)}
+  62%{transform:translateY(-15px) scaleY(1.1)}
+  100%{transform:translateY(0) scaleY(1)}
+}
+@keyframes knead{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.2px)}}
+@keyframes belly{
+  0%{transform:rotate(0) translateY(0)}
+  100%{transform:rotate(166deg) translateY(-5px)}
+}
 @keyframes zzz{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
 
 /* ---- Sprechblase ---- */
@@ -698,7 +750,7 @@ html.nachtmodus{
   --bg:#0E100B; --surface:#15180F; --surface-2:#1D2116; --surface-3:#252A1C;
   --ink:#D9DCCB; --muted:#7E8375; --line:#282E1F;
   --yolk:#D9982F; --yolk-soft:#33290F;
-  --sage:#6E9B78; --berry:#B87C92; --flame:#C9662F;
+  --sage:#6E9B78; --berry:#B87C92; --flame:#C9662F; --blush:#D08FA4;
   color-scheme:dark;
 }
 html.nachtmodus body{

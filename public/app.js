@@ -710,6 +710,7 @@
       ctx.rotate(p.rot);
       ctx.fillStyle = p.c;
       if(p.form === "stern") stern(ctx, p.w);
+      else if(p.form === "herz") herz(ctx, p.w);
       else if(p.form === "rund"){
         ctx.beginPath(); ctx.arc(0,0,p.w/2,0,Math.PI*2); ctx.fill();
       } else {
@@ -930,6 +931,15 @@
       setTimeout(rain, 500);
       buzz([20,60,20,60,20,60,40]);
     }
+  }
+
+  function herz(c, r){
+    var s = r / 9;
+    c.beginPath();
+    c.moveTo(0, 3.2*s);
+    c.bezierCurveTo(-5*s, -1.4*s, -3*s, -5.2*s, 0, -2.1*s);
+    c.bezierCurveTo(3*s, -5.2*s, 5*s, -1.4*s, 0, 3.2*s);
+    c.closePath(); c.fill();
   }
 
   function stern(c, r){
@@ -1270,17 +1280,37 @@
   var cat = (function(){
     var SVG =
       '<svg class="cat-svg" viewBox="0 0 72 56" aria-hidden="true">' +
+        // Weicher Verlauf fuers Erroeten: eine halbdurchsichtige Scheibe
+        // ergab ueber dem schwarzen Fell nur Dunkelmauve.
+        '<defs><radialGradient id="cat-blush">' +
+          '<stop offset="0" stop-color="var(--blush)" stop-opacity="1"/>' +
+          '<stop offset="0.55" stop-color="var(--blush)" stop-opacity=".85"/>' +
+          '<stop offset="1" stop-color="var(--blush)" stop-opacity="0"/>' +
+        '</radialGradient></defs>' +
         '<path class="cat-tail" d="M16 44 C4 44 3 26 13 24"/>' +
         '<ellipse class="cat-body" cx="34" cy="42" rx="19" ry="11"/>' +
+        // Pfoetchen vorn: sie braucht sie zum Kneten, und bauchoben zeigen
+        // sie nach aussen.
+        '<g class="cat-paws">' +
+          '<ellipse class="cat-paw cat-paw-l" cx="42.6" cy="48.6" rx="3.4" ry="2.5"/>' +
+          '<ellipse class="cat-paw cat-paw-r" cx="49.4" cy="48.2" rx="3.4" ry="2.5"/>' +
+        '</g>' +
         '<g class="cat-head">' +
           '<path class="cat-ear" d="M36 20 L37 7 L47 14 Z"/>' +
           '<path class="cat-ear" d="M57 15 L62 6 L64 19 Z"/>' +
           '<circle class="cat-face" cx="50" cy="24" r="14"/>' +
-          '<g class="cat-eyes">' +
-            '<ellipse cx="45" cy="23" rx="2" ry="2.7"/>' +
-            '<ellipse cx="56" cy="23" rx="2" ry="2.7"/>' +
+          '<path class="cat-innerear" d="M38.6 18.4 L39.2 10.8 L44.4 14.6 Z"/>' +
+          '<path class="cat-innerear" d="M58.8 15.2 L61.6 9.4 L62.4 17.4 Z"/>' +
+          '<g class="cat-cheeks">' +
+            '<ellipse class="cat-cheek" cx="43.2" cy="29.6" rx="3.1" ry="2.2"/>' +
+            '<ellipse class="cat-cheek" cx="57.4" cy="29.6" rx="3.1" ry="2.2"/>' +
           '</g>' +
-          '<path class="cat-mouth" d="M48 30 q2.5 2.4 5 0"/>' +
+          '<g class="cat-eyes">' +
+            '<ellipse cx="45" cy="23" rx="2.5" ry="3.2"/>' +
+            '<ellipse cx="56" cy="23" rx="2.5" ry="3.2"/>' +
+          '</g>' +
+          '<path class="cat-nose" d="M48.5 25.8 L52.5 25.8 L50.5 28.7 Z"/>' +
+          '<path class="cat-mouth" d="M50.5 28.6 q-1.9 2.6 -3.7 .5 M50.5 28.6 q1.9 2.6 3.7 .5"/>' +
           '<g class="cat-whisk">' +
             '<path d="M40 27 L31 25"/><path d="M40 29 L31 31"/>' +
             '<path d="M60 27 L69 25"/><path d="M60 29 L69 31"/>' +
@@ -1456,6 +1486,13 @@
         return next(nachtTiefe() > 0.4 ? 240000 : 420000, 700000);
       }
 
+      // Eigener Wurf, damit die Wahrscheinlichkeiten darunter bleiben, wie
+      // sie waren — die Spielszenen kommen oben drauf, nicht statt etwas.
+      var stufe = stufeZeigen();
+      if(stufe >= 1 && Math.random() < 0.10 + stufe * 0.07){
+        return spielszene(stufe);
+      }
+
       if(n === 0 && r < 0.4){                 // müde, wenn nichts los ist
         pose("sleep");
         return next(9000, 16000);
@@ -1501,6 +1538,55 @@
       next(10000, 20000);
     }
 
+    /* ---- Verspieltheit ------------------------------------------- */
+    /* Sie taut auf. Die ersten Tage ist sie hoeflich und sitzt viel; dann
+       faellt ihr auf, dass da hinten ein Schwanz ist; spaeter faengt sie ihn
+       auch, knetet und macht Saetze; und irgendwann legt sie sich vor dir auf
+       den Ruecken. Dieselbe Idee wie bei ihren Saetzen, die auch ein "ab"
+       haben — es soll in Woche drei noch etwas Neues geben. */
+    function spielstufe(){
+      var tag = Math.max(1, dayNumber(today()));
+      return tag >= 18 ? 3 : tag >= 10 ? 2 : tag >= 4 ? 1 : 0;
+    }
+    /* Die Stufe haengt als Klasse am Element — daran haengt im CSS, was
+       ueberhaupt zu sehen ist (Wangen zum Beispiel). */
+    function stufeZeigen(){
+      var stufe = spielstufe();
+      for(var i=0;i<=3;i++) el.classList.toggle("spiel-" + i, i === stufe);
+      return stufe;
+    }
+
+    function spielszene(stufe){
+      var moeglich = ["schwanz"];
+      if(stufe >= 2) moeglich.push("satz", "kneten");
+      if(stufe >= 3) moeglich.push("bauch", "schwanz");
+      var was = moeglich[(Math.random()*moeglich.length)|0];
+
+      if(was === "schwanz"){
+        // Erst faellt er ihr auf. Ab Stufe zwei erwischt sie ihn manchmal.
+        pose("tailplay", 2600);
+        if(stufe >= 2 && Math.random() < 0.5){
+          setTimeout(function(){
+            pose("chase", 1700);
+            if(Math.random() < 0.6) bubble(waehle("jagd"));
+          }, 2200);
+          return next(13000, 21000);
+        }
+        return next(10000, 18000);
+      }
+      if(was === "satz"){
+        pose("pounce", 780);
+        return next(9000, 16000);
+      }
+      if(was === "kneten"){
+        pose("knead", 3200);
+        return next(10000, 17000);
+      }
+      pose("belly", 3600);
+      if(Math.random() < 0.4) setTimeout(function(){ bubble(waehle("schnurr")); }, 700);
+      return next(11000, 19000);
+    }
+
     function zoomies(){
       pose("walk");
       var i = 0;
@@ -1540,10 +1626,13 @@
         pose("chase", 1600);
         bubble(waehle("jagd"));
       } else {
-        pose("purr", 1500);
+        var st = spielstufe();
+        pose(st >= 2 && Math.random() < 0.4 ? "knead" : "purr", 1500);
         bubble(pets === 1 ? "Oh. Hallo." : (Math.random() < 0.5 ? waehle("schnurr") : buddy()));
-        burstAt(btn, {count:8, power:4, scale:0.8,
-          colors:[css("--berry"), css("--yolk")]});
+        // Ab Stufe drei sind es Herzchen statt Konfetti.
+        burstAt(btn, st >= 3
+          ? {count:12, power:4, scale:1, form:"herz", colors:[css("--berry")]}
+          : {count:8, power:4, scale:0.8, colors:[css("--berry"), css("--yolk")]});
       }
       if(pets === 10) bubble("Für dich. 🎀", 3600);
       if(pets % 25 === 0 && pets) { bubble("Wir zwei sind jetzt was Festes.", 4000); rain(); }
@@ -1589,6 +1678,7 @@
 
     function start(){
       el.hidden = false;
+      stufeZeigen();
       place(Math.min(60, innerWidth-90), band(), 0);
       pose("walk");
       setTimeout(function(){ pose("sit"); }, 800);
@@ -1605,6 +1695,7 @@
     }
 
     return {start:start, cheer:cheer, say:bubble, komm:komm,
+            spielstufe:spielstufe,
             satz:function(n){ return waehle(n); }};
   })();
 

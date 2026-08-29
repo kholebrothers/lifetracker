@@ -21,11 +21,11 @@ README, damit es eine Entscheidung bleibt und keine Überraschung wird. Wer sie
 zurücknehmen will, braucht Cloudflare Access oder ein geteiltes Geheimnis im
 Worker.
 
-**Der Service Worker bedient Statik aus dem Vorrat und erneuert im
-Hintergrund.** Eine geänderte `app.js` kommt damit beim übernächsten Aufruf an,
-nicht sofort. Die Seite selbst geht zuerst ans Netz, ein kaputter Vorrat sperrt
-also niemanden aus. Wer das nicht will, stellt in `sw.js` auf Netz zuerst um und
-zahlt es mit dem Offline-Start.
+**Der Service Worker geht zuerst ans Netz.** Anders herum war es einmal —
+Vorrat zuerst, Erneuerung im Hintergrund — und dann kam eine geänderte `app.js`
+erst beim übernächsten Aufruf an. Das ist beim Entwickeln aufgefallen und
+wurde umgestellt. Kosten: eine Netzanfrage je Datei, wenn online. `fonts/` und
+`icons/` bleiben beim Vorrat, die ändern sich nicht.
 
 **„Bewegung reduzieren" wird ignoriert.** Auf dem iPhone meldet Safari die
 Einstellung auch im Stromsparmodus; die Katze saß dann nur noch da. Die App

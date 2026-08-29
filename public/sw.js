@@ -8,15 +8,19 @@
  *          laufen unberuehrt durch — was offline verlorenginge, faengt die
  *          Warteschlange in app.js ab, nicht dieser Cache.
  *
- *   Statik wird aus dem Vorrat bedient und im Hintergrund erneuert. Eine
- *          Aenderung ist damit beim uebernaechsten Aufruf da. Fuer die Seite
- *          selbst ist das zu langsam, darum geht die zuerst ans Netz und
- *          faellt nur zurueck, wenn keins da ist.
+ *   Statik kommt zuerst aus dem Netz und faellt nur auf den Vorrat zurueck,
+ *          wenn keins da ist. Andersherum — Vorrat zuerst, Erneuerung im
+ *          Hintergrund — war es vorher, und dann kam eine neue Fassung erst
+ *          beim uebernaechsten Oeffnen an. Fuer eine App, an der man etwas
+ *          aendert und gleich nachsehen will, ist das die falsche Reihenfolge.
+ *
+ *          Ausgenommen sind Schriften und Symbole: die aendern sich praktisch
+ *          nie, die kommen weiter direkt aus dem Vorrat.
  *
  * VORRAT hochzaehlen, wenn sich die Liste aendert — dann wird alles Alte
  * beim naechsten Start weggeraeumt.
  */
-const VORRAT = "kur-1";
+const VORRAT = "kur-2";
 
 const SCHALE = [
   "/",
@@ -53,6 +57,17 @@ self.addEventListener("activate", (ev) => {
   );
 });
 
+/** Holt aus dem Netz und legt die Antwort in den Vorrat. */
+function netzUndMerken(anfrage) {
+  return fetch(anfrage).then((r) => {
+    if (r && r.ok) {
+      const kopie = r.clone();
+      caches.open(VORRAT).then((c) => c.put(anfrage, kopie)).catch(() => {});
+    }
+    return r;
+  });
+}
+
 self.addEventListener("fetch", (ev) => {
   const anfrage = ev.request;
   if (anfrage.method !== "GET") return;
@@ -61,32 +76,21 @@ self.addEventListener("fetch", (ev) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;   // niemals aufheben
 
-  // Die Seite selbst: erst das Netz, damit eine neue Fassung sofort ankommt.
-  if (anfrage.mode === "navigate") {
+  // Schriften und Symbole: unveraenderlich, also aus dem Vorrat.
+  if (/^\/(fonts|icons)\//.test(url.pathname)) {
     ev.respondWith(
-      fetch(anfrage)
-        .then((r) => {
-          const kopie = r.clone();
-          caches.open(VORRAT).then((c) => c.put("/index.html", kopie)).catch(() => {});
-          return r;
-        })
-        .catch(() => caches.match("/index.html").then((r) => r || caches.match("/")))
+      caches.match(anfrage).then((treffer) => treffer || netzUndMerken(anfrage))
     );
     return;
   }
 
+  // Alles andere: erst das Netz. Der Vorrat ist das Sicherheitsnetz fuer
+  // unterwegs, nicht die erste Adresse.
   ev.respondWith(
-    caches.match(anfrage).then((treffer) => {
-      const frisch = fetch(anfrage)
-        .then((r) => {
-          if (r && r.ok) {
-            const kopie = r.clone();
-            caches.open(VORRAT).then((c) => c.put(anfrage, kopie)).catch(() => {});
-          }
-          return r;
-        })
-        .catch(() => treffer);
-      return treffer || frisch;
-    })
+    netzUndMerken(anfrage).catch(() =>
+      caches.match(anfrage)
+        .then((treffer) => treffer || caches.match("/index.html"))
+        .then((treffer) => treffer || caches.match("/"))
+    )
   );
 });

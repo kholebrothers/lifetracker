@@ -61,3 +61,26 @@ test("Der Service Worker wird angemeldet, aber nur wenn es ihn gibt", () => {
   assert.match(app, /serviceWorker/);
   assert.match(app, /navigator\.serviceWorker/, "erst fragen, dann anmelden");
 });
+
+test("Statik kommt zuerst aus dem Netz, nur Schrift und Symbole aus dem Vorrat", () => {
+  const sw = lies("sw.js");
+
+  // Der Ausnahmepfad: unveraenderliche Dateien duerfen aus dem Vorrat kommen.
+  assert.match(sw, /\/\^\\\/\(fonts\|icons\)\\\/\//,
+    "Schriften und Symbole sind als Ausnahme benannt");
+
+  // Der allgemeine Zweig muss mit dem Netz anfangen, nicht mit caches.match —
+  // sonst kommt eine neue Fassung erst beim uebernaechsten Oeffnen an.
+  const allgemein = sw.slice(sw.lastIndexOf("ev.respondWith("));
+  const netzZuerst = allgemein.indexOf("netzUndMerken");
+  const vorratZuerst = allgemein.indexOf("caches.match");
+  assert.ok(netzZuerst >= 0 && (vorratZuerst < 0 || netzZuerst < vorratZuerst),
+    "Netz vor Vorrat:\n" + allgemein.slice(0, 200));
+});
+
+test("Der Vorrat traegt eine Nummer, die beim Aendern hochgeht", () => {
+  const sw = lies("sw.js");
+  const m = /const VORRAT = "kur-(\d+)"/.exec(sw);
+  assert.ok(m, "VORRAT ist benannt und nummeriert");
+  assert.ok(+m[1] >= 2, "nach der Umstellung auf Netz-zuerst hochgezaehlt");
+});

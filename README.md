@@ -80,6 +80,21 @@ deckt alle Gewichte ab, zusammen 164 KB. Neu holen mit
 `tools/schriften-holen.sh`, danach die `unicode-range`-Angaben in
 `public/fonts.css` gegen die Antwort von Google prüfen.
 
+## Die Katze
+
+Sie taut über die vier Wochen auf, wie ihre Sätze auch (die haben je ein
+`ab`). `spielstufe()` in `app.js` rechnet den Kurtag in eine Stufe um:
+
+| ab Tag | was dazukommt |
+| --- | --- |
+| 1 | sitzen, laufen, dösen, verstecken, um die Ecke linsen |
+| 4 | sie entdeckt ihren Schwanz und schaut ihm nach |
+| 10 | sie fängt ihn manchmal, knetet, macht Sätze — und bekommt rote Wangen |
+| 18 | sie legt sich vor dir auf den Rücken, Streicheln gibt Herzchen |
+
+Die Stufe hängt als Klasse `spiel-0` … `spiel-3` am `#cat`; was daran sichtbar
+ist, steht im CSS, die Szenen dazu im JS.
+
 ## Bewegung
 
 Die App richtet sich bewusst **nicht** nach „Bewegung reduzieren". Auf dem
@@ -95,9 +110,10 @@ schlägt dann an und will angepasst werden.
 ## Auf dem Homescreen
 
 `manifest.webmanifest` und `public/sw.js` machen die Seite installierbar. Der
-Service Worker hält die statischen Dateien vor und erneuert sie im
-Hintergrund; die Seite selbst geht zuerst ans Netz, damit eine neue Fassung
-sofort ankommt.
+Service Worker geht für alles zuerst ans Netz und fällt nur auf seinen Vorrat
+zurück, wenn keins da ist — eine neue Fassung ist damit beim nächsten Öffnen
+da, nicht beim übernächsten. Ausgenommen sind `fonts/` und `icons/`: die
+ändern sich praktisch nie und kommen direkt aus dem Vorrat.
 
 **`/api/` fasst er nie an.** Das sind Tagebücher, keine Statik. Was ohne Netz
 verlorenginge, fängt die Warteschlange in `app.js` ab — nicht der Cache.
