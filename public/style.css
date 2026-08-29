@@ -183,10 +183,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   border:1.5px solid var(--berry);background:color-mix(in oklab,var(--berry) 9%,var(--surface));
   display:flex;align-items:center;gap:14px;min-height:var(--tap);
 }
-.verbot .eyebrow{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--berry);font-weight:700}
-.verbot .t{font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600;
-  line-height:1.2;margin-top:3px;text-wrap:balance}
+/* Beide sind spans und lagen deshalb in derselben Zeile — "ZWANGSVERBOT"
+   klebte am Satz. Das margin-top darunter war schon immer als Abstand
+   zwischen zwei Zeilen gemeint. */
+.verbot .eyebrow{display:block;font-size:10.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--berry);font-weight:700}
+.verbot .t{display:block;font-family:Fraunces,Georgia,serif;font-size:17px;
+  font-weight:600;line-height:1.2;margin-top:3px;text-wrap:balance}
 .verbot .body{flex:1;min-width:0}
 .verbot.done{background:color-mix(in oklab,var(--berry) 16%,var(--surface))}
 .verbot.done .t{opacity:.65}
