@@ -161,13 +161,30 @@
     if(val === 0 || val === false || val === undefined || val === null ||
        (Array.isArray(val) && !val.length)) delete e[hid];
     else e[hid] = val;
+    logGeaendert();
   }
 
+  /* Einstellungen zu lesen heisst, bis zu 91 Tage rueckwaerts zu suchen, und
+     dabei() haengt an genau dieser Suche. Ein Render fragt das zehntausendfach,
+     also wird gemerkt, was einmal gefunden wurde. Der Speicher wird geleert,
+     sobald sich am Log etwas aendert — beim eigenen Schreiben und bei jedem
+     Poll. Damit ist er nie aelter als 15 Sekunden und ueberlebt auch
+     Mitternacht nicht. */
+  var settingSpeicher, minimumSpeicher;
+  function logGeaendert(){
+    settingSpeicher = Object.create(null);   // kein geerbtes "toString" im Weg
+    minimumSpeicher = Object.create(null);
+  }
+  logGeaendert();
+
+  var DAILY = null;
   function dailyHabits(){
+    if(DAILY) return DAILY;
     var out = [VERBOT];
     GROUPS.forEach(function(g){
       g.habits.forEach(function(h){ if(h.type !== "weekly") out.push(h); });
     });
+    DAILY = out;
     return out;
   }
   /* Sucht in allen Gruppen, auch den Wochenzielen — sonst stehen bei den
@@ -272,13 +289,16 @@
      sonst wuerde die Wahl eines Minimums die eigene Vergangenheit
      zerlegen und den Lauf im Nachhinein kaputtmachen. */
   function settingAb(pid, key){
-    var d = today();
+    var k = pid + "\u0000" + key;
+    if(k in settingSpeicher) return settingSpeicher[k];
+    var d = today(), fund = null;
     for(var i=0;i<=HEAT_DAYS;i++){
       var v = get(d, pid, key);
-      if(v !== undefined) return {wert:v, ab:d};
+      if(v !== undefined){ fund = {wert:v, ab:d}; break; }
       d = shift(d,-1);
     }
-    return null;
+    settingSpeicher[k] = fund;
+    return fund;
   }
   function setSetting(key, value){
     var d = today();
@@ -293,10 +313,15 @@
     return m ? m.ids : [];
   }
   function minimumAb(pid){
-    var s = settingAb(pid || me, "minimum");
-    if(!s || typeof s.wert !== "string") return null;
-    var ids = s.wert.split(",").filter(function(id){ return !!habitById(id); });
-    return ids.length ? {ids:ids.slice(0,3), ab:s.ab} : null;
+    pid = pid || me;
+    if(pid in minimumSpeicher) return minimumSpeicher[pid];
+    var s = settingAb(pid, "minimum"), fund = null;
+    if(s && typeof s.wert === "string"){
+      var ids = s.wert.split(",").filter(function(id){ return !!habitById(id); });
+      if(ids.length) fund = {ids:ids.slice(0,3), ab:s.ab};
+    }
+    minimumSpeicher[pid] = fund;
+    return fund;
   }
   /* Ein selbst geschriebener Wenn-dann-Satz je Eintrag:
      "Nach dem Kaffee trinke ich warmes Wasser." Konkrete Vorsaetze dieser
@@ -413,6 +438,7 @@
       .then(function(data){
         state.people = data.people || [];
         state.log = data.log || {};
+        logGeaendert();
         loaded = true;
         if(me && !state.people.some(function(p){ return p.id===me; })) me = null;
         renderBg();
