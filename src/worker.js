@@ -63,9 +63,17 @@ async function readState(db) {
 
   const log = {};
   for (const row of entries.results) {
+    let wert;
+    // Eine einzige unlesbare Zeile darf nicht den ganzen Endpunkt umlegen —
+    // dann waere die App fuer alle tot, statt fuer einen Eintrag.
+    try {
+      wert = JSON.parse(row.value);
+    } catch (err) {
+      continue;
+    }
     if (!log[row.date]) log[row.date] = {};
     if (!log[row.date][row.person_id]) log[row.date][row.person_id] = {};
-    log[row.date][row.person_id][row.habit] = JSON.parse(row.value);
+    log[row.date][row.person_id][row.habit] = wert;
   }
   return { people: people.results, log };
 }
@@ -77,14 +85,18 @@ async function addPerson(db, body) {
   const name = typeof body?.name === "string" ? body.name.trim().slice(0, 24) : "";
   if (!name) throw bad("Name fehlt");
 
-  const count = await db.prepare("SELECT COUNT(*) AS n FROM people").first("n");
-  if (count >= MAX_PEOPLE) throw bad("Zu viele Personen");
-
+  // Zaehlen und Einfuegen in einer einzigen Anweisung: zwischen ein getrenntes
+  // COUNT und den INSERT passt sonst ein zweiter Request, der die Grenze
+  // gemeinsam mit diesem hier ueberschreitet.
   const id = "p" + crypto.randomUUID().slice(0, 8);
-  await db
-    .prepare("INSERT INTO people (id, name, created_at) VALUES (?, ?, ?)")
+  const res = await db
+    .prepare(
+      `INSERT INTO people (id, name, created_at)
+       SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM people) < ${MAX_PEOPLE}`
+    )
     .bind(id, name, Date.now())
     .run();
+  if (!res || !res.meta || !res.meta.changes) throw bad("Zu viele Personen");
   return { id, name };
 }
 
@@ -148,8 +160,10 @@ function normalize(value) {
     return value;
   }
   if (Array.isArray(value)) {
+    // Erst messen, dann filtern: sonst laeuft ein Millionen-Element-Array
+    // komplett durch, bevor irgendwer merkt, dass es zu lang ist.
+    if (value.length > 64) throw bad("Zu viele Werte");
     const list = value.filter((n) => Number.isInteger(n) && n >= 0 && n < 64);
-    if (list.length > 64) throw bad("Zu viele Werte");
     if (!list.length) throw bad("Leere Liste");
     return [...new Set(list)].sort((a, b) => a - b);
   }

@@ -3,6 +3,20 @@
 Gemeinsamer Tages-Tracker. Ein Link, mehrere Leute, kein Login: Beim ersten
 Öffnen wählt man seinen Namen, der bleibt auf dem Gerät gespeichert.
 
+## Wer den Link hat, ist drin
+
+Es gibt keine Anmeldung, und zwar mit Absicht: die App ist für einen
+Freundeskreis gedacht, nicht für die Öffentlichkeit. Praktisch heißt das, wer
+die Adresse kennt, kann alles lesen und **als jede Person schreiben** — der
+Server prüft beim Eintragen nur, ob es die Person überhaupt gibt, nicht, ob du
+sie bist. Der Name im Gerät ist eine Bequemlichkeit, keine Absicherung.
+
+Wer das nicht will, braucht echte Authentifizierung davor (Cloudflare Access
+oder ein geteiltes Geheimnis im Worker). Solange die nicht da ist: den Link
+nicht öffentlich streuen.
+
+## Aufbau
+
 - `public/` — die Seite (HTML, CSS, JS), wird als statische Datei ausgeliefert
 - `src/worker.js` — die API (`/api/state`, `/api/person`, `/api/entry`)
 - `schema.sql` — die zwei Tabellen in D1 (Cloudflares SQLite)
@@ -32,6 +46,14 @@ Die Nacht wird nicht gerechnet, sondern gemessen: der Client merkt sich in
 `localStorage`, wann er zuletzt wach war, und trägt eine Pause zwischen drei
 und vierzehn Stunden als Offline-Zeit ein. Nur wenn die fehlt, fällt die
 Anzeige auf den Umweg zurück — letztes Öffnen am Vortag bis erstes an diesem.
+
+## Tests
+
+    npm test
+
+Läuft mit `node --test`, ohne weitere Abhängigkeit. Die Helfer in `test/`
+laden die ausgelieferten Dateien selbst (`app.js` mit einer DOM-Attrappe,
+`worker.js` ohne Cloudflare-Laufzeit), statt eine Kopie zu pflegen.
 
 ## Die Gewohnheiten ändern
 
