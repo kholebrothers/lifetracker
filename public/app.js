@@ -1621,15 +1621,20 @@
       '<span class="sub">' + tagSub(done, viewDate === t) +
       (viewDate === t ? ' · ' + sieben + ' von 7 Tagen' : '') + '</span>');
 
-    // Die letzten sieben Tage als Kette: dabei gewesen oder nicht.
-    h.push('<div class="chain">');
+    // Die letzten sieben Tage als Kette: dabei gewesen oder nicht. title allein
+    // reicht nicht — auf dem Handy gibt es kein Hovern. Die Kette sagt deshalb
+    // als Ganzes, was sie zeigt; die Punkte darin sind nur noch Farbe.
+    var kette = [], ketteText = [];
     for(var ci=6; ci>=0; ci--){
-      var cd = shift(t,-ci);
-      h.push('<span class="dot' + (dabei(cd,me) ? " voll" : "") + (cd===t ? " heute" : "") +
-        '" style="' + (dabei(cd,me) ? "background:" + colorOf(me) : "") + '" ' +
-        'title="' + esc(longDate(cd)) + '"></span>');
+      var cd = shift(t,-ci), da = dabei(cd,me);
+      kette.push('<span class="dot' + (da ? " voll" : "") + (cd===t ? " heute" : "") +
+        '" style="' + (da ? "background:" + colorOf(me) : "") + '" ' +
+        'title="' + esc(longDate(cd) + (da ? ": dabei" : ": nicht dabei")) + '" ' +
+        'aria-hidden="true"></span>');
+      ketteText.push(DOW[parse(cd).getDay()] + " " + (da ? "dabei" : "nicht"));
     }
-    h.push('</div>');
+    h.push('<div class="chain" role="img" aria-label="' +
+      esc("Letzte sieben Tage: " + ketteText.join(", ")) + '">' + kette.join("") + '</div>');
 
     h.push('<div class="chips">');
     var ts = teamStreak();
@@ -1677,7 +1682,8 @@
     h.push('<div class="lead"><span class="t">Was hast du heute berührt?</span>' +
       '<span class="c">' + picked.length + '</span></div><div class="chips">');
     SELBST.forEach(function(s,i){
-      h.push('<button class="chip' + (picked.indexOf(i)>=0?" on":"") + '" data-act="selbst" data-i="' + i + '">' +
+      h.push('<button class="chip' + (picked.indexOf(i)>=0?" on":"") + '" data-act="selbst" data-i="' + i +
+        '" aria-pressed="' + (picked.indexOf(i)>=0) + '">' +
         esc(s) + '</button>');
     });
     h.push('</div></div></section>');
@@ -1762,8 +1768,12 @@
     var name = '<span class="name"><span class="n">' + esc(hb.name) + '</span>' +
       (pl ? '<span class="hint plan">' + esc(pl) + '</span>'
           : hb.hint ? '<span class="hint">' + esc(hb.hint) + '</span>' : '') + '</span>';
-    var griff = '<span class="planbtn" role="button" tabindex="0" data-act="plan" data-h="' + hb.id +
-      '" title="Wenn-dann-Plan" aria-label="Wenn-dann-Plan">' + (pl ? "✎" : "+") + '</span>';
+    // Ein echter Knopf, kein span mit role. Er steht neben dem Haken, nicht
+    // darin — vorher lag ein Bedienelement im anderen, was Screenreader
+    // durcheinanderbringt.
+    var griff = '<button class="planbtn" data-act="plan" data-h="' + hb.id +
+      '" title="Wenn-dann-Plan" aria-label="' + esc("Wenn-dann-Plan für " + hb.name) + '">' +
+      (pl ? "✎" : "+") + '</button>';
 
     if(hb.type === "count"){
       var n = v || 0, pips = [];
@@ -1779,15 +1789,17 @@
     if(hb.type === "weekly"){
       var w = weeklyDone(viewDate, me, hb.id), marks = [];
       for(var j=0;j<Math.max(hb.target,w);j++) marks.push('<span class="mk' + (j<w?" on":"") + '"></span>');
-      return '<div class="row' + (v?" done":"") + '" role="button" tabindex="0" data-row="' + hb.id +
-        '" data-act="bool" data-h="' + hb.id + '">' +
-        '<span class="check">' + CHECK + '</span>' + name + griff +
+      return '<div class="row' + (v?" done":"") + '" data-row="' + hb.id + '">' +
+        '<button class="row-main" data-act="bool" data-h="' + hb.id +
+        '" aria-pressed="' + (!!v) + '">' +
+        '<span class="check">' + CHECK + '</span>' + name + '</button>' + griff +
         '<span class="weekly"><span class="marks">' + marks.join("") + '</span>' +
         '<span class="wk">' + w + '/' + hb.target + '</span></span></div>';
     }
-    return '<div class="row' + (v?" done":"") + '" role="button" tabindex="0" data-row="' + hb.id +
-      '" data-act="bool" data-h="' + hb.id + '">' +
-      '<span class="check">' + CHECK + '</span>' + name + griff + '</div>';
+    return '<div class="row' + (v?" done":"") + '" data-row="' + hb.id + '">' +
+      '<button class="row-main" data-act="bool" data-h="' + hb.id +
+      '" aria-pressed="' + (!!v) + '">' +
+      '<span class="check">' + CHECK + '</span>' + name + '</button>' + griff + '</div>';
   }
 
   /* Ein Kästchen pro Tag, Farbe = wie voll der Tag bei allen zusammen war */
@@ -1835,7 +1847,8 @@
         }).join(", ");
         h.push('<button class="hm-cell' + (d===t?" today":"") + (d===viewDate?" pick":"") +
           '" data-act="goto" data-d="' + d + '" data-cell="' + d + '" ' +
-          'style="background:' + tint(teamRatio(d)) + '" title="' + esc(title) + '"></button>');
+          'style="background:' + tint(teamRatio(d)) + '" title="' + esc(title) + '" ' +
+          'aria-label="' + esc(title) + '"></button>');
       });
     });
     h.push('</div></div></div>');
@@ -1916,7 +1929,7 @@
       passend.forEach(function(hb){
         var an = min.indexOf(hb.id) >= 0;
         h.push('<button class="min-chip' + (an ? " on" : "") + '" data-act="min-pick" data-h="' +
-          hb.id + '">' + esc(hb.name) + '</button>');
+          hb.id + '" aria-pressed="' + an + '">' + esc(hb.name) + '</button>');
       });
     });
     h.push('</div>');
@@ -2057,8 +2070,10 @@
       h.push('<div class="tr-bars">');
       naechte.forEach(function(x){
         var hoch = x.n ? Math.max(6, Math.round(Math.min(1, x.n.min/600) * 46)) : 0;
-        h.push('<span class="tr-bar" title="' +
-          (x.n ? esc(longDate(x.d) + ": " + span(x.n.min)) : esc(longDate(x.d) + ": keine Messung")) + '">' +
+        var btext = x.n ? longDate(x.d) + ": " + span(x.n.min)
+                        : longDate(x.d) + ": keine Messung";
+        h.push('<span class="tr-bar" role="img" title="' + esc(btext) +
+          '" aria-label="' + esc(btext) + '">' +
           '<span class="tr-stab" style="height:' + hoch + 'px"></span>' +
           '<span class="tr-tag">' + DOW[parse(x.d).getDay()].slice(0,2) + '</span></span>');
       });
@@ -2299,12 +2314,8 @@
   });
 
   root.addEventListener("keydown", function(ev){
-    var rolle = ev.target.closest && ev.target.closest('[role="button"][data-act]');
-    if(rolle && (ev.key === "Enter" || ev.key === " ")){
-      ev.preventDefault();
-      rolle.click();
-      return;
-    }
+    // Enter und Leertaste braucht hier niemand mehr nachzubauen: alles
+    // Bedienbare ist ein echtes <button> und macht das selbst.
     if(ev.target.id === "sig" && ev.key === "Enter"){
       ev.preventDefault();
       var go = root.querySelector(".pl-go");
