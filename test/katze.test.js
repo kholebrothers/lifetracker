@@ -49,27 +49,32 @@ test("Vor dem Start bleibt sie auf Stufe 0", async () => {
   assert.strictEqual(a.cat.spielstufe(), 0);
 });
 
-test("Was erst spaeter kommt, steht auch erst spaeter im CSS", () => {
-  const css = fs.readFileSync(path.join(__dirname, "..", "public", "style.css"), "utf8");
-  // Wangen sind unsichtbar, bis Stufe 2 sie einblendet.
-  assert.match(css, /\.cat-cheek\{[^}]*opacity:0/, "vorher unsichtbar");
-  assert.match(css, /#cat\.spiel-2 \.cat-cheek[^{]*\{[^}]*opacity:\.85/);
+test("Was erst spaeter kommt, kommt auch erst spaeter ins Bild", () => {
+  const bild = fs.readFileSync(path.join(__dirname, "..", "public", "cat-pixel.js"), "utf8");
+  // Wangen erst ab Stufe 2, Schleife erst nach zehn Streicheleinheiten.
+  assert.match(bild, /zu\.spiel >= 2/, "Wangen haengen an der Spielstufe");
+  assert.match(bild, /zu\.schleife/, "Schleife haengt am Streicheln");
 
+  const css = fs.readFileSync(path.join(__dirname, "..", "public", "style.css"), "utf8");
   for (const pose of ["tailplay", "pounce", "knead", "belly"]) {
     assert.match(css, new RegExp("#cat\\.is-" + pose), pose + " fehlt");
   }
-  for (const kf of ["tailplay", "tailwhip", "pounce", "knead", "belly"]) {
+  for (const kf of ["tailplay", "pounce", "belly"]) {
     assert.match(css, new RegExp("@keyframes " + kf + "\\b"), "@keyframes " + kf + " fehlt");
   }
 });
 
-test("Das niedliche Gesicht ist wirklich im SVG", () => {
-  const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
-  for (const teil of ["cat-nose", "cat-innerear", "cat-cheek", "cat-paw-l", "cat-paw-r"]) {
-    assert.ok(app.includes(teil), teil + " fehlt im SVG");
+test("Das Gesicht steckt jetzt im Pixelbild", () => {
+  const bild = fs.readFileSync(path.join(__dirname, "..", "public", "cat-pixel.js"), "utf8");
+  for (const teil of ["KOPF", "OHREN", "AUGEN", "MAUL"]) {
+    assert.match(bild, new RegExp("var " + teil + " ="), teil + " fehlt");
   }
-  // Der Mund ist jetzt ein Katzenmaul aus zwei Boegen, kein einzelner Strich.
-  const mund = /class="cat-mouth" d="([^"]+)"/.exec(app);
-  assert.ok(mund, "Mund gefunden");
-  assert.strictEqual((mund[1].match(/q/g) || []).length, 2, "zwei Boegen: " + mund[1]);
+  // Die Augen koennen mehr als auf und zu — daran haengen Blinzeln und Laune.
+  const augen = /var AUGEN = (\{[\s\S]*?\});/.exec(bild);
+  assert.ok(augen, "Augen gefunden");
+  for (const a of ["offen", "halb", "zu", "schlitz", "boese"]) {
+    assert.ok(augen[1].includes('"' + a + '"'), a + " fehlt");
+  }
+  // Der Kopf muss sich drehen lassen, sonst wirkt die Bewegung starr.
+  assert.match(bild, /function bauKopf\(ohren, augen, maul, dreh, nick\)/, "Kopf dreht");
 });

@@ -31,13 +31,19 @@ test("Kein Stylesheet schaltet bei reduzierter Bewegung ab", () => {
 });
 
 test("Die Katze bewegt sich weiterhin von selbst", () => {
-  const css = lies("style.css");
-  // Die beiden Dauerbewegungen, die sie lebendig aussehen lassen.
-  assert.match(css, /\.cat-tail\{[^}]*animation:\s*tailwag/s, "Schwanz wedelt");
-  assert.match(css, /\.cat-eyes ellipse\{[^}]*animation:\s*blink/, "Augen blinzeln");
-  assert.match(css, /@keyframes tailwag/);
-  assert.match(css, /@keyframes blink/);
+  // Schwanz und Augen liegen nicht mehr im CSS, sondern im gezeichneten
+  // Bild: der Schwanz waechst als Kurve, die Augen blinzeln im Takt.
+  const bild = lies("cat-pixel.js");
+  assert.match(bild, /function schwanzMaske/, "Schwanz waechst als Kurve");
+  assert.match(bild, /augen = "zu"/, "Augen blinzeln");
 
+  const css = lies("style.css");
+  assert.match(css, /#cat\.is-walk \.cat-canvas\{[^}]*animation:\s*catwalk/, "Laufen wippt");
+  assert.match(css, /@keyframes catwalk/);
+
+  // Und sie sucht sich ihren Weg selbst, statt an Zufallsstellen zu springen.
+  const welt = lies("cat-welt.js");
+  assert.match(welt, /function streunen/, "sie hat ein Eigenleben");
   const app = lies("app.js");
-  assert.match(app, /pose\("walk"\)/, "sie laeuft beim Start los");
+  assert.match(app, /KatzeWelt\.streunen\(\)/, "die Szene laesst sie streunen");
 });

@@ -28,6 +28,8 @@ const SCHALE = [
   "/style.css",
   "/fonts.css",
   "/app.js",
+  "/cat-pixel.js",
+  "/cat-welt.js",
   "/manifest.webmanifest",
   "/fonts/fraunces-latin.woff2",
   "/fonts/fraunces-latin-ext.woff2",

@@ -758,7 +758,7 @@
     }},
     {id:"katze", ab:10, tu:function(el){
       var r = el.getBoundingClientRect();
-      cat.komm(r.left + r.width/2 - 36);
+      cat.komm(el);
     }},
     {id:"funken", ab:12, tu:function(){
       for(var i=0;i<3;i++) (function(k){
@@ -1278,57 +1278,20 @@
      ist sie — und wenn lange nichts passiert, stupst sie an.
      ================================================================== */
   var cat = (function(){
-    var SVG =
-      '<svg class="cat-svg" viewBox="0 0 72 56" aria-hidden="true">' +
-        // Weicher Verlauf fuers Erroeten: eine halbdurchsichtige Scheibe
-        // ergab ueber dem schwarzen Fell nur Dunkelmauve.
-        '<defs><radialGradient id="cat-blush">' +
-          '<stop offset="0" stop-color="var(--blush)" stop-opacity="1"/>' +
-          '<stop offset="0.55" stop-color="var(--blush)" stop-opacity=".85"/>' +
-          '<stop offset="1" stop-color="var(--blush)" stop-opacity="0"/>' +
-        '</radialGradient></defs>' +
-        '<path class="cat-tail" d="M16 44 C4 44 3 26 13 24"/>' +
-        '<ellipse class="cat-body" cx="34" cy="42" rx="19" ry="11"/>' +
-        // Pfoetchen vorn: sie braucht sie zum Kneten, und bauchoben zeigen
-        // sie nach aussen.
-        '<g class="cat-paws">' +
-          '<ellipse class="cat-paw cat-paw-l" cx="42.6" cy="48.6" rx="3.4" ry="2.5"/>' +
-          '<ellipse class="cat-paw cat-paw-r" cx="49.4" cy="48.2" rx="3.4" ry="2.5"/>' +
-        '</g>' +
-        '<g class="cat-head">' +
-          '<path class="cat-ear" d="M36 20 L37 7 L47 14 Z"/>' +
-          '<path class="cat-ear" d="M57 15 L62 6 L64 19 Z"/>' +
-          '<circle class="cat-face" cx="50" cy="24" r="14"/>' +
-          '<path class="cat-innerear" d="M38.6 18.4 L39.2 10.8 L44.4 14.6 Z"/>' +
-          '<path class="cat-innerear" d="M58.8 15.2 L61.6 9.4 L62.4 17.4 Z"/>' +
-          '<g class="cat-cheeks">' +
-            '<ellipse class="cat-cheek" cx="43.2" cy="29.6" rx="3.1" ry="2.2"/>' +
-            '<ellipse class="cat-cheek" cx="57.4" cy="29.6" rx="3.1" ry="2.2"/>' +
-          '</g>' +
-          '<g class="cat-eyes">' +
-            '<ellipse cx="45" cy="23" rx="2.5" ry="3.2"/>' +
-            '<ellipse cx="56" cy="23" rx="2.5" ry="3.2"/>' +
-          '</g>' +
-          '<path class="cat-nose" d="M48.5 25.8 L52.5 25.8 L50.5 28.7 Z"/>' +
-          '<path class="cat-mouth" d="M50.5 28.6 q-1.9 2.6 -3.7 .5 M50.5 28.6 q1.9 2.6 3.7 .5"/>' +
-          '<g class="cat-whisk">' +
-            '<path d="M40 27 L31 25"/><path d="M40 29 L31 31"/>' +
-            '<path d="M60 27 L69 25"/><path d="M60 29 L69 31"/>' +
-          '</g>' +
-          '<path class="cat-bow" d="M43 12 l-6 -4 l0 8 z M43 12 l6 -4 l0 8 z"/>' +
-        '</g>' +
-        '<g class="cat-zzz"><text x="6" y="18">z</text><text x="16" y="8">z</text></g>' +
-      '</svg>';
 
     var el = document.createElement("div");
     el.id = "cat";
     el.hidden = true;
-    el.innerHTML = '<button class="cat-btn" aria-label="Die Katze streicheln">' + SVG + '</button>' +
-      '<div class="cat-say" hidden></div>';
+    el.innerHTML = '<button class="cat-btn" aria-label="Die Katze streicheln">' +
+        '<canvas class="cat-canvas" aria-hidden="true"></canvas>' +
+      '</button><div class="cat-say" hidden></div>';
     document.body.appendChild(el);
 
     var btn = el.querySelector(".cat-btn");
+    var leinwand = el.querySelector(".cat-canvas");
     var say = el.querySelector(".cat-say");
+    var aktPose = "sit";
+    var uhr0 = 0, letzteZeit = 0;
     var pos = {x:24, y:0}, timer = null, sayTimer = null, poseTimer = null;
     var pets = 0, awake = true, lastPoke = Date.now(), lastSay = 0;
     try { pets = +localStorage.getItem("kur.cat.pets") || 0; } catch(e){}
@@ -1340,17 +1303,100 @@
       var top = Math.max(70, innerHeight - 132);
       return top + Math.random() * 42;
     }
+    /* Nur noch fuer die Posen, bei denen das Wegblenden Absicht ist:
+       verstecken, um die Ecke linsen, nur den Schwanz zeigen. Alles
+       andere laeuft ueber KatzeWelt und wird Bild fuer Bild gesetzt. */
     function place(x, y, ms){
       pos.x = x; pos.y = y;
       el.style.transitionDuration = (ms || 900) + "ms";
       el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+      if(window.KatzeWelt) window.KatzeWelt.setzen(x + 36, y + 56);
     }
+    /* Bei diesen Posen fuehrt die App, sonst die Welt. */
+    var GEFUEHRT = {hide:1, "peek-l":1, "peek-r":1, tailonly:1, pop:1};
     function pose(name, ms){
+      aktPose = name;
+      if(window.KatzeWelt) window.KatzeWelt.manuell(!!GEFUEHRT[name]);
       el.className = el.className.replace(/\bis-\S+/g, "").trim() + " is-" + name;
       if(pets >= 10) el.classList.add("has-bow");
       clearTimeout(poseTimer);
       if(ms) poseTimer = setTimeout(function(){ pose("sit"); }, ms);
     }
+    /* Jedes Einzelbild wird gerechnet, nicht geladen. Was die Pose
+       bedeutet, steht in cat-pixel.js; hier kommt nur dazu, wohin sie
+       gerade schaut und wie zutraulich sie schon ist. */
+    function malen(now){
+      requestAnimationFrame(malen);
+      if(el.hidden || document.hidden || !window.KatzeBild) return;
+      if(!uhr0) uhr0 = now;
+      var dt = letzteZeit ? Math.min((now - letzteZeit) / 1000, 0.1) : 0;
+      letzteZeit = now;
+
+      /* Die Welt sagt, wo sie steht und was sie dabei tut. Gibt sie keine
+         Pose zurueck, steht sie still und die Szene bestimmt das Bild. */
+      var weltPose = null, theta = null, wackel = 0, kantePh = 0;
+      if(window.KatzeWelt){
+        var b = window.KatzeWelt.tick(dt);
+        if(b){
+          pos.x = b.fx - 36; pos.y = b.fy - 56;
+          el.style.transitionDuration = "0ms";
+          el.style.transform = "translate(" + Math.round(pos.x) + "px," + Math.round(pos.y) + "px)";
+          el.classList.toggle("flip", b.dir < 0);
+          weltPose = b.pose;
+          theta = b.theta === undefined ? null : b.theta;
+          wackel = b.wackel || 0;
+          kantePh = b.kante || 0;
+        }
+      }
+      window.KatzeBild.zeichne(leinwand, {
+        pose: weltPose || aktPose,
+        spiel: spielstufe(),
+        schleife: pets >= 10,
+        blick: window.KatzeWelt ? window.KatzeWelt.blick() : 0,
+        theta: weltPose === "walk" ? theta : null,
+        wackel: wackel,
+        kante: kantePh,
+        pixel: 3
+      }, (now - uhr0) / 1000);
+    }
+    requestAnimationFrame(malen);
+
+    /* Sie schaut dorthin, wo etwas passiert. Beim Zeiger reicht Hinsehen;
+       ein Klick oder ein umgelegtes Haekchen ist ihr manchmal einen Weg
+       wert. Genau das macht der Unterschied zum alten Herumspringen. */
+    var letzterBlick = 0;
+    document.addEventListener("pointermove", function(ev){
+      if(!window.KatzeWelt || Date.now() - letzterBlick < 120) return;
+      letzterBlick = Date.now();
+      window.KatzeWelt.schau(ev.clientX, ev.clientY, false);
+    }, {passive:true});
+    document.addEventListener("pointerdown", function(ev){
+      if(!window.KatzeWelt) return;
+      window.KatzeWelt.schau(ev.clientX, ev.clientY, Math.random() < 0.3);
+      lastPoke = Date.now();
+    }, true);
+
+    /* Aendert sich etwas an einer Zeile — Haekchen um, Chip gesetzt —,
+       dreht sie den Kopf hin und geht manchmal nachsehen. */
+    if(window.MutationObserver && root){
+      var merker = 0;
+      new MutationObserver(function(list){
+        if(!window.KatzeWelt || el.hidden) return;
+        if(Date.now() - merker < 900) return;
+        for(var i=0;i<list.length;i++){
+          var ziel = list[i].target;
+          if(!ziel || !ziel.closest) continue;
+          var zeile = ziel.closest(".row, .chip, .min-chip, .card");
+          if(!zeile) continue;
+          var r = zeile.getBoundingClientRect();
+          if(r.top < 40 || r.top > innerHeight - 40) continue;
+          merker = Date.now();
+          window.KatzeWelt.schau(r.left + r.width / 2, r.top, Math.random() < 0.35);
+          break;
+        }
+      }).observe(root, {subtree:true, attributes:true, attributeFilter:["class", "aria-checked"]});
+    }
+
     function bubble(text, ms){
       if(!text) return;
       say.textContent = text;
@@ -1525,16 +1571,14 @@
         pose("loaf");
         return next(9000, 16000);
       }
-      // Standard: irgendwo hinlaufen und sich hinsetzen
-      var dx = 20 + Math.random()*(innerWidth-100);
-      var dur = Math.min(2600, 500 + Math.abs(dx - pos.x)*3.2);
-      pose("walk");
-      el.classList.toggle("flip", dx < pos.x);
-      place(dx, band(), dur);
-      setTimeout(function(){ pose("sit"); }, dur);
+      // Standard: sie sucht sich selbst etwas — eine Kante entlang, auf
+      // die naechste Karte hinueber oder eine Wand hoch. Frueher sprang
+      // sie an eine Zufallsstelle; das sah nach Teleportieren aus.
+      pose("sit");
+      if(window.KatzeWelt) window.KatzeWelt.streunen();
 
       // Ab und zu ein Wort dazu.
-      if(Math.random() < 0.45) setTimeout(function(){ bubble(buddy()); }, dur + 400);
+      if(Math.random() < 0.45) setTimeout(function(){ bubble(buddy()); }, 1700);
       next(10000, 20000);
     }
 
@@ -1588,15 +1632,8 @@
     }
 
     function zoomies(){
-      pose("walk");
-      var i = 0;
-      (function hop(){
-        if(i++ > 3){ pose("sit"); return; }
-        var dx = 20 + Math.random()*(innerWidth-100);
-        el.classList.toggle("flip", dx < pos.x);
-        place(dx, band(), 420);
-        setTimeout(hop, 460);
-      })();
+      pose("sit");
+      if(window.KatzeWelt) window.KatzeWelt.zoomies();
     }
 
     function next(min, max){
@@ -1605,7 +1642,7 @@
     }
 
     /* ---- Streicheln ---------------------------------------------- */
-    btn.addEventListener("click", function(){
+    function streicheln(){
       pets++;
       try { localStorage.setItem("kur.cat.pets", pets); } catch(e){}
       if(pets === 10) el.classList.add("has-bow");
@@ -1614,11 +1651,9 @@
 
       var r = Math.random();
       if(r < 0.18){                              // erschrickt und flitzt weg
-        pose("walk");
-        var dx = 20 + Math.random()*(innerWidth-100);
-        el.classList.toggle("flip", dx < pos.x);
-        place(dx, band(), 520);
-        setTimeout(function(){ pose("sit"); bubble(waehle("weg")); }, 540);
+        pose("sit");
+        if(window.KatzeWelt) window.KatzeWelt.zoomies();
+        setTimeout(function(){ bubble(waehle("weg")); }, 500);
       } else if(r < 0.34){
         pose("roll", 1400);
         bubble(waehle("roll"));
@@ -1637,14 +1672,26 @@
       if(pets === 10) bubble("Für dich. 🎀", 3600);
       if(pets % 25 === 0 && pets) { bubble("Wir zwei sind jetzt was Festes.", 4000); rain(); }
       next(9000, 16000);
-    });
+    }
+    /* Ueber die Tastatur geht der Knopf, mit dem Finger wird pixelgenau
+       geprueft — sonst deckt das Rechteck die Kaestchen darunter zu. */
+    btn.addEventListener("click", streicheln);
+    document.addEventListener("click", function(ev){
+      if(el.hidden || el.classList.contains("is-hide")) return;
+      if(!window.KatzeBild || !window.KatzeBild.treffer) return;
+      if(!window.KatzeBild.treffer(leinwand, ev.clientX, ev.clientY)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      streicheln();
+    }, true);
 
     /* ---- Reaktion auf Häkchen ------------------------------------ */
-    function cheer(n){
+    function cheer(n, quelle){
       lastPoke = Date.now();
       var k = Math.min(1, Math.max(0, (n-1)/11));
       if(el.classList.contains("is-hide")) return;   // die versteckt sich gerade
       if(k > 0.75 && Math.random() < 0.7){ zoomies(); }
+      else if(quelle && Math.random() < 0.75){ komm(quelle); }
       else { pose("hop", 620); }
       if(Date.now() - lastSay < 1500){ /* der Bonus hat gerade schon was gesagt */ }
       else if(n === 1) bubble(waehle("erst"));
@@ -1673,25 +1720,29 @@
     }, 30000);
 
     addEventListener("resize", function(){
-      place(Math.min(pos.x, innerWidth-70), band(), 300);
+      if(!window.KatzeWelt) return;
+      window.KatzeWelt.anhalten();
+      window.KatzeWelt.messen();
     });
 
     function start(){
       el.hidden = false;
       stufeZeigen();
+      if(window.KatzeWelt) window.KatzeWelt.messen();
       place(Math.min(60, innerWidth-90), band(), 0);
-      pose("walk");
-      setTimeout(function(){ pose("sit"); }, 800);
+      pose("sit");
+      if(window.KatzeWelt) window.KatzeWelt.streunen();
       next(6000, 11000);
     }
 
-    /* Herkommen und sich freuen — Teil des Effekt-Repertoires. */
-    function komm(x){
-      var ziel = Math.max(10, Math.min(innerWidth-80, x));
-      el.classList.toggle("flip", ziel < pos.x);
-      pose("walk");
-      place(ziel, band(), 700);
-      setTimeout(function(){ pose("hop", 700); bubble(buddy(), 4200); }, 760);
+    /* Herkommen und sich freuen. Liegt die erledigte Zeile im Bild,
+       setzt sie sich kurz obendrauf und geht danach zurueck an den Rand —
+       stehen bleiben wuerde den Inhalt zudecken. */
+    function komm(ziel){
+      pose("sit");
+      var geht = (window.KatzeWelt && ziel) ? window.KatzeWelt.gehZu(ziel) : false;
+      if(!geht) pose("hop", 700);
+      setTimeout(function(){ bubble(buddy(), 4200); }, geht ? 900 : 220);
     }
 
     return {start:start, cheer:cheer, say:bubble, komm:komm,
@@ -2504,7 +2555,7 @@
         var dn = doneCount(viewDate, me);
         zing(chip, dn, cur.length === 1 ? bonus("selbst", dn) : 0);
         zeremonie(chip, dn === 1);
-        cat.cheer(dn);
+        cat.cheer(dn, chip);
         dayMilestone(dn);
       }
       return;
@@ -2559,7 +2610,7 @@
         zing(row.querySelector(".check") || row, n, extra);
         zeremonie(row, n === 1);
       }
-      cat.cheer(n);
+      cat.cheer(n, row);
       dayMilestone(n);
     }
   }

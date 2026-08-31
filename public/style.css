@@ -17,6 +17,15 @@
   --sage:#43724D; --sage-soft:#DCE8DC;
   --berry:#8E4A63;
   --blush:#DE8AA2;              /* Naeschen, Ohrinneres, Wangen der Katze */
+
+  /* Die Katze ist ein Pixelbild aus vier Toenen. Weil sie aus Tinte und
+     Flaeche gemischt sind, drehen sie im dunklen Modus von allein mit:
+     helle Kontur auf dunklerem Fell statt umgekehrt. */
+  --cat-o:var(--ink);
+  --cat-k:var(--ink);
+  --cat-s:color-mix(in oklab, var(--ink) 62%, var(--surface));
+  --cat-f:color-mix(in oklab, var(--ink) 34%, var(--surface));
+  --cat-b:var(--blush);
   --flame:#D2542A;
 
   --r-sm:10px; --r:16px; --r-lg:22px;
@@ -622,86 +631,46 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 /* Nur die gemalte Katze faengt Klicks — das Rechteck drumherum wuerde
    sonst die Kaestchen und Zeilen darunter blockieren. */
 .cat-btn{
-  pointer-events:none;display:block;width:72px;height:56px;padding:0;
+  pointer-events:none;position:relative;display:block;
+  width:72px;height:56px;padding:0;overflow:visible;
   -webkit-tap-highlight-color:transparent;
 }
-.cat-body,.cat-face,.cat-ear,.cat-tail{pointer-events:auto}
-.cat-svg{width:100%;height:100%;overflow:visible}
-.cat-body,.cat-face{fill:var(--ink)}
-.cat-ear{fill:var(--ink)}
-.cat-tail{
-  fill:none;stroke:var(--ink);stroke-width:5.5;stroke-linecap:round;
-  transform-origin:16px 44px;animation:tailwag 2.6s ease-in-out infinite;
+/* Getroffen wird pixelgenau in JS, nicht ueber ein Rechteck. Schwanz,
+   Augen, Pfoetchen und Zzz stecken jetzt im gezeichneten Bild; hier
+   bleibt nur, was den ganzen Koerper bewegt. spiel-0 bis spiel-3 setzt
+   app.js weiter, ausgewertet wird es beim Zeichnen. */
+.cat-canvas{
+  position:absolute;left:0;bottom:-1px;display:block;
+  image-rendering:pixelated;pointer-events:none;
 }
-.cat-eyes ellipse{fill:var(--bg);animation:blink 5.4s infinite}
-.cat-mouth{fill:none;stroke:var(--bg);stroke-width:1.5;stroke-linecap:round}
-
-/* Naeschen, Ohrinneres und Wangen: drei winzige rosa Flecken auf der
-   dunklen Silhouette. Mehr braucht es nicht, damit sie niedlich wird. */
-.cat-nose{fill:var(--blush)}
-.cat-innerear{fill:var(--blush);opacity:.78}
-/* Erroeten braucht echte Buntheit: ueber color-mix kam Grau heraus, weil oklab
-   diese Toene stark entsaettigt. */
-.cat-cheek{fill:url(#cat-blush);opacity:0;transition:opacity .7s ease}
-.cat-paw{fill:color-mix(in oklab,var(--ink) 84%,var(--bg))}
-.cat-whisk path{stroke:var(--muted);stroke-width:1.1;stroke-linecap:round;opacity:.75}
-.cat-bow{fill:var(--berry);opacity:0}
-#cat.has-bow .cat-bow{opacity:1}
-.cat-zzz{opacity:0}
-.cat-zzz text{fill:var(--muted);font-family:Fraunces,Georgia,serif;font-size:11px}
-
-@keyframes tailwag{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
-@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-.cat-eyes ellipse{transform-origin:center;transform-box:fill-box}
-
-/* ---- Verspieltheit ueber die Kurtage ----
-   spiel-0 bis spiel-3 setzt app.js nach dem Kurtag. Was hier steht, ist das
-   Sichtbare; die Szenen dazu stehen im JS. */
-#cat.spiel-2 .cat-cheek,#cat.spiel-3 .cat-cheek{opacity:.85}
-#cat.spiel-3 .cat-cheek{opacity:1}
-/* Je zutraulicher, desto lebhafter der Schwanz — auch im Sitzen. */
-#cat.spiel-2 .cat-tail{animation-duration:2.1s}
-#cat.spiel-3 .cat-tail{animation-duration:1.7s}
 
 /* ---- Posen ---- */
-#cat.is-walk .cat-svg{animation:catwalk .34s ease-in-out infinite}
-#cat.is-hop .cat-svg{animation:cathop .6s cubic-bezier(.3,1.5,.4,1)}
-#cat.is-pop .cat-svg{animation:catpop .7s cubic-bezier(.2,1.6,.4,1)}
-#cat.is-purr .cat-svg{animation:catpurr .5s ease-in-out 3}
-#cat.is-roll .cat-svg{animation:catroll 1.4s ease-in-out}
-#cat.is-chase .cat-svg{animation:catchase 1.6s linear}
-#cat.is-chase .cat-tail{animation-duration:.35s}
-#cat.is-loaf .cat-svg{transform:translateY(5px) scaleY(.82)}
-#cat.is-loaf .cat-tail{animation-duration:5s}
+#cat.is-walk .cat-canvas{animation:catwalk .34s ease-in-out infinite}
+#cat.is-hop .cat-canvas{animation:cathop .6s cubic-bezier(.3,1.5,.4,1)}
+#cat.is-pop .cat-canvas{animation:catpop .7s cubic-bezier(.2,1.6,.4,1)}
+#cat.is-purr .cat-canvas{animation:catpurr .5s ease-in-out 3}
+#cat.is-roll .cat-canvas{animation:catroll 1.4s ease-in-out}
+#cat.is-chase .cat-canvas{animation:catchase 1.6s linear}
+#cat.is-loaf .cat-canvas{transform:translateY(4px)}
 
 /* Sie hat den Schwanz entdeckt: kippelt hin und her und schaut ihm nach,
    waehrend er ihr davonwedelt. */
-#cat.is-tailplay .cat-svg{animation:tailplay 1.05s ease-in-out infinite}
-#cat.is-tailplay .cat-tail{animation:tailwhip .42s ease-in-out infinite}
+#cat.is-tailplay .cat-canvas{animation:tailplay 1.05s ease-in-out infinite}
 
 /* Ein Saetzchen nach vorn — erst ducken, dann hoch. */
-#cat.is-pounce .cat-svg{animation:pounce .78s cubic-bezier(.3,1.4,.4,1)}
+#cat.is-pounce .cat-canvas{animation:pounce .78s cubic-bezier(.3,1.4,.4,1)}
 
 /* Pfoetchenkneten, abwechselnd. */
-#cat.is-knead .cat-paw-l{animation:knead .52s ease-in-out infinite}
-#cat.is-knead .cat-paw-r{animation:knead .52s ease-in-out infinite .26s}
-#cat.is-knead .cat-svg{animation:catpurr .52s ease-in-out infinite}
-.cat-paw{transform-origin:center;transform-box:fill-box}
+#cat.is-knead .cat-canvas{animation:catpurr .52s ease-in-out infinite}
 
 /* Bauch nach oben: das volle Vertrauen, gibt es erst in Woche drei. */
-#cat.is-belly .cat-svg{animation:belly .7s cubic-bezier(.3,1.3,.4,1) forwards}
-#cat.is-belly .cat-tail{animation-duration:3.6s}
+#cat.is-belly .cat-canvas{animation:belly .7s cubic-bezier(.3,1.3,.4,1) forwards}
 
-#cat.is-sleep .cat-svg{transform:translateY(6px) scaleY(.78)}
-#cat.is-sleep .cat-eyes ellipse{transform:scaleY(.12);animation:none}
-#cat.is-sleep .cat-tail{animation-duration:6s}
-#cat.is-sleep .cat-zzz{opacity:1;animation:zzz 3s ease-in-out infinite}
+#cat.is-sleep .cat-canvas{transform:translateY(5px)}
 
-#cat.is-peek-l .cat-svg{transform:rotate(9deg)}
-#cat.is-peek-r .cat-svg{transform:rotate(-9deg)}
+#cat.is-peek-l .cat-canvas{transform:rotate(9deg)}
+#cat.is-peek-r .cat-canvas{transform:rotate(-9deg)}
 #cat.is-hide{opacity:0}
-#cat.is-tailonly .cat-body,#cat.is-tailonly .cat-head{opacity:0}
-#cat.is-tailonly .cat-tail{animation-duration:1.3s}
 
 @keyframes catwalk{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes cathop{0%{transform:translateY(0)}40%{transform:translateY(-16px)}100%{transform:translateY(0)}}
@@ -710,19 +679,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @keyframes catroll{0%,100%{transform:rotate(0)}40%,60%{transform:rotate(180deg) translateY(6px)}}
 @keyframes catchase{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
 @keyframes tailplay{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
-@keyframes tailwhip{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-32deg)}}
 @keyframes pounce{
   0%{transform:translateY(0) scaleY(1)}
   28%{transform:translateY(4px) scaleY(.84)}
   62%{transform:translateY(-15px) scaleY(1.1)}
   100%{transform:translateY(0) scaleY(1)}
 }
-@keyframes knead{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.2px)}}
 @keyframes belly{
   0%{transform:rotate(0) translateY(0)}
   100%{transform:rotate(166deg) translateY(-5px)}
 }
-@keyframes zzz{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
 
 /* ---- Sprechblase ---- */
 .cat-say{

@@ -18,6 +18,10 @@ nicht öffentlich streuen.
 ## Aufbau
 
 - `public/` — die Seite (HTML, CSS, JS), wird als statische Datei ausgeliefert
+- `public/cat-pixel.js` — die Katze als Pixelbild; jedes Einzelbild wird
+  gerechnet, nicht geladen (aus einer Silhouette entsteht die Kontur nach Regel)
+- `public/cat-welt.js` — ihre Bewegung: sie liest Karten- und Zeilenkanten als
+  Wege und laeuft, springt und klettert daran entlang
 - `src/worker.js` — die API (`/api/state`, `/api/person`, `/api/entry`)
 - `schema.sql` — die drei Tabellen in D1 (Cloudflares SQLite)
 - `public/fonts/` — Fraunces und Karla als eigene Kopie, siehe unten
