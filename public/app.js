@@ -118,6 +118,22 @@
   var state = {people:[], log:{}, settings:{}};
   var me = null, loaded = false, pending = 0;
   var viewDate = iso(new Date());
+  /* Welcher Tag gezeigt wird, stand frueher nur beim Laden fest. Eine PWA auf
+     dem Homescreen ueberlebt aber die Nacht: am Morgen zeigte sie noch gestern,
+     und weil jeder Haken auf viewDate geht, landete er dort statt auf heute —
+     die Serie blieb stehen, der Vortag wurde nachtraeglich aufgeblaeht. Der
+     gezeigte Tag folgt dem Datum deshalb mit, solange niemand ueber die Heatmap
+     bewusst einen aelteren gewaehlt hat. */
+  var folgtHeute = true;
+  function tagPruefen(){
+    if(!folgtHeute || viewDate === today()) return false;
+    viewDate = today();
+    return true;
+  }
+  function tagWaehlen(d){
+    viewDate = d;
+    folgtHeute = d === today();
+  }
   var othersOpen = false, sheetOpen = false, catStarted = false, minOpen = false, planFor = null;
   var flashOnce = {};
 
@@ -640,11 +656,14 @@
   }
 
   setInterval(function(){
+    if(tagPruefen()) renderBg();
     if(pending || document.hidden) return;
     load(true);
   }, 15000);
   document.addEventListener("visibilitychange", function(){
-    if(!document.hidden && !pending) load(true);
+    if(document.hidden) return;
+    if(tagPruefen()) renderBg();
+    if(!pending) load(true);
   });
 
   /* ==================================================================
@@ -2410,7 +2429,7 @@
     var act = el.getAttribute("data-act"), hid = el.getAttribute("data-h");
 
     if(act === "goto"){
-      viewDate = el.getAttribute("data-d");
+      tagWaehlen(el.getAttribute("data-d"));
       var cellDate = el.getAttribute("data-cell");
       render();
       if(cellDate){
@@ -2597,6 +2616,7 @@
 
   /* Ein Haken: erst eintragen, dann feiern. */
   function change(hid, val, positive){
+    tagPruefen();
     applyLocal(viewDate, me, hid, val);
     render();
     save(viewDate, me, hid, val);
