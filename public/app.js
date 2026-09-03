@@ -1328,14 +1328,29 @@
       if(window.KatzeWelt) window.KatzeWelt.setzen(x + 36, y + 56);
     }
     /* Bei diesen Posen fuehrt die App, sonst die Welt. */
-    var GEFUEHRT = {hide:1, "peek-l":1, "peek-r":1, tailonly:1, pop:1};
+    var GEFUEHRT = {hide:1, "peek-l":1, "peek-r":1, tailonly:1, pop:1, abgang:1};
     function pose(name, ms){
       aktPose = name;
       if(window.KatzeWelt) window.KatzeWelt.manuell(!!GEFUEHRT[name]);
       el.className = el.className.replace(/\bis-\S+/g, "").trim() + " is-" + name;
       if(pets >= 10) el.classList.add("has-bow");
       clearTimeout(poseTimer);
+      clearTimeout(abgangTimer);
       if(ms) poseTimer = setTimeout(function(){ pose("sit"); }, ms);
+    }
+    /* Hinausgehen und erst draussen verschwinden.
+       place() schiebt ueber eine CSS-Ueberblendung — 1100 ms lang ist die
+       Katze also noch zu sehen. Die Zielpose wurde trotzdem sofort gesetzt:
+       beim "nur der Schwanz schaut raus" verlor sie augenblicklich ihren
+       Koerper, und ein einzelner Schwanz rutschte quer durch die Haekchen,
+       bis er den Rand erreichte. Erst laufen, dann die Pose. */
+    var abgangTimer = null;
+    function abgang(x, y, ms, ziel){
+      var nachLinks = x < pos.x;
+      pose("abgang");
+      el.classList.toggle("flip", nachLinks);
+      place(x, y, ms);
+      abgangTimer = setTimeout(function(){ pose(ziel); }, ms);
     }
     /* Jedes Einzelbild wird gerechnet, nicht geladen. Was die Pose
        bedeutet, steht in cat-pixel.js; hier kommt nur dazu, wohin sie
@@ -1569,13 +1584,11 @@
       }
       if(r < 0.3){                             // linsen um die Ecke
         var links = Math.random() < 0.5;
-        place(links ? -34 : innerWidth - 40, band(), 1100);
-        pose(links ? "peek-l" : "peek-r");
+        abgang(links ? -34 : innerWidth - 40, band(), 1100, links ? "peek-l" : "peek-r");
         return next(8000, 15000);
       }
       if(r < 0.4){                             // nur der Schwanz schaut raus
-        place(-46, band(), 1100);
-        pose("tailonly");
+        abgang(-46, band(), 1100, "tailonly");
         return next(9000, 16000);
       }
       if(r < 0.52 && n >= 4){                  // Zoomies, wenn was los ist
@@ -1761,7 +1774,8 @@
     }
 
     return {start:start, cheer:cheer, say:bubble, komm:komm,
-            spielstufe:spielstufe,
+            spielstufe:spielstufe, abgang:abgang,
+            poseJetzt:function(){ return aktPose; },
             satz:function(n){ return waehle(n); }};
   })();
 

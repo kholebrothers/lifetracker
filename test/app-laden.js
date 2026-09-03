@@ -89,6 +89,25 @@ function ladeApp(namen, opt) {
     get length() { return speicher.size; },
     key: (i) => [...speicher.keys()][i] ?? null,
   };
+  /* Eine stellbare Uhr. Ohne opt.uhr bleibt setTimeout wie bisher ein
+     Nichtstun — Tests, die auf eine Verzoegerung warten muessen, schalten sie
+     ein und schieben die Zeit selbst weiter (o.uhrVor). */
+  const auftraege = new Map();
+  let naechsteId = 1, jetzt = 0;
+  function setTimeoutFake(fn, ms) {
+    const id = naechsteId++;
+    auftraege.set(id, { fn, wann: jetzt + (ms || 0) });
+    return id;
+  }
+  function clearTimeoutFake(id) { auftraege.delete(id); }
+  function uhrVor(ms) {
+    jetzt += ms;
+    [...auftraege.entries()]
+      .filter(([, a]) => a.wann <= jetzt)
+      .sort((a, b) => a[1].wann - b[1].wann)
+      .forEach(([id, a]) => { auftraege.delete(id); a.fn(); });
+  }
+
   const elemente = new Map();
   const document = {
     hidden: false,
@@ -131,12 +150,15 @@ function ladeApp(namen, opt) {
 
   const inneres = bauen(
     window, document, localStorage, {}, null,
-    () => 0, () => 0, () => {}, () => 0,
+    () => 0,
+    opt.uhr ? setTimeoutFake : () => 0,
+    opt.uhr ? clearTimeoutFake : () => {},
+    () => 0,
     addEventListener, 0, 390, 844, 2,
     opt.fetch || (() => new Promise(() => {})),   // haengt: kein Laden im Test
     opt.console || console
   );
-  return { ...inneres, feuere, dom: { document, localStorage, elemente, speicher } };
+  return { ...inneres, feuere, uhrVor, dom: { document, localStorage, elemente, speicher } };
 }
 
 module.exports = { ladeApp, APP };

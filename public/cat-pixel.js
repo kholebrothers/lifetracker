@@ -277,6 +277,7 @@ window.KatzeBild = (function(){
     luft:       {art:"luft"},
     duck:       {art:"duck"},
     kante:      {art:"kante"},
+    abgang:     {art:"lauf"},          /* unterwegs nach draussen */
     hide:       {art:"nichts"},
     tailonly:   {art:"schwanz"},
     "peek-l":   {art:"sitz", dreh:-2},
