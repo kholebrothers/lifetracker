@@ -129,6 +129,36 @@ sichtbar — entweder über den Rand oder hinter eine Karte:
   sie daneben steht. Früher zog das erste Bild sie hart auf die nächste
   Kartenkante — gemessen ein Satz von x=-33 auf x=584.
 
+### Sie klettert nur dorthin, wo etwas ist
+
+Dieselbe Regel, nur senkrecht. Eine Wand wird erst zum Weg, wenn zwei Dinge
+stimmen:
+
+- **Die Wand steht auf ihrer eigenen Kante.** Sonst lief sie waagerecht durch
+  die Luft dorthin — gemessen ein Marsch von x=141 bis x=400 auf einer Kante,
+  die bei x=200 endete.
+- **Am Fuß der Wand liegt eine Kante.** Nach oben ist das die Oberkante der
+  Karte selbst, nach unten muss eine andere dort liegen (`kanteBei()`). Findet
+  sich keine, klettert sie nicht. Vorher bekam sie in beiden Fällen die
+  Oberkante zugewiesen: nach dem Abstieg stand sie unten im Nichts und wurde im
+  nächsten Bild hinaufgerissen — 300 Pixel in einem einzigen Bild.
+
+Die Zielhöhe steht nicht als Zahl im Schritt, sondern wird bei jedem Bild aus
+der Zielkante gelesen; `messen()` bindet die Kanten beim Scrollen neu.
+`test/klettern.test.js` hält beides fest.
+
+### Zoomies sind Rennen, keine Sätze
+
+Sie zog früher drei beliebige Kanten aus dem ganzen Fenster und sprang hin —
+Sätze über die halbe Seite, also genau das Teleportieren, das `cat-welt.js`
+abschaffen sollte. Jetzt rennt sie in der schon gezeichneten Pose `chase` von
+Kantenende zu Kantenende, mit kurzen Hüpfern auf Nachbarkanten dazwischen.
+
+Beide Schrittarten (`rennen`, `huepf`) entscheiden **erst beim Ausführen**,
+wohin es geht. Ein im Voraus ausgerechnetes Ziel wäre nach dem ersten Hüpfer
+falsch: sie stünde auf einer anderen Kante und liefe dem Ende der alten
+hinterher.
+
 ### Sie spielt mit der Seite, ändert dabei aber nichts
 
 Drei Szenen fassen echte Elemente an: ans Kästchen tippen, an einer Karte

@@ -72,6 +72,19 @@ window.KatzeWelt = (function(){
     for(var i=0;i<kanten.length;i++) if(kanten[i].el === el) return kanten[i];
     return null;
   }
+  /* Anders als kanteNah() liefert sie nichts, wenn an der Stelle nichts ist.
+     Wer herunterklettert, soll lieber oben bleiben als ins Leere steigen. */
+  function kanteBei(x, y, toleranz){
+    var best = null, s = 1e9;
+    for(var i=0;i<kanten.length;i++){
+      var l = kanten[i];
+      var d = Math.abs(l.y - y);
+      if(d > toleranz) continue;
+      if(x < l.x1 - RAND || x > l.x2 + RAND) continue;
+      if(d < s){ s = d; best = l; }
+    }
+    return best;
+  }
   function kanteNah(x, y){
     var best = null, s = 1e9;
     for(var i=0;i<kanten.length;i++){
@@ -110,22 +123,37 @@ window.KatzeWelt = (function(){
     if(!Z.kante) return;
     var r = Math.random();
 
-    /* Eine Wand hochklettern, wenn eine in Reichweite ist. */
+    /* Eine Wand hoch- oder herunterklettern, wenn eine in Reichweite ist.
+       In Reichweite heisst: die Wand steht auf ihrer eigenen Kante. Sonst lief
+       sie waagerecht dorthin, auch wenn dazwischen nichts war — gemessen ein
+       Marsch von x=141 bis x=400 auf einer Kante, die bei x=200 endete. */
     if(r < 0.16){
       var wand = null, best = 1e9;
       for(var i=0;i<waende.length;i++){
         var w = waende[i];
         if(w.y2 - w.y1 < 90) continue;
+        if(w.x < Z.kante.x1 - RAND || w.x > Z.kante.x2 + RAND) continue;
         var von = Math.abs(w.y1 - Z.fy) < Math.abs(w.y2 - Z.fy) ? w.y1 : w.y2;
         if(Math.abs(von - Z.fy) > 80) continue;
+        /* Oben wartet die Kante der Karte selbst; unten muss eine andere dort
+           liegen. Findet sich keine, klettert sie nicht. Vorher bekam sie in
+           beiden Faellen die Oberkante zugewiesen: nach dem Abstieg stand sie
+           unten im Nichts und wurde im naechsten Bild hinaufgerissen —
+           gemessen ein Satz von y=420 auf y=120, in einem einzigen Bild. */
+        var hinauf = von === w.y2;
+        var landung = hinauf ? kanteVon(w.el) : kanteBei(w.x, w.y2, 26);
+        if(!landung) continue;
         var d = Math.abs(w.x - Z.fx);
-        if(d < best && d < 340){ best = d; wand = {w: w, von: von, nach: von === w.y1 ? w.y2 : w.y1}; }
+        if(d < best && d < 340){ best = d; wand = {w: w, ziel: landung}; }
       }
       if(wand){
-        var oben = kanteVon(wand.w.el);
-        Z.plan = [{t:"geh", x: wand.w.x}, {t:"kante", wand: wand.w, ziel: wand.nach}];
-        if(oben) Z.plan.push({t:"ziel", kante: oben});
-        Z.plan.push({t:"ruhe", dauer: 2 + Math.random() * 3});
+        /* Bis an die Wand, nicht nur bis RAND davor: die Waende einer Karte
+           liegen genau auf ihren Raendern, und aufKante() haelt dort 8 px
+           Abstand — sie waere beim Aufsetzen an der Wand geruckt. */
+        Z.plan = [{t:"geh", x: Math.max(Z.kante.x1, Math.min(Z.kante.x2, wand.w.x))},
+                  {t:"kante", wand: wand.w, kante: wand.ziel},
+                  {t:"ziel", kante: wand.ziel},
+                  {t:"ruhe", dauer: 2 + Math.random() * 3}];
         return;
       }
     }
@@ -150,19 +178,33 @@ window.KatzeWelt = (function(){
   function planeSprung(ziel, dann){
     var zx = aufKante(ziel, Z.fx);
     var vonX = Z.kante ? aufKante(Z.kante, zx) : Z.fx;
-    var strecke = Math.abs(zx - vonX) + Math.abs(ziel.y - Z.fy) * 0.8;
+    /* Hinauf kostet Anlauf, hinunter nicht: vorher duckte sie sich vor einem
+       Fall genauso lange wie vor einem Satz nach oben. */
+    var hoch = Z.fy - ziel.y;
+    var strecke = Math.abs(zx - vonX) + (hoch > 0 ? hoch * 1.1 : -hoch * 0.35);
     Z.plan = [{t:"geh", x: vonX},
               {t:"sammeln", dauer: Math.min(1.0, 0.22 + strecke / 620)},
               {t:"sprung", kante: ziel, x: zx}];
     if(dann) Z.plan.push(dann);
   }
 
+  /* Zoomies sind Rennen, kein Teleportieren. Vorher zog sie drei beliebige
+     Kanten aus dem ganzen Fenster und sprang hin — Saetze ueber die halbe
+     Seite, also genau das, was diese Datei abschaffen sollte. Jetzt: schnelle
+     Bahnen von Kantenende zu Kantenende, dazwischen kurze Huepfer auf
+     Nachbarkanten.
+
+     Beide Schrittarten entscheiden erst beim Ausfuehren, wohin es geht. Ein
+     im Voraus ausgerechnetes x waere nach dem ersten Huepfer falsch — sie
+     stuende auf einer anderen Kante und liefe deren Ende hinterher. */
   function zoomies(){
     frisch();
+    if(!Z.kante) Z.kante = kanteNah(Z.fx, Z.fy);
+    if(!Z.kante) return;
     Z.plan = [];
     for(var i=0;i<3;i++){
-      var l = kanten[(Math.random() * kanten.length) | 0];
-      Z.plan.push({t:"sammeln", dauer: 0.16}, {t:"sprung", kante: l, x: aufKante(l, mitte(l))});
+      Z.plan.push({t:"rennen", ende: i % 2 ? -1 : 1});
+      if(Math.random() < 0.6) Z.plan.push({t:"huepf"});
     }
     Z.plan.push({t:"ruhe", dauer: 2});
   }
@@ -218,6 +260,35 @@ window.KatzeWelt = (function(){
       return {pose:"walk", fx: Z.fx, fy: Z.fy, dir: Z.dir, theta: Z.theta};
     }
 
+    if(schritt.t === "rennen"){
+      /* Wie "geh", nur schneller und mit der Rennpose, die cat-pixel.js schon
+         kennt. Das Ziel ist das Ende der Kante, auf der sie gerade steht —
+         jedes Bild neu gelesen, damit ein Huepfer davor nichts verdirbt. */
+      Z.fy = Z.kante.y;
+      var zr = schritt.ende < 0 ? Z.kante.x1 + RAND : Z.kante.x2 - RAND;
+      var vr = 186, dr = zr - Z.fx;
+      Z.dir = dr < 0 ? -1 : 1;
+      if(Math.abs(dr) < vr * dt + 0.5){ Z.fx = zr; Z.plan.shift(); }
+      else {
+        Z.fx += (dr < 0 ? -1 : 1) * vr * dt;
+        Z.theta += dt * 2 * Math.PI * (vr / 34);
+      }
+      return {pose:"chase", fx: Z.fx, fy: Z.fy, dir: Z.dir, theta: Z.theta};
+    }
+
+    if(schritt.t === "huepf"){
+      /* Erst jetzt wird ausgesucht, wohin. Ist keine Nachbarkante in der
+         Naehe, faellt der Huepfer ersatzlos aus und sie rennt weiter. */
+      Z.plan.shift();
+      var nahe = nachbarn(260, 150);
+      if(nahe.length){
+        var zk = nahe[(Math.random() * nahe.length) | 0];
+        Z.plan.unshift({t:"sammeln", dauer: 0.12},
+                       {t:"sprung", kante: zk, x: aufKante(zk, Z.fx)});
+      }
+      return tick(0);
+    }
+
     if(schritt.t === "sammeln"){
       /* Ducken, Hinterteil wackeln, Ziel anvisieren. */
       Z.fy = Z.kante.y;
@@ -253,10 +324,15 @@ window.KatzeWelt = (function(){
     }
 
     if(schritt.t === "kante"){
-      var vk = 64, dk = schritt.ziel - Z.fy;
+      /* Das Ziel steht nicht als Zahl im Schritt, sondern wird jedes Bild aus
+         der Zielkante gelesen: messen() bindet die Kanten beim Scrollen neu,
+         eine gemerkte Hoehe waere danach die von vorhin. */
+      var zk2 = schritt.kante.y, dk = zk2 - Z.fy;
+      /* Hinauf muehsam, hinunter zuegig — so klettert eine Katze. */
+      var vk = dk < 0 ? 44 : 66;
       Z.fx = schritt.wand.x;
       Z.dir = schritt.wand.flip ? -1 : 1;
-      if(Math.abs(dk) < vk * dt + 0.5){ Z.fy = schritt.ziel; Z.plan.shift(); }
+      if(Math.abs(dk) < vk * dt + 0.5){ Z.fy = zk2; Z.plan.shift(); }
       else Z.fy += (dk < 0 ? -1 : 1) * vk * dt;
       return {pose:"kante", fx: Z.fx, fy: Z.fy, dir: Z.dir,
               kante: Math.floor(Z.t * 5.4)};
@@ -268,11 +344,6 @@ window.KatzeWelt = (function(){
 
   /* ---- Aussenwelt ----------------------------------------------- */
   function setzen(fx, fy){ Z.fx = fx; Z.fy = fy; Z.plan = []; }
-  /* Uebergabe zurueck an die Welt. Wer von draussen kommt, darf nicht auf die
-     Kante springen: bisher zog die erste Bildberechnung sie von x=-46 auf die
-     naechste Kartenkante, und sie stand ploetzlich mitten auf der Seite. Sie
-     betritt das Bild jetzt am Rand und geht den Rest zu Fuss. Die Hoehe wird
-     dabei still zurechtgerueckt — das passiert, solange sie draussen ist. */
   /* Uebergabe zurueck an die Welt. Sie darf dabei nirgendwohin versetzt
      werden: bisher zog das erste Bild sie auf die naechste Kartenkante — von
      draussen (gemessen: -33 auf 584) und in der Hoehe genauso, weil "geh" und

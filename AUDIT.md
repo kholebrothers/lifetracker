@@ -43,6 +43,40 @@ verschwindet nie aus dem Nichts, und ihre Spielszenen ändern keine Daten.
 
 ---
 
+## Zweiter Durchgang am Bewegungsblatt, 03.09.2026
+
+`public/cat-welt.js`. Drei Befunde, alle derselben Sorte: die Regel „nie aus
+dem Nichts" war waagerecht durchgesetzt, senkrecht nicht.
+
+**Der Abstieg endete mit einem Ruck nach oben.** `streunen()` hängte nach dem
+Klettern immer `{t:"ziel", kante: oben}` an — die Oberkante der Karte, auch
+wenn sie gerade nach *unten* geklettert war. Am Fuß der Wand angekommen, wurde
+sie im nächsten Bild wieder hinaufgezogen. Im Attrappen-Aufbau gemessen: y=420
+auf y=120, 300 Pixel in einem Bild. Behoben — die Landekante wird beim Planen
+bestimmt (`kanteBei()`), und wenn unten keine liegt, klettert sie nicht.
+
+**Der Weg zur Wand ging durch die Luft.** Der Kletterzweig nahm jede Wand
+innerhalb von 340 px und ließ sie einfach hinlaufen, ohne zu prüfen, ob ihre
+eigene Kante so weit reicht. Gemessen: von x=141 bis x=400 auf y=200, auf einer
+Kante, die bei x=200 endete. Behoben — die Wand muss auf ihrer Kante stehen.
+
+**Die Zoomies waren Teleportieren mit Zwischenbildern.** Drei beliebige Kanten
+aus dem ganzen Fenster, Sprung hin. Jetzt rennt sie in der Pose `chase`, die
+`cat-pixel.js` längst zeichnete und die die Welt nie benutzt hat.
+
+**Lehre:** die drei Fehler lagen alle darin, dass ein Ziel *im Voraus* als Zahl
+oder Objekt festgehalten wurde und die Welt sich danach änderte. Die neuen
+Schrittarten `rennen` und `huepf` entscheiden erst beim Ausführen; der
+Kletterschritt liest seine Zielhöhe bei jedem Bild aus der Kante.
+
+Was nicht bestätigt wurde: der Verdacht, ein Scroll mitten im Sprung versetze
+sie. Gemessen 4,1 px — das Nachbinden in `messen()` fängt es ab. Nicht angefasst.
+
+`test/klettern.test.js` hält alle drei fest; der Attrappen-Lader liegt jetzt in
+`test/welt-laden.js` und wird auch von `test/verschwinden.test.js` benutzt.
+
+---
+
 ## Bewusst so
 
 **Die Favoriten sind keine Bedingung mehr.** Sie hießen einmal „Minimum" und

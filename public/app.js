@@ -1386,7 +1386,7 @@
         spiel: spielstufe(),
         schleife: pets >= 10,
         blick: window.KatzeWelt ? window.KatzeWelt.blick() : 0,
-        theta: weltPose === "walk" ? theta : null,
+        theta: (weltPose === "walk" || weltPose === "chase") ? theta : null,
         wackel: wackel,
         kante: kantePh,
         pixel: 3

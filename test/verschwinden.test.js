@@ -13,21 +13,10 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 
+const { ladeWelt } = require("./welt-laden.js");
+
 const PUBLIC = path.join(__dirname, "..", "public");
 const lies = (p) => fs.readFileSync(path.join(PUBLIC, p), "utf8");
-
-/** cat-welt.js in einer Attrappen-Umgebung. Ohne Karten bleibt der
-    Fensterboden als Weg — den legt messen() immer an. */
-function ladeWelt(opt) {
-  opt = opt || {};
-  const window = { scrollY: 0 };
-  const document = { querySelectorAll: () => opt.kanten || [] };
-  const fn = new Function(
-    "window", "document", "innerWidth", "innerHeight", "scrollY",
-    lies("cat-welt.js") + "\n;return window.KatzeWelt;"
-  );
-  return fn(window, document, opt.breite || 1000, opt.hoehe || 800, 0);
-}
 
 test("Von draussen kommt sie zu Fuss herein, nicht mit einem Sprung", () => {
   const W = ladeWelt();
