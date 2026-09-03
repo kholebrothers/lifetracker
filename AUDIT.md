@@ -77,6 +77,59 @@ sie. Gemessen 4,1 px — das Nachbinden in `messen()` fängt es ab. Nicht angefa
 
 ---
 
+## Durchgang durch alle Animationen, 03.09.2026
+
+Jede Pose einzeln gerendert und über 12 s abgetastet, dazu ein Mitschnitt aus
+dem laufenden Betrieb: welche Klasse hängt am `#cat`, welche Pose wird im
+selben Bild gezeichnet. Fünf Befunde, alle behoben.
+
+**Eine Ruhepose war nicht zu sehen, wenn die Welt lief.** Beim Zeichnen gewinnt
+`weltPose || aktPose`. Von 93 Bildern mit `is-purr` zeigten 21 wirklich das
+Schnurren; der Rest lief, sprang oder duckte sich, während die CSS-Animation
+darauf pulsierte. Behoben mit `HALTEN` in `pose()` — **anhalten statt warten**,
+weil Streicheln sofort beantwortet werden muss. Dabei ist `anhalten()` in
+`cat-welt.js` sprungsicher geworden: mitten im Flug den Plan wegzunehmen hätte
+sie in der Luft stehen lassen und im nächsten Bild auf die Kante gerissen.
+
+**`loaf` war eingefroren.** Drei verschiedene Einzelbilder in zwölf Sekunden,
+gegen 21 bei `roll` und `purr` — `gelegt:true` schaltet den gewedelten Schwanz
+ab, `augen:"schlitz"` das Blinzeln, und `atmung` fehlte. Der liegende Schwanz
+hat jetzt drei Fassungen und zuckt; dazu `atmung:2`. Neu: 1,4 → 2,8 Wechsel je
+Sekunde über die beiden Regler.
+
+**Klettern hatte drei Bilder für die längste Bewegung.** `KANTE.griff` hatte
+vier Phasen, davon `[10,16]` zweimal. Sechs verschiedene Griffe jetzt, dazu
+blinzelt sie an der Wand. Ein Abstieg dauert gemessen gut vier Sekunden — das
+war die stillste lange Bewegung.
+
+**`@keyframes catwalk` lief nie.** Die Regel hing an `#cat.is-walk`, und
+`pose("walk")` gibt es nirgends; im Mitschnitt über 659 Bilder kam `is-walk`
+kein einziges Mal vor. Gelöscht statt angeschlossen: der Beintakt liegt bei
+0,39 s (aus `v/24`), die CSS-Dauer bei 0,34 s — angeschlossen hätte das eine
+sichtbare Schwebung gegeben, kein Wippen.
+
+**`wedeln:0.4` an `chase` war tote Angabe.** Der Lauf-Zweig liest `wedeln`
+nicht, das gilt nur beim Sitzen. (`schnell:2.4` dagegen ist live und greift in
+der Schwanzjagd-Szene.)
+
+### Dazu zwei Regler statt einem
+
+Die Kurstufe war bisher der einzige Regler. Neu daneben der **Schwung** aus
+`doneCount` des Tages. Und die Stufe zeigt sich jetzt auch am Körper: sie
+wächst um 8 % je Stufe und bekommt Halsband, Wangen, Anhänger. Details im
+README.
+
+**Lehre aus dem Nachmessen:** „verschiedene Einzelbilder" ist das falsche Maß
+für Lebendigkeit. Mit 5 Hz abgetastet sank die Zahl, als der Schwanz schneller
+wedelte — reines Aliasing. Was zählt, ist die Änderungsrate bei 60 Hz. Beide
+Maße stehen jetzt in `test/bild-laden.js`, mit dem Unterschied im Kommentar.
+
+**Was nicht bestätigt wurde:** `pounce`, `hop` und `luft` liefern je nur ein
+Einzelbild. Das ist Absicht — die Bewegung kommt aus dem CSS beziehungsweise
+aus der Flugbahn. Nicht angefasst.
+
+---
+
 ## Bewusst so
 
 **Die Favoriten sind keine Bedingung mehr.** Sie hießen einmal „Minimum" und

@@ -28,17 +28,34 @@ window.KatzeBild = (function(){
   var MAUL = {"zu": ["gDgDg", "ggggg"], "offen": ["gDgDg", "gDDDg"], "gaehn": ["gDgDg", "DKKKD", ".DDD."], "fauch": ["gDgDg", "DKDKD", ".DDD."]};
   var SCHWANZ_WINKEL = {"steil": 100, "hoch": 116, "schraeg": 140, "halb": 165, "tief": 191};
   var SCHWANZ_SITZ = {"ax": 5, "ay": 13, "len": 11, "curl": -3.5, "thick": 2.0};
-  var SCHWANZ_GELEGT = ["....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "..................XX", "................XXXX", "....XXXXXXXXXXXXXXXX", "....XXXXXXXXXXXXXX.."];
+  /* Der liegende Schwanz, drei Fassungen. Vorher gab es nur eine, und weil
+     "gelegt" auch den gewedelten Schwanz abschaltet, war loaf die einzige
+     Ruhepose ohne jede Bewegung — gemessen drei verschiedene Einzelbilder in
+     zwoelf Sekunden, gegen 21 bei roll und purr. Jetzt zuckt die Spitze. */
+  var LEER14 = ["....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "....................", "...................."];
+  var SCHWANZ_GELEGT = [
+    LEER14.concat(["..................XX", "................XXXX", "....XXXXXXXXXXXXXXXX", "....XXXXXXXXXXXXXX.."]),
+    LEER14.concat(["..................XX", "....XXX.........XXXX", ".......XXXXXXXXXXXXX", ".......XXXXXXXXXXX.."]),
+    LEER14.concat(["..................XX", "................XXXX", "...XXXXXXXXXXXXXXXXX", "...XXXXXXXXXXXXXXX.."])
+  ];
   var RUMPF = ["......................", "......................", "......................", "......................", "......................", "......................", "......................", "......................", "......................", "....XXXXXXXXX.........", "...XXXXXXXXXXX........", "...XXXXXXXXXXXXX......", "..XXXXXXXXXXXXXX......", "..XXXXXXXXXXXXXX......", "...XXXXXXXXXXXX.......", "......................", "......................", "......................", "......................"];
   var RUMPF_KOPF = [9, 3];
   var SCHWANZ_STEH = {"ax": 4, "ay": 11, "len": 10, "curl": -4.0, "thick": 1.8};
   var LUFT = ["......................", "......................", "......................", "...........D....D.....", "..........DgD..Dg.....", "..........DggDDmg.....", ".........Dmgggggg.....", ".........KmgDgggg.....", ".........KggDggDg.....", "....KDDDDKggggDgD.....", "KKKDgggggKggggggg.....", "..KmgggmmmgggmmKD.....", "...KmmmKKKmmmKD.......", "....KKD...KKD.........", "......................", "......................", "......................", "......................", "......................"];
 
-  var KANTE = {"w": 16, "h": 25, "x": 12, "kopf": [2, 0], "rumpf": ["................", "................", "................", "................", "................", "................", "................", "................", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", ".....XXXXXX.....", ".....XXXXX......", "................", "................", "................", "................"], "griff": [[9, 17], [10, 16], [11, 15], [10, 16]]};
+  var KANTE = {"w": 16, "h": 25, "x": 12, "kopf": [2, 0], "rumpf": ["................", "................", "................", "................", "................", "................", "................", "................", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", "....XXXXXXXX....", ".....XXXXXX.....", ".....XXXXX......", "................", "................", "................", "................"], "griff": [[9, 17], [9, 16], [10, 15], [11, 15], [11, 16], [10, 17]]};
 
   var BREIT = 24, HOCH = 19, LINKS = 1;      /* Rasterfeld der Leinwand */
   var ZZZ = ["DDD", "..D", ".D.", "D..", "DDD"];
   var SCHLEIFE = ["B.B", ".B.", "B.B"];      /* nach zehn Streicheleinheiten */
+  /* Der Schmuck kommt mit der Kur dazu: Halsband ab Stufe 1, Wangen ab 2,
+     Anhaenger ab 3. Er sitzt am Hals — Zeile 8 der Sitzpose, die schmalste
+     Koerperzeile, direkt unter dem Kopf. */
+  /* Sieben breit, nicht neun: die Halszeile ist x7..15, und ihre beiden
+     Randpixel sind Kontur. Wer die ueberpinselt, schneidet die Silhouette
+     durch — das Band sah dann aus wie ein Strich quer durch die Katze. */
+  var HALSBAND  = ["CCCCCCC"];
+  var ANHAENGER = ["C"];
 
   /* ---- Werkzeug ------------------------------------------------- */
   function norm(rows){
@@ -207,7 +224,7 @@ window.KatzeBild = (function(){
     if(o.gelegt) unten = leer(FELD[0], FELD[1]);
     else unten = kontur(schwanzMaske(FELD[0], FELD[1], SCHWANZ_SITZ, o.winkel));
     var bild = stempel(unten, kern, 0, 0);
-    if(o.gelegt) bild = stempel(bild, kontur(SCHWANZ_GELEGT), 0, 0);
+    if(o.gelegt) bild = stempel(bild, kontur(SCHWANZ_GELEGT[(o.zuck|0) % 3]), 0, 0);
     return bild;
   }
   function bauLauf(o){
@@ -223,8 +240,8 @@ window.KatzeBild = (function(){
   /* An einer glatten Blockkante haengen: Seitenansicht, die Pfoten
      greifen abwechselnd darueber, der Schwanz haengt weg. Fuer die
      andere Blockseite wird die Leinwand per CSS gespiegelt. */
-  function bauKante(phase, winkel){
-    var m = norm(KANTE.rumpf), griffe = KANTE.griff[((phase % 4) + 4) % 4], i;
+  function bauKante(phase, winkel, augen){
+    var m = norm(KANTE.rumpf), griffe = KANTE.griff[((phase % 6) + 6) % 6], i;
     for(i=0;i<griffe.length;i++){
       var pfote = [], j;
       for(j=0;j<griffe[i];j++) pfote.push("");
@@ -233,7 +250,7 @@ window.KatzeBild = (function(){
       pfote.push(z + "XXX"); pfote.push(z + "XXX");
       m = stempel(m, maske(norm(pfote)), 0, 0);
     }
-    var kopf = bauKopf("auf", "offen", "zu", 0, -1);      /* Blick nach oben */
+    var kopf = bauKopf("auf", augen || "offen", "zu", 0, -1);   /* Blick nach oben */
     m = stempel(m, maske(kopf), KANTE.kopf[0], KANTE.kopf[1]);
     var kern = stempel(kontur(m), kopf, KANTE.kopf[0], KANTE.kopf[1]);
     var schwanz = schwanzMaske(KANTE.w, KANTE.h,
@@ -266,13 +283,13 @@ window.KatzeBild = (function(){
     belly:      {art:"sitz", augen:"schlitz", schwanz:"tief"},
     purr:       {art:"sitz", augen:"schlitz"},
     knead:      {art:"sitz", augen:"schlitz"},
-    loaf:       {art:"sitz", augen:"schlitz", gelegt:true},
+    loaf:       {art:"sitz", augen:"schlitz", gelegt:true, atmung:2},
     sleep:      {art:"sitz", augen:"zu", ohren:"haengend", gelegt:true, zzz:true, atmung:3},
     tailplay:   {art:"sitz", augen:"weit", ohren:"gespitzt", wedeln:0.9, weite:34},
     pounce:     {art:"luft"},
     hop:        {art:"luft"},
     walk:       {art:"lauf"},
-    chase:      {art:"lauf", schnell:2.4, wedeln:0.4},
+    chase:      {art:"lauf", schnell:2.4},   /* wedeln gilt nur beim Sitzen */
     luft:       {art:"luft"},
     duck:       {art:"duck"},
     kante:      {art:"kante"},
@@ -285,6 +302,7 @@ window.KatzeBild = (function(){
   function bild(zu, t){
     var p = POSEN[zu.pose] || POSEN.sit;
     var spiel = zu.spiel || 0;
+    var schwung = Math.max(0, Math.min(1, zu.schwung || 0));
     if(p.art === "nichts") return null;
     if(p.art === "schwanz"){
       var w0 = 150 + Math.sin(t * 5.0) * 30;
@@ -310,10 +328,16 @@ window.KatzeBild = (function(){
       });
     }
     if(p.art === "kante"){
-      var kp = zu.kante || 0;
+      /* Sechs Griffe statt vier: die alte Reihe hatte [10,16] zweimal drin und
+         lieferte darum nur drei verschiedene Bilder. Dazu blinzelt sie jetzt
+         auch an der Wand — Klettern dauert gemessen gut vier Sekunden, das
+         war die laengste Bewegung mit dem starrsten Bild. */
+      var kp = ((zu.kante || 0) % 6 + 6) % 6;
       var kw = 255 + Math.sin(t * 2.2) * 22;
-      return gemerkt(["k", ((kp % 4) + 4) % 4, Math.round(kw)].join("|"), function(){
-        return bauKante(kp, kw);
+      var kb = t % (4.6 - schwung * 1.4);
+      var ka = kb < 0.15 ? "zu" : kb < 0.28 ? "halb" : "offen";
+      return gemerkt(["k", kp, Math.round(kw), ka].join("|"), function(){
+        return bauKante(kp, kw, ka);
       });
     }
     if(p.art === "lauf"){
@@ -326,31 +350,42 @@ window.KatzeBild = (function(){
       });
     }
 
-    /* Sitzen: atmen, blinzeln, wedeln — je zutraulicher, desto lebhafter. */
-    var takt = p.wedeln || (spiel >= 3 ? 1.7 : spiel >= 2 ? 2.1 : 2.6);
-    var weite = p.weite || (14 + spiel * 5);
+    /* Sitzen: atmen, blinzeln, wedeln.
+       Zwei Regler zugleich. Die Stufe ist der lange Bogen ueber die vier
+       Wochen; der Schwung ist der Tag — wie viele Haekchen heute schon
+       stehen. Beides zieht in dieselbe Richtung: schneller wedeln, oefter
+       blinzeln, tiefer atmen, mehr Ohrenzucken. */
+    var takt = p.wedeln || ((spiel >= 3 ? 1.7 : spiel >= 2 ? 2.1 : 2.6) - schwung * 0.7);
+    var weite = p.weite || (14 + spiel * 5 + schwung * 9);
     var winkel = (SCHWANZ_WINKEL[p.schwanz || "hoch"]) + Math.sin(t * 2 * Math.PI / takt) * weite;
     var atmung = p.atmung || 1;
-    var dy = Math.round((Math.sin(t * 2 * Math.PI / (p.atmung ? 5 : 3.2)) * 0.5 + 0.5) * atmung);
+    var dy = Math.round((Math.sin(t * 2 * Math.PI / ((p.atmung ? 5 : 3.2) - schwung * 0.8)) * 0.5 + 0.5) * atmung);
     var augen = p.augen || "offen";
     var ohren = p.ohren || "auf";
     if(augen === "offen" || augen === "weit"){
-      var ph = t % (spiel >= 2 ? 4.2 : 5.4);
+      var ph = t % ((spiel >= 2 ? 4.2 : 5.4) - schwung * 1.4);
       if(ph < 0.10) augen = "halb";
       else if(ph < 0.22) augen = "zu";
       else if(ph < 0.32) augen = "halb";
     }
-    if(ohren === "auf" && (t + 1.7) % 7.5 < 0.16) ohren = "zucken";
+    if(ohren === "auf" && (t + 1.7) % (7.5 - schwung * 3) < 0.16) ohren = "zucken";
+    /* Der liegende Schwanz kennt kein Wedeln — er zuckt nur ab und zu. */
+    var zuck = 0;
+    if(p.gelegt){
+      var zp = (t + 0.9) % (5.2 - schwung * 2.2 - spiel * 0.3);
+      zuck = zp < 0.34 ? 1 : zp < 0.60 ? 2 : 0;
+    }
     var dreh = p.dreh !== undefined ? p.dreh : (zu.blick | 0);
-    return gemerkt(["z", ohren, augen, p.gelegt ? 1 : 0, Math.round(winkel), dreh, dy].join("|"),
+    return gemerkt(["z", ohren, augen, p.gelegt ? 1 : 0, Math.round(winkel), dreh, dy, zuck].join("|"),
       function(){
         return bauSitz({ohren:ohren, augen:augen, maul:"zu", gelegt:p.gelegt,
-                        winkel:winkel, dreh:dreh, nick:0, dy:dy});
+                        winkel:winkel, dreh:dreh, nick:0, dy:dy, zuck:zuck});
       });
   }
 
   /* ---- Farben ---------------------------------------------------- */
-  var FARBSCHLUESSEL = {D:"--cat-o", m:"--cat-s", g:"--cat-f", K:"--cat-k", B:"--cat-b"};
+  var FARBSCHLUESSEL = {D:"--cat-o", m:"--cat-s", g:"--cat-f", K:"--cat-k",
+                        B:"--cat-b", C:"--cat-c"};
   var farben = null;
   function farbenLesen(){
     var cs = getComputedStyle(document.documentElement);
@@ -378,8 +413,12 @@ window.KatzeBild = (function(){
   function treffer(canvas, cx, cy){
     if(!zuletzt) return false;
     var r = canvas.getBoundingClientRect();
-    var gx = Math.floor((cx - r.left) / zuletzt.s);
-    var gy = Math.floor((cy - r.top) / zuletzt.s);
+    /* Die Pixelgroesse aus dem gemessenen Rechteck, nicht aus zuletzt.s:
+       seit die Katze mit der Kurstufe waechst, sitzt eine scale() am #cat,
+       und das Rechteck ist groesser als das, womit gezeichnet wurde. */
+    var ps = r.width / BREIT;
+    var gx = Math.floor((cx - r.left) / ps);
+    var gy = Math.floor((cy - r.top) / ps);
     for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){
       var y = gy - zuletzt.oy + dy, x = gx - zuletzt.ox + dx;
       if(y >= 0 && y < zuletzt.sp.length && x >= 0 && x < zuletzt.sp[y].length
@@ -410,10 +449,16 @@ window.KatzeBild = (function(){
     zuletzt = {sp: sp, ox: LINKS, oy: oy, s: s};
     malen(ctx, sp, LINKS, oy, s);
 
-    /* Schleife und Wangen sitzen am Kopf, also nur bei den Sitzposen. */
+    /* Schmuck sitzt an Kopf und Hals, also nur bei den Sitzposen.
+       Er waechst mit der Kur: erst das Halsband, dann die Wangen, zuletzt
+       der Anhaenger. Die Schleife haengt nicht an der Stufe, sondern am
+       Streicheln — sie ist verdient, nicht abgesessen. */
     if(pp.art === "sitz"){
+      var stufe = zu.spiel | 0;
+      if(stufe >= 1) malen(ctx, HALSBAND,  LINKS + 8,  oy + 8, s);
+      if(stufe >= 3) malen(ctx, ANHAENGER, LINKS + 11, oy + 9, s);
       if(zu.schleife) malen(ctx, SCHLEIFE, LINKS + 6, oy + 1, s);
-      if(zu.spiel >= 2) malen(ctx, ["B..B"], LINKS + 8, oy + 7, s);
+      if(stufe >= 2) malen(ctx, ["B..B"], LINKS + 8, oy + 7, s);
     }
     if(pp.zzz){
       for(var i=0;i<2;i++){

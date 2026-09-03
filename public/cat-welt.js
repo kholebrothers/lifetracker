@@ -25,6 +25,12 @@ window.KatzeWelt = (function(){
 
   var kanten = [], waende = [], zuletztGemessen = -1, letzterScroll = -1;
 
+  /* Wie viel heute schon abgehakt ist, 0..1. Setzt app.js. Je mehr steht,
+     desto zuegiger laeuft sie und desto kuerzer sitzt sie herum. */
+  var schwung = 0;
+  function setSchwung(w){ schwung = Math.max(0, Math.min(1, +w || 0)); }
+  function ruheDauer(d){ return d * (1 - schwung * 0.45); }
+
   /* ---- Die Seite vermessen ------------------------------------- */
   function messen(){
     var k = [], w = [];
@@ -153,7 +159,7 @@ window.KatzeWelt = (function(){
         Z.plan = [{t:"geh", x: Math.max(Z.kante.x1, Math.min(Z.kante.x2, wand.w.x))},
                   {t:"kante", wand: wand.w, kante: wand.ziel},
                   {t:"ziel", kante: wand.ziel},
-                  {t:"ruhe", dauer: 2 + Math.random() * 3}];
+                  {t:"ruhe", dauer: ruheDauer(2 + Math.random() * 3)}];
         return;
       }
     }
@@ -171,7 +177,7 @@ window.KatzeWelt = (function(){
     /* Sonst: ein Stueck auf der eigenen Kante entlang und hinsetzen. */
     var w2 = schrittWeite(Z.kante);
     Z.plan = [{t:"geh", x: Z.kante.x1 + RAND + Math.random() * w2},
-              {t:"ruhe", dauer: 3 + Math.random() * 6}];
+              {t:"ruhe", dauer: ruheDauer(3 + Math.random() * 6)}];
   }
 
   /* Erst an die naechstgelegene Stelle laufen, dann sammeln und springen. */
@@ -206,7 +212,7 @@ window.KatzeWelt = (function(){
       Z.plan.push({t:"rennen", ende: i % 2 ? -1 : 1});
       if(Math.random() < 0.6) Z.plan.push({t:"huepf"});
     }
-    Z.plan.push({t:"ruhe", dauer: 2});
+    Z.plan.push({t:"ruhe", dauer: ruheDauer(2)});
   }
 
   /* Zu einem Element hinlaufen — und wenn es passt, obendrauf. */
@@ -250,7 +256,7 @@ window.KatzeWelt = (function(){
 
     if(schritt.t === "geh"){
       Z.fy = Z.kante.y;
-      var v = 62, d = schritt.x - Z.fx;
+      var v = 62 * (1 + schwung * 0.45), d = schritt.x - Z.fx;
       Z.dir = d < 0 ? -1 : 1;
       if(Math.abs(d) < v * dt + 0.5){ Z.fx = schritt.x; Z.plan.shift(); }
       else {
@@ -373,7 +379,18 @@ window.KatzeWelt = (function(){
 
   function beschaeftigt(){ return Z.plan.length > 0; }
   function position(){ return {fx: Z.fx, fy: Z.fy, dir: Z.dir}; }
-  function anhalten(){ Z.plan = []; }
+  /* Der Plan darf nicht mitten im Sprung oder an der Wand weggenommen werden:
+     sie stuende in der Luft, und das naechste Bild risse sie auf die Kante —
+     genau der Ruck, den diese Datei abschaffen soll. Der laufende Schritt
+     kommt zu Ende, samt der "ziel"-Schritte dahinter, die ihr die Kante
+     zuweisen, auf der sie landet. Der Rest faellt weg. */
+  function anhalten(){
+    var s = Z.plan[0];
+    if(!s || (s.t !== "sprung" && s.t !== "kante")){ Z.plan = []; return; }
+    var rest = [s];
+    for(var i = 1; i < Z.plan.length && Z.plan[i].t === "ziel"; i++) rest.push(Z.plan[i]);
+    Z.plan = rest;
+  }
 
   /* Hinschauen. Wer laenger auf sich aufmerksam macht, wird besucht. */
   function schau(x, y, dringend){
@@ -397,6 +414,7 @@ window.KatzeWelt = (function(){
     messen: messen, tick: tick, streunen: streunen, zoomies: zoomies,
     gehZu: gehZu, schau: schau, blick: blick, setzen: setzen,
     manuell: manuell, beschaeftigt: beschaeftigt, position: position,
-    anhalten: anhalten, breite: BREIT, hoehe: HOCH
+    anhalten: anhalten, setSchwung: setSchwung,
+    breite: BREIT, hoehe: HOCH
   };
 })();

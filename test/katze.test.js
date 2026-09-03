@@ -9,6 +9,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ladeApp } = require("./app-laden.js");
+const { ladeBild, malen, farbzahl } = require("./bild-laden.js");
 const { antwort } = require("./attrappen.js");
 
 function iso(d) { return d.toISOString().slice(0, 10); }
@@ -50,10 +51,14 @@ test("Vor dem Start bleibt sie auf Stufe 0", async () => {
 });
 
 test("Was erst spaeter kommt, kommt auch erst spaeter ins Bild", () => {
-  const bild = fs.readFileSync(path.join(__dirname, "..", "public", "cat-pixel.js"), "utf8");
   // Wangen erst ab Stufe 2, Schleife erst nach zehn Streicheleinheiten.
-  assert.match(bild, /zu\.spiel >= 2/, "Wangen haengen an der Spielstufe");
-  assert.match(bild, /zu\.schleife/, "Schleife haengt am Streicheln");
+  // Nicht am Quelltext gemessen, sondern am gemalten Bild: --cat-b ist die
+  // Farbe von Wangen und Schleife.
+  const B = ladeBild();
+  assert.strictEqual(farbzahl(malen(B, { spiel: 1 }), "--cat-b"), 0, "Stufe 1 hat noch keine Wangen");
+  assert.strictEqual(farbzahl(malen(B, { spiel: 2 }), "--cat-b"), 2, "ab Stufe 2 zwei Wangen");
+  assert.strictEqual(farbzahl(malen(B, { spiel: 0, schleife: true }), "--cat-b"), 5,
+    "die Schleife haengt am Streicheln, nicht an der Stufe");
 
   const css = fs.readFileSync(path.join(__dirname, "..", "public", "style.css"), "utf8");
   for (const pose of ["tailplay", "pounce", "knead", "belly"]) {

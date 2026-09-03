@@ -95,18 +95,79 @@ deckt alle Gewichte ab, zusammen 164 KB. Neu holen mit
 Sie taut über die vier Wochen auf, wie ihre Sätze auch (die haben je ein
 `ab`). `spielstufe()` in `app.js` rechnet den Kurtag in eine Stufe um:
 
-| ab Tag | was dazukommt |
-| --- | --- |
-| 1 | sitzen, laufen, dösen, verstecken, um die Ecke linsen |
-| 4 | sie entdeckt ihren Schwanz und schaut ihm nach |
-| 10 | sie fängt ihn manchmal, knetet, macht Sätze — und bekommt rote Wangen |
-| 18 | sie legt sich vor dir auf den Rücken, Streicheln gibt Herzchen |
+| ab Tag | Stufe | was dazukommt | wie sie aussieht |
+| --- | --- | --- | --- |
+| 1 | 0 | sitzen, laufen, dösen, verstecken, um die Ecke linsen | klein, nichts um |
+| 4 | 1 | sie entdeckt ihren Schwanz und schaut ihm nach | **Halsband**, 8 % größer |
+| 10 | 2 | sie fängt ihn manchmal, knetet, macht Sätze | **rote Wangen**, 16 % größer |
+| 18 | 3 | sie legt sich vor dir auf den Rücken, Herzchen beim Streicheln | **Anhänger** am Halsband, 24 % größer |
+
+Die Schleife gehört nicht in diese Reihe: die gibt es nach zehn
+Streicheleinheiten, egal an welchem Tag. Sie ist verdient, nicht abgesessen.
 
 Die Stufe hängt als Klasse `spiel-0` … `spiel-3` am `#cat`; was daran sichtbar
-ist, steht im CSS, die Szenen dazu im JS. Am gezeichneten Bild ändert die Stufe
-nur bei den Sitzposen etwas: Wangen ab Stufe 2, dazu ein schnellerer und
-weiterer Schwanzschlag und häufigeres Blinzeln. Laufen, Springen und Klettern
-sehen in jeder Stufe gleich aus.
+ist, steht im CSS, die Szenen dazu im JS. Laufen, Springen und Klettern sehen
+in jeder Stufe gleich aus — Schmuck sitzt an Kopf und Hals und wird deshalb nur
+bei den Sitzposen gemalt.
+
+### Sie wächst, aber ihre Füße bleiben stehen
+
+Gerechnet wird durchgehend in **72 × 56** — das ist die Größe, die `cat-welt.js`
+kennt und mit der jede Kante, jeder Sprung und jeder Abgang über den Rand
+rechnet. Gewachsen wird ausschließlich im Bild: `app.js` hängt ein
+`scale(1 + stufe × 0.08)` an das `transform` des `#cat`, und im CSS steht dazu
+`transform-origin: 50% 100%`.
+
+Der Bezugspunkt unten in der Mitte ist der ganze Trick. Er ist genau der
+Fußpunkt, mit dem die Welt rechnet — also bleibt er beim Skalieren stehen, und
+die Welt muss von der Größe nichts wissen. Ohne ihn würde eine größere Katze
+in der Luft hängen oder in der Kante stecken.
+
+Eine Stelle musste trotzdem nachziehen: `treffer()` in `cat-pixel.js`, der Test
+fürs Streicheln, nimmt die Pixelgröße jetzt aus dem gemessenen Rechteck
+(`r.width / BREIT`) statt aus dem Wert, mit dem gezeichnet wurde. Sonst läge der
+antippbare Bereich bei Stufe 3 um ein Viertel daneben.
+
+### Zwei Regler, nicht einer
+
+Die Stufe ist der lange Bogen über vier Wochen. Daneben gibt es den **Schwung**:
+wie viele Kleinigkeiten heute schon stehen, `min(1, doneCount / 6)`. Sechs
+reichen für volle Fahrt — mehr ändert nichts, sonst wäre ein voller Tag Pflicht
+statt Zugabe.
+
+Beide ziehen in dieselbe Richtung, aber unabhängig voneinander:
+
+- im Bild (`cat-pixel.js`): schnellerer und weiterer Schwanzschlag, häufigeres
+  Blinzeln, tieferes Atmen, mehr Ohrenzucken
+- in der Welt (`cat-welt.js`, `setSchwung()`): sie läuft bis zu 45 % zügiger
+  und sitzt bis zu 45 % kürzer herum
+- in den Szenen (`app.js`): die Pausen dazwischen schrumpfen um bis zu 40 %
+
+Gemessen an den Bildwechseln je Sekunde beim Sitzen: **14,6/s** am ersten Tag
+ohne ein Häkchen, **46,7/s** in Woche vier mit sechs. `test/wachsen.test.js`
+hält fest, dass beide Regler wirken.
+
+Beides wird höchstens einmal je Sekunde neu bestimmt (`leben()` in `app.js`) —
+`malen()` läuft sechzigmal, und `doneCount()` zählt jedes Häkchen des Tages
+durch.
+
+### Eine Ruhepose hält die Welt an
+
+Beim Zeichnen gewinnt die Welt: `pose: weltPose || aktPose`. Das ist richtig,
+solange sie unterwegs ist — aber es hieß auch, dass eine Ruhepose gar nicht zu
+sehen war, wenn die Welt gerade lief. Wer eine laufende Katze streichelte, sah
+kein Schnurren: sie lief weiter und pulsierte nur dabei. Gemessen zeigten von
+93 Bildern mit `is-purr` ganze **21** wirklich die Schnurrpose.
+
+`pose()` ruft für die Posen in `HALTEN` deshalb `KatzeWelt.anhalten()`. Nicht
+warten, sondern anhalten — Streicheln muss sofort beantwortet werden. `sit`
+steht bewusst **nicht** in der Liste: genau damit übergibt die App an die Welt.
+
+`anhalten()` räumt den Plan aber nicht blind weg. Mitten im Sprung oder an der
+Wand stünde sie sonst in der Luft und würde im nächsten Bild auf die Kante
+gerissen — wieder der Ruck, den es hier nicht geben soll. Der laufende Schritt
+kommt zu Ende, samt der `ziel`-Schritte dahinter, die ihr die Kante zuweisen,
+auf der sie landet. Der Rest fällt weg. `test/anhalten.test.js`.
 
 ### Sie erscheint und verschwindet nie aus dem Nichts
 
@@ -202,8 +263,21 @@ wird beim nächsten Start alles Alte weggeräumt. Symbole neu malen mit
     npm test
 
 Läuft mit `node --test`, ohne weitere Abhängigkeit. Die Helfer in `test/`
-laden die ausgelieferten Dateien selbst (`app.js` mit einer DOM-Attrappe,
-`worker.js` ohne Cloudflare-Laufzeit), statt eine Kopie zu pflegen.
+laden die ausgelieferten Dateien selbst, statt eine Kopie zu pflegen:
+
+| Helfer | lädt | wofür |
+| --- | --- | --- |
+| `app-laden.js` | `app.js` mit einer DOM-Attrappe | Szenen, Rendern, Warteschlange |
+| `worker-laden.js` | `worker.js` ohne Cloudflare-Laufzeit | die API |
+| `welt-laden.js` | `cat-welt.js` mit erfundenen Karten | Wege, Sprünge, Klettern |
+| `bild-laden.js` | `cat-pixel.js` mit einer Leinwand, die mitschreibt | was wo in welcher Farbe gemalt wird |
+
+`bild-laden.js` misst Lebendigkeit mit zwei Zahlen, und die gehen auseinander:
+`bilder` ist das Repertoire (wie viele verschiedene Einzelbilder vorkommen),
+`wechsel` das Tempo (wie oft je Sekunde sich das Bild ändert). Wedelt der
+Schwanz schneller, steigt das Tempo, das Repertoire aber nicht. Wer nur das
+Repertoire misst und dabei zu grob abtastet, sieht sogar einen Rückgang, wo in
+Wahrheit mehr los ist — genau das ist beim Nachmessen einmal passiert.
 
 ## Die Gewohnheiten ändern
 

@@ -7,6 +7,7 @@
  * angefasst haette. Diese Tests halten die Entscheidung fest, damit sie nicht
  * versehentlich zurueckkommt.
  */
+const { ladeBild, malen, abdruck } = require("./bild-laden.js");
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -37,9 +38,18 @@ test("Die Katze bewegt sich weiterhin von selbst", () => {
   assert.match(bild, /function schwanzMaske/, "Schwanz waechst als Kurve");
   assert.match(bild, /augen = "zu"/, "Augen blinzeln");
 
-  const css = lies("style.css");
-  assert.match(css, /#cat\.is-walk \.cat-canvas\{[^}]*animation:\s*catwalk/, "Laufen wippt");
-  assert.match(css, /@keyframes catwalk/);
+  // Das Laufen wippte frueher per CSS (@keyframes catwalk an #cat.is-walk).
+  // Die Klasse wurde nie gesetzt — pose("walk") gibt es nicht —, die Regel lief
+  // also nie. Die Bewegung steckt heute im Bild: die Beine haengen an theta,
+  // das die Welt Bild fuer Bild hochzaehlt.
+  const welt0 = lies("cat-welt.js");
+  assert.match(welt0, /Z\.theta \+=/, "die Welt zaehlt den Beintakt hoch");
+  assert.match(lies("app.js"), /theta:.*weltPose/s, "app.js reicht ihn ans Bild weiter");
+
+  const B = ladeBild();
+  const beine = new Set([0, 1, 2, 3].map((th) =>
+    abdruck(malen(B, { pose: "walk", theta: th }))));
+  assert.strictEqual(beine.size, 4, "vier Beinstellungen, vier Bilder");
 
   // Und sie sucht sich ihren Weg selbst, statt an Zufallsstellen zu springen.
   const welt = lies("cat-welt.js");

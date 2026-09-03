@@ -1321,10 +1321,18 @@
     /* Nur noch fuer die Posen, bei denen das Wegblenden Absicht ist:
        verstecken, um die Ecke linsen, nur den Schwanz zeigen. Alles
        andere laeuft ueber KatzeWelt und wird Bild fuer Bild gesetzt. */
+    /* Gerechnet wird immer in der alten Groesse — 72x56, wie die Welt sie
+       kennt. Gewachsen wird nur im Bild: transform-origin liegt im CSS unten
+       in der Mitte, der Fusspunkt bleibt beim Skalieren also stehen. Damit
+       muss weder die Welt noch der Abgang ueber den Rand etwas davon wissen. */
+    function stellen(x, y){
+      el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)" +
+                           " scale(" + leben().gr.toFixed(3) + ")";
+    }
     function place(x, y, ms){
       pos.x = x; pos.y = y;
       el.style.transitionDuration = (ms || 900) + "ms";
-      el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+      stellen(x, y);
       if(window.KatzeWelt) window.KatzeWelt.setzen(x + 36, y + 56);
     }
     /* Ausser Sicht heisst jetzt: ueber den Rand hinaus. Frueher gab es dafuer
@@ -1332,9 +1340,22 @@
     function draussen(){ return pos.x + 72 < 0 || pos.x > innerWidth; }
     /* Bei diesen Posen fuehrt die App, sonst die Welt. */
     var GEFUEHRT = {"peek-l":1, "peek-r":1, tailonly:1, abgang:1};
+    /* Und bei diesen tut sie etwas an Ort und Stelle. Die Welt muss dafuer
+       stillhalten, sonst gewinnt ihre Pose beim Zeichnen (weltPose || aktPose)
+       und die Ruhepose ist nur noch eine CSS-Animation auf einer laufenden
+       Katze. Gemessen: von 93 Bildern mit is-purr zeigten 21 wirklich das
+       Schnurren, der Rest lief, sprang oder duckte sich dabei.
+
+       "sit" gehoert nicht dazu — genau damit uebergibt die App an die Welt.
+       anhalten() bricht keinen Sprung ab, siehe cat-welt.js. */
+    var HALTEN = {roll:1, purr:1, knead:1, belly:1, loaf:1, sleep:1,
+                  tailplay:1, pounce:1, duck:1, chase:1, hop:1};
     function pose(name, ms){
       aktPose = name;
-      if(window.KatzeWelt) window.KatzeWelt.manuell(!!GEFUEHRT[name]);
+      if(window.KatzeWelt){
+        window.KatzeWelt.manuell(!!GEFUEHRT[name]);
+        if(HALTEN[name]) window.KatzeWelt.anhalten();
+      }
       el.className = el.className.replace(/\bis-\S+/g, "").trim() + " is-" + name;
       if(pets >= 10) el.classList.add("has-bow");
       clearTimeout(poseTimer);
@@ -1373,7 +1394,7 @@
         if(b){
           pos.x = b.fx - 36; pos.y = b.fy - 56;
           el.style.transitionDuration = "0ms";
-          el.style.transform = "translate(" + Math.round(pos.x) + "px," + Math.round(pos.y) + "px)";
+          stellen(pos.x, pos.y);
           el.classList.toggle("flip", b.dir < 0);
           weltPose = b.pose;
           theta = b.theta === undefined ? null : b.theta;
@@ -1381,9 +1402,11 @@
           kantePh = b.kante || 0;
         }
       }
+      var L = leben();
       window.KatzeBild.zeichne(leinwand, {
         pose: weltPose || aktPose,
-        spiel: spielstufe(),
+        spiel: L.stufe,
+        schwung: L.schwung,
         schleife: pets >= 10,
         blick: window.KatzeWelt ? window.KatzeWelt.blick() : 0,
         theta: (weltPose === "walk" || weltPose === "chase") ? theta : null,
@@ -1624,6 +1647,31 @@
        auch, knetet und macht Saetze; und irgendwann legt sie sich vor dir auf
        den Ruecken. Dieselbe Idee wie bei ihren Saetzen, die auch ein "ab"
        haben — es soll in Woche drei noch etwas Neues geben. */
+    /* Die beiden Regler, aus denen alles Lebendige kommt.
+
+       "stufe" ist der lange Bogen: Kurtag 1, 4, 10, 18 — sie waechst und
+       bekommt Schmuck. "schwung" ist der Tag: wie viele Kleinigkeiten heute
+       schon stehen. Sechs reichen fuer volle Fahrt; mehr aendert nichts mehr,
+       sonst waere ein voller Tag Pflicht statt Zugabe.
+
+       Beides wird hoechstens einmal je Sekunde neu bestimmt — malen() laeuft
+       sechzigmal, und doneCount() zaehlt jedes Haekchen des Tages durch. */
+    var kennzahl = {bis: 0, stufe: 0, schwung: 0, gr: 1};
+    function leben(){
+      var jetzt = Date.now();
+      if(jetzt < kennzahl.bis) return kennzahl;
+      kennzahl.bis = jetzt + 1000;
+      kennzahl.stufe = spielstufe();
+      var n = me ? doneCount(today(), me) : 0;
+      kennzahl.schwung = Math.min(1, n / 6);
+      kennzahl.gr = 1 + kennzahl.stufe * 0.08;
+      /* Geprueft, nicht vorausgesetzt: app.js und cat-welt.js kommen einzeln
+         aus dem Cache, eine aeltere Welt kennt setSchwung noch nicht. */
+      if(window.KatzeWelt && window.KatzeWelt.setSchwung)
+        window.KatzeWelt.setSchwung(kennzahl.schwung);
+      return kennzahl;
+    }
+
     function spielstufe(){
       var tag = Math.max(1, dayNumber(today()));
       return tag >= 18 ? 3 : tag >= 10 ? 2 : tag >= 4 ? 1 : 0;
@@ -1778,9 +1826,11 @@
       if(window.KatzeWelt) window.KatzeWelt.zoomies();
     }
 
+    /* Je mehr heute steht, desto kuerzer die Pausen zwischen den Szenen. */
     function next(min, max){
       clearTimeout(timer);
-      timer = setTimeout(scene, min + Math.random()*(max-min));
+      var k = 1 - leben().schwung * 0.4;
+      timer = setTimeout(scene, (min + Math.random()*(max-min)) * k);
     }
 
     /* ---- Streicheln ---------------------------------------------- */
