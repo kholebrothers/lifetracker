@@ -103,7 +103,42 @@ Sie taut über die vier Wochen auf, wie ihre Sätze auch (die haben je ein
 | 18 | sie legt sich vor dir auf den Rücken, Streicheln gibt Herzchen |
 
 Die Stufe hängt als Klasse `spiel-0` … `spiel-3` am `#cat`; was daran sichtbar
-ist, steht im CSS, die Szenen dazu im JS.
+ist, steht im CSS, die Szenen dazu im JS. Am gezeichneten Bild ändert die Stufe
+nur bei den Sitzposen etwas: Wangen ab Stufe 2, dazu ein schnellerer und
+weiterer Schwanzschlag und häufigeres Blinzeln. Laufen, Springen und Klettern
+sehen in jeder Stufe gleich aus.
+
+### Sie erscheint und verschwindet nie aus dem Nichts
+
+Das ist eine Regel, keine Feinheit. Wer das Bild verlässt oder betritt, tut das
+sichtbar — entweder über den Rand oder hinter eine Karte:
+
+- **Über den Rand.** `abgang(x, y, ms, ziel)` läuft erst hinaus und wechselt die
+  Pose erst beim Ankommen. Vorher wurde die Zielpose sofort gesetzt, und beim
+  „nur der Schwanz schaut raus" rutschte ein körperloser Schwanz quer durch die
+  Häkchen.
+- **Hinter eine Karte.** `hinterKarte()` setzt `katz-verdeckt` an den `body` —
+  nicht an die Karte. `render()` ersetzt das ganze `innerHTML`; eine Klasse an
+  der Karte wäre beim nächsten Poll weg und die Katze stünde plötzlich wieder
+  obenauf. Solange die Klasse gilt, liegen **alle** Karten vor ihr, auch die,
+  die erst der nächste Render anlegt.
+- **Kein `opacity`.** Es gibt kein `is-hide` und kein `catpop` mehr. Wer wieder
+  eins einführt, bricht die Regel — `test/verschwinden.test.js` schlägt an.
+- **Die Übergabe an `KatzeWelt` versetzt sie nicht.** `manuell(false)` lässt sie
+  am Rand hereinlaufen, wenn sie draußen steht, und auf die Kante springen, wenn
+  sie daneben steht. Früher zog das erste Bild sie hart auf die nächste
+  Kartenkante — gemessen ein Satz von x=-33 auf x=584.
+
+### Sie spielt mit der Seite, ändert dabei aber nichts
+
+Drei Szenen fassen echte Elemente an: ans Kästchen tippen, an einer Karte
+reiben, ein Heatmap-Kästchen anschubsen. Sie liegen im selben Topf wie die
+Szenen mit dem eigenen Schwanz. Bewegt wird ausschließlich das Bild über eine
+CSS-Animation — **kein Haken, kein Wert, kein Klick**. `test/spielen.test.js`
+hält das fest, indem es die Liste der abgeschickten POSTs leer erwartet.
+
+Findet sie kein passendes Element im Bild, wird es die Szene mit dem eigenen
+Schwanz statt eines Spiels ins Leere.
 
 ## Bewegung
 

@@ -1,7 +1,8 @@
 # Audit — Vier-Wochen-Kur
 
-Stand: 2026-08-29 · geprüft: `src/worker.js`, `public/app.js`, `public/style.css`,
-`public/index.html`, `schema.sql`, `wrangler.jsonc`
+Stand: 2026-09-03 · geprüft: `src/worker.js`, `public/app.js`, `public/style.css`,
+`public/cat-pixel.js`, `public/cat-welt.js`, `public/index.html`, `schema.sql`,
+`wrangler.jsonc`
 
 Behobene Punkte sind aus diesem Dokument entfernt; was hier steht, ist offen.
 Der Durchgang selbst steht im Git-Verlauf — ein Commit je Punkt, von
@@ -9,11 +10,51 @@ Der Durchgang selbst steht im Git-Verlauf — ein Commit je Punkt, von
 `Zwei Indizes, und Namen nur einmal`.
 
 Alle 🔴 🟠 🟡 🔵 🟣 ⚪ Punkte des ursprünglichen Berichts sind umgesetzt.
-Was bleibt, sind drei bewusste Entscheidungen und ein Rest.
+Was bleibt, sind bewusste Entscheidungen und ein Rest.
+
+---
+
+## Durchgang vom 03.09.2026
+
+Fünf Commits, `Der Haken landet auf heute` bis `Sie versteckt sich hinter
+Karten und spielt mit der Seite`. Die Reihenfolge lohnt sich zu kennen, weil
+zwei der Befunde einander ähnlich sahen und doch verschiedene Ursachen hatten.
+
+**Der Haken landete auf gestern.** `viewDate` stand nur beim Laden fest. Eine
+PWA auf dem Homescreen überlebt die Nacht: am Morgen zeigte sie noch gestern,
+und weil jedes Schreiben auf `viewDate` geht, landete der Haken dort. Behoben —
+der gezeigte Tag folgt jetzt dem Datum, solange niemand über die Heatmap bewusst
+einen älteren gewählt hat.
+
+**Das war aber nicht der gemeldete Fehler.** Gemeldet war „die Serie springt
+morgens nicht von 5 auf 6". Ursache dafür war das Minimum: `dabei()` sah nur die
+drei gewählten Kleinigkeiten an, und wer an einem Tag acht andere Dinge tat,
+bekam „Gestern war frei" zu lesen. In den echten Daten traf das drei der
+letzten sieben Tage. Beide Fehler waren echt; der zweite war der, der weh tat.
+**Lehre:** ein Screenshot der echten Daten hätte die Diagnose in einem Schritt
+entschieden, das Lesen des Codes führte auf die falsche Fährte.
+
+**Die Katze verlor ihren Körper.** Beim „nur der Schwanz schaut raus" wurde die
+Zielpose gesetzt, während die Katze noch 1100 ms lang sichtbar an den Rand
+glitt. Im Browser nachgestellt: `tailonly` begann bei x=129, mitten im Text.
+
+Danach zwei Regeln, die jetzt gelten und im README stehen: sie erscheint und
+verschwindet nie aus dem Nichts, und ihre Spielszenen ändern keine Daten.
 
 ---
 
 ## Bewusst so
+
+**Die Favoriten sind keine Bedingung mehr.** Sie hießen einmal „Minimum" und
+entschieden allein, ob ein Tag zählt. Heute hält **jedes** Häkchen den Tag; die
+Auswahl sortiert nur noch nach oben. Der Schlüssel in `settings` heißt weiter
+`minimum`, damit die vorhandenen Zeilen ohne Wanderung passen — wer den Namen
+angleichen will, braucht eine Migration und gewinnt nichts.
+
+**Die Katze fasst nur das Bild an.** Ihre Spielszenen bewegen echte Elemente,
+setzen aber keinen Haken und lösen keinen Klick aus. Das ist eine Zusage an den
+Nutzer, kein Zufall: `test/spielen.test.js` erwartet die Liste der POSTs leer.
+
 
 **Keine Authentifizierung.** Wer den Link hat, kann als jede Person schreiben.
 Für einen Freundeskreis in Ordnung, für alles andere nicht — steht jetzt im
@@ -53,3 +94,16 @@ Wenn der neue Stand ein paar Wochen gehalten hat, kann beides weg:
 
 Danach den Filter in `othersHtml` vereinfachen — `app` und `notiz` und `stups`
 bleiben, die gehören wirklich ins Tagesprotokoll.
+
+**Falsch einsortierte Häkchen aus der Zeit vor dem 03.09.2026.** Jedes Häkchen,
+das in einer über Mitternacht offen gebliebenen Sitzung gesetzt wurde, steht auf
+dem Vortag. Die Zeilen sind echt und stehen so in `entries`. Seit die Favoriten
+keine Bedingung mehr sind, ist der Schaden klein — ein Tag, der durch ein
+verrutschtes Häkchen zählt, ist immer noch ein Tag, an dem etwas passiert ist.
+Wer es geradeziehen will, muss von Hand entscheiden, welcher Eintrag wohin
+gehört; automatisch geht das nicht, weil die Uhrzeit nicht mitgeschrieben wird.
+
+**Kein Remote.** Dieses Repository liegt ausschließlich auf dem Rechner des
+Nutzers; `git remote -v` ist leer. Ein Plattenschaden kostet die gesamte
+Historie. Das ist der offene Punkt mit dem größten Schadenspotenzial und der
+kleinsten Mühe.
