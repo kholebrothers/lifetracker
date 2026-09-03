@@ -1578,8 +1578,9 @@
       }
       if(r < 0.16){                            // ganz weg — wo ist sie hin?
         /* Frueher blendete sie hier auf der Stelle aus und ploppte irgendwo
-           wieder auf. Sie geht jetzt hinaus und kommt am Rand zurueck: aus
-           dem Nichts erscheint und verschwindet sie nie. */
+           wieder auf. Sie geht jetzt entweder hinaus oder hinter eine Karte —
+           aus dem Nichts erscheint und verschwindet sie nie. */
+        if(Math.random() < 0.5 && hinterKarte()) return next(20000, 30000);
         var rechts = Math.random() < 0.5;
         abgang(rechts ? innerWidth + 40 : -110, band(), 1100, "sit");
         setTimeout(function(){
@@ -1635,11 +1636,117 @@
       return stufe;
     }
 
+    /* Sich hinter einer Karte verstecken.
+       Die Karte bekommt die Klasse nicht selbst — render() ersetzt das ganze
+       innerHTML und wuerde sie mitnehmen, die Katze staende ploetzlich wieder
+       obenauf. Stattdessen haengt eine Klasse am body: solange sie gilt, liegen
+       alle Karten vor der Katze. Sie geht hinter eine hinein, wartet, kommt an
+       der Seite wieder hervor — und erst wenn sie ueber keiner Karte mehr
+       steht, wird die Klasse zurueckgenommen. */
+    function hinterKarte(){
+      var k = eins(sichtbar(".card", function(el, r){
+        if(r.width < 170 || r.height < 90) return false;
+        if(r.left < 100) return false;                    // links muss Platz zum Hervorkommen sein
+        return pos.x + 72 < r.left || pos.x > r.right ||
+               pos.y + 56 < r.top  || pos.y > r.bottom;   // nicht die, auf der sie steht
+      }));
+      if(!k) return false;
+      var r = k.getBoundingClientRect();
+      document.body.classList.add("katz-verdeckt");
+      abgang(r.left + r.width/2 - 36, r.top + r.height/2 - 24, 1100, "sit");
+      setTimeout(function(){
+        var r2 = k.getBoundingClientRect();
+        abgang(r2.left - 86, r2.top + 6, 1100, "sit");    // seitlich hervor, neben die Karte
+        setTimeout(function(){
+          document.body.classList.remove("katz-verdeckt");
+          pose("sit");
+          if(window.KatzeWelt) window.KatzeWelt.streunen();
+          if(Math.random() < 0.5) bubble(waehle("versteck"));
+        }, 1200);
+      }, 6000 + Math.random()*9000);
+      return true;
+    }
+
+    /* ---- Spielen mit dem, was auf der Seite steht ----------------
+       Sie fasst nur das Bild an. Kein Haken wird gesetzt, kein Wert
+       veraendert, kein Klick ausgeloest — was sich bewegt, bewegt sich
+       ueber eine CSS-Animation und steht danach wieder, wo es stand. */
+    function sichtbar(sel, pruef){
+      var out = [], alle = document.querySelectorAll(sel);
+      for(var i=0;i<alle.length;i++){
+        var el = alle[i], r = el.getBoundingClientRect();
+        if(r.width < 14 || r.height < 10) continue;
+        if(r.top < 84 || r.bottom > innerHeight - 20) continue;
+        if(pruef && !pruef(el, r)) continue;
+        out.push(el);
+      }
+      return out;
+    }
+    function eins(liste){ return liste.length ? liste[(Math.random()*liste.length)|0] : null; }
+    /* Der Weg dauert unterschiedlich lang — abwarten statt raten. */
+    function angekommen(dann, spaetestens){
+      var t0 = Date.now();
+      (function warte(){
+        if(!window.KatzeWelt || !window.KatzeWelt.beschaeftigt() ||
+           Date.now() - t0 > (spaetestens || 7000)) return dann();
+        setTimeout(warte, 160);
+      })();
+    }
+    function kurz(el, klasse, ms){
+      if(!el) return;
+      el.classList.add(klasse);
+      setTimeout(function(){ el.classList.remove(klasse); }, ms);
+    }
+    function hingehen(ziel){
+      if(!ziel || !window.KatzeWelt) return false;
+      return window.KatzeWelt.gehZu(ziel);
+    }
+
+    /* Mit der Pfote ans Kaestchen tippen. Es federt, die Zeile wackelt. */
+    function spielTappen(){
+      var ziel = eins(sichtbar(".row"));
+      if(!hingehen(ziel)) return false;
+      angekommen(function(){
+        pose("pounce", 800);
+        kurz(ziel, "katz-tapp", 480);
+        kurz(ziel.querySelector(".check"), "katz-tipp", 480);
+      });
+      return true;
+    }
+    /* Sich an einer Karte reiben. Die Karte gibt ein wenig nach. */
+    function spielReiben(){
+      var ziel = eins(sichtbar(".card", function(el, r){ return r.height > 70 && r.width > 150; }));
+      if(!hingehen(ziel)) return false;
+      angekommen(function(){
+        pose("knead", 3200);
+        kurz(ziel, "katz-reib", 1500);
+        if(Math.random() < 0.4) setTimeout(function(){ bubble(waehle("schnurr")); }, 900);
+      });
+      return true;
+    }
+    /* Ein Heatmap-Kaestchen anschubsen. Es rutscht und kommt zurueck. */
+    function spielSchubsen(){
+      var ziel = eins(sichtbar(".hm-cell"));
+      if(!hingehen(ziel)) return false;
+      angekommen(function(){
+        pose("duck", 700);
+        setTimeout(function(){ kurz(ziel, "katz-schubs", 560); }, 260);
+      });
+      return true;
+    }
+
     function spielszene(stufe){
-      var moeglich = ["schwanz"];
-      if(stufe >= 2) moeglich.push("satz", "kneten");
+      var moeglich = ["schwanz", "tappen", "reiben"];
+      if(stufe >= 2) moeglich.push("satz", "kneten", "schubsen");
       if(stufe >= 3) moeglich.push("bauch", "schwanz");
       var was = moeglich[(Math.random()*moeglich.length)|0];
+
+      /* Findet sie gerade nichts zum Spielen — alles weggescrollt, die Liste
+         leer —, wird es die Szene mit dem eigenen Schwanz. */
+      if(was === "tappen"   && !spielTappen())   was = "schwanz";
+      else if(was === "reiben"   && !spielReiben())   was = "schwanz";
+      else if(was === "schubsen" && !spielSchubsen()) was = "schwanz";
+      if(was === "tappen" || was === "reiben" || was === "schubsen") return next(11000, 19000);
 
       if(was === "schwanz"){
         // Erst faellt er ihr auf. Ab Stufe zwei erwischt sie ihn manchmal.
@@ -1780,8 +1887,12 @@
       setTimeout(function(){ bubble(buddy(), 4200); }, geht ? 900 : 220);
     }
 
+    /* spiele: die Szenen einzeln aufrufbar. Ueber die Szenenlotterie sind sie
+       nicht zu pruefen — sie haengen an mehreren Math.random() hintereinander. */
     return {start:start, cheer:cheer, say:bubble, komm:komm,
             spielstufe:spielstufe, abgang:abgang,
+            spiele:{tappen:spielTappen, reiben:spielReiben,
+                    schubsen:spielSchubsen, verstecken:hinterKarte},
             poseJetzt:function(){ return aktPose; },
             satz:function(n){ return waehle(n); }};
   })();
@@ -1967,33 +2078,47 @@
     h.push(heatmap(t));
     h.push('</div></section>');
 
-    // Der Abschnitt, in dem der Tag gerade steht, bekommt eine Marke.
+    /* Die Wochenliste steht direkt unter "Gemeinsam" — sie gehoert zum
+       Ueberblick, nicht zwischen die Tagesabschnitte. Das Selbst-Rad schliesst
+       den Tag ab und steht deshalb hinter "Abends". */
     var jetztPhase = phase() === "nacht" ? "abend" : phase();
-    GROUPS.forEach(function(g){
+    function gruppeHtml(g){
+      if(!g) return "";
       var gd = groupDone(g, viewDate, me);
       var jetzt = viewDate === t && g.when === jetztPhase;
-      h.push('<section class="group' + (jetzt ? " jetzt" : "") + '"><h2>' + esc(g.title) +
+      var a = ['<section class="group' + (jetzt ? " jetzt" : "") + '"><h2>' + esc(g.title) +
         (jetzt ? '<span class="nun">jetzt</span>' : '') +
-        (gd ? '<span class="of">' + gd + '</span>' : '') + '</h2><div class="card">');
-      g.habits.forEach(function(hb){ h.push(rowHtml(hb)); });
-      h.push('</div></section>');
-    });
+        (gd ? '<span class="of">' + gd + '</span>' : '') + '</h2><div class="card">'];
+      g.habits.forEach(function(hb){ a.push(rowHtml(hb)); });
+      a.push('</div></section>');
+      return a.join("");
+    }
+    function selbstHtml(){
+      var picked = get(viewDate, me, "selbst") || [];
+      var a = ['<section class="group"><h2>Das Selbst-Rad<span class="of">' +
+        picked.length + '/' + SELBST.length + '</span></h2><div class="card selbst">'];
+      a.push('<div class="lead"><span class="t">Was hast du heute berührt?</span>' +
+        '<span class="c">' + picked.length + '</span></div><div class="chips">');
+      SELBST.forEach(function(s,i){
+        a.push('<button class="chip' + (picked.indexOf(i)>=0?" on":"") + '" data-act="selbst" data-i="' + i +
+          '" aria-pressed="' + (picked.indexOf(i)>=0) + '">' +
+          esc(s) + '</button>');
+      });
+      a.push('</div></div></section>');
+      return a.join("");
+    }
+    function gruppe(id){
+      for(var i=0;i<GROUPS.length;i++) if(GROUPS[i].id === id) return GROUPS[i];
+      return null;
+    }
+
+    h.push(gruppeHtml(gruppe("woche")));
+    ["morgen", "tag", "abend"].forEach(function(id){ h.push(gruppeHtml(gruppe(id))); });
+    h.push(selbstHtml());
 
     h.push(notizHtml());
     h.push(rueckblickHtml());
     h.push(trackerHtml());
-
-    var picked = get(viewDate, me, "selbst") || [];
-    h.push('<section class="group"><h2>Das Selbst-Rad<span class="of">' +
-      picked.length + '/' + SELBST.length + '</span></h2><div class="card selbst">');
-    h.push('<div class="lead"><span class="t">Was hast du heute berührt?</span>' +
-      '<span class="c">' + picked.length + '</span></div><div class="chips">');
-    SELBST.forEach(function(s,i){
-      h.push('<button class="chip' + (picked.indexOf(i)>=0?" on":"") + '" data-act="selbst" data-i="' + i +
-        '" aria-pressed="' + (picked.indexOf(i)>=0) + '">' +
-        esc(s) + '</button>');
-    });
-    h.push('</div></div></section>');
 
     var rest = state.people.filter(function(p){ return p.id !== me; });
     if(rest.length){

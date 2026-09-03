@@ -752,3 +752,36 @@ html.nachtmodus .top{backdrop-filter:blur(6px)}
    Er ist absichtlich weg: auf dem iPhone meldet Safari diese Einstellung auch
    im Stromsparmodus, und dann sass die Katze nur noch da, ohne dass jemand
    eine Bedienungshilfe angefasst haette. Siehe test/bewegung.test.js. */
+
+/* ---- Die Katze und die Seite ---------------------------------------
+   Sie spielt nur mit dem Bild: nichts hier setzt einen Haken oder
+   aendert einen Wert. Und sie verschwindet nie durch Ausblenden —
+   entweder geht sie ueber den Rand, oder eine Karte legt sich vor sie.
+   Die Klasse haengt am body, weil render() das innerHTML ersetzt und
+   eine Klasse an der Karte selbst nicht ueberleben wuerde. */
+body.katz-verdeckt #cat{z-index:0}
+body.katz-verdeckt .card{position:relative;z-index:1}
+
+@keyframes katzTapp{
+  0%{transform:translateX(0)} 30%{transform:translateX(3px)}
+  62%{transform:translateX(-2px)} 100%{transform:translateX(0)}
+}
+.row.katz-tapp{animation:katzTapp .48s ease-out}
+
+@keyframes katzTipp{
+  0%{transform:scale(1)} 38%{transform:scale(.84) rotate(-7deg)}
+  100%{transform:scale(1)}
+}
+.katz-tipp{animation:katzTipp .48s cubic-bezier(.2,1.5,.4,1)}
+
+@keyframes katzReib{
+  0%{transform:rotate(0)} 32%{transform:rotate(.45deg)}
+  68%{transform:rotate(-.3deg)} 100%{transform:rotate(0)}
+}
+.card.katz-reib{animation:katzReib 1.5s ease-in-out}
+
+@keyframes katzSchubs{
+  0%{transform:translate(0,0)} 34%{transform:translate(4px,-3px) rotate(3deg)}
+  100%{transform:translate(0,0)}
+}
+.katz-schubs{animation:katzSchubs .56s cubic-bezier(.3,1.4,.4,1)}

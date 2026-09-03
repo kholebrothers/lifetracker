@@ -15,7 +15,7 @@ const KOPF = "(function(){";
 const FUSS = "})();";
 
 /** Genug DOM, damit app.js durchlaeuft. Mehr kann es nicht, mehr braucht es nicht. */
-function element(id) {
+function element(id, rect) {
   const el = {
     id: id || "",
     className: "",
@@ -39,7 +39,10 @@ function element(id) {
     contains() { return false; },
     querySelector() { return element(); },
     querySelectorAll() { return []; },
-    getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 20 }; },
+    getBoundingClientRect() {
+      const r = rect || { left: 0, top: 0, width: 100, height: 20 };
+      return { ...r, right: r.left + r.width, bottom: r.top + r.height };
+    },
     focus() {},
     setAttribute() {},
     getAttribute() { return null; },
@@ -108,6 +111,16 @@ function ladeApp(namen, opt) {
       .forEach(([id, a]) => { auftraege.delete(id); a.fn(); });
   }
 
+  /* Knoten, die querySelectorAll finden soll: {".row": 3} legt drei an, jeder
+     mit einem Rechteck mitten im Bild. Ohne opt.knoten bleibt es beim leeren
+     Ergebnis wie bisher. */
+  const knoten = new Map();
+  for (const [sel, n] of Object.entries(opt.knoten || {})) {
+    knoten.set(sel, Array.from({ length: n }, (_, i) =>
+      element(sel.replace(/\W/g, "") + i,
+        { left: 40 + i * 120, top: 200 + i * 40, width: 240, height: 96 })));
+  }
+
   const elemente = new Map();
   const document = {
     hidden: false,
@@ -118,6 +131,10 @@ function ladeApp(namen, opt) {
       if (!elemente.has(id)) elemente.set(id, element(id));
       return elemente.get(id);
     },
+    querySelectorAll(sel) {
+      for (const [k, v] of knoten) if (sel === k || sel.startsWith(k + " ")) return v;
+      return [];
+    },
     createElement: () => element(),
     _horcher: new Map(),
     addEventListener(typ, fn) {
@@ -126,6 +143,7 @@ function ladeApp(namen, opt) {
     },
   };
   const window = { matchMedia: null, console };
+  if (opt.welt) window.KatzeWelt = opt.welt;
 
   // addEventListener am Fenster: Handler merken statt wegwerfen. Der Tracker
   // haengt sein Schreiben an pagehide und visibilitychange — ohne das waere

@@ -273,20 +273,33 @@ window.KatzeWelt = (function(){
      naechste Kartenkante, und sie stand ploetzlich mitten auf der Seite. Sie
      betritt das Bild jetzt am Rand und geht den Rest zu Fuss. Die Hoehe wird
      dabei still zurechtgerueckt — das passiert, solange sie draussen ist. */
+  /* Uebergabe zurueck an die Welt. Sie darf dabei nirgendwohin versetzt
+     werden: bisher zog das erste Bild sie auf die naechste Kartenkante — von
+     draussen (gemessen: -33 auf 584) und in der Hoehe genauso, weil "geh" und
+     "sammeln" fy hart auf die Kante setzen. Wer draussen steht, kommt am Rand
+     herein; wer drinnen neben der Kante steht, springt hin. */
   function manuell(an){
     Z.manuell = !!an;
     if(an) return;
     messen();
-    Z.kante = kanteNah(Z.fx, Z.fy);
-    if(!Z.kante) return;
-    if(Z.fx >= 0 && Z.fx <= innerWidth) return;
-    var vonLinks = Z.fx < 0;
-    Z.fy = Z.kante.y;
-    Z.fx = vonLinks ? -BREIT : innerWidth + BREIT;
-    Z.dir = vonLinks ? 1 : -1;
-    Z.plan = [{t:"geh", x: aufKante(Z.kante, vonLinks ? Z.kante.x1 : Z.kante.x2)},
-              {t:"ruhe", dauer: 1.2}];
+    if(Z.plan.length) return;                  // sie ist unterwegs, nicht stoeren
+    var l = kanteNah(Z.fx, Z.fy);
+    if(!l) return;
+    Z.kante = l;
+    if(Z.fx < 0 || Z.fx > innerWidth){
+      var vonLinks = Z.fx < 0;
+      Z.fy = l.y;                              // still gerichtet, sie ist draussen
+      Z.fx = vonLinks ? -BREIT : innerWidth + BREIT;
+      Z.dir = vonLinks ? 1 : -1;
+      Z.plan = [{t:"geh", x: aufKante(l, vonLinks ? l.x1 : l.x2)},
+                {t:"ruhe", dauer: 1.2}];
+      return;
+    }
+    var zx = aufKante(l, Z.fx);
+    if(Math.abs(Z.fy - l.y) > 6) Z.plan = [{t:"sprung", kante: l, x: zx}];
+    else if(Math.abs(zx - Z.fx) > 4) Z.plan = [{t:"geh", x: zx}];
   }
+
   function beschaeftigt(){ return Z.plan.length > 0; }
   function position(){ return {fx: Z.fx, fy: Z.fy, dir: Z.dir}; }
   function anhalten(){ Z.plan = []; }
