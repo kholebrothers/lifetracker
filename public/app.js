@@ -1327,8 +1327,11 @@
       el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
       if(window.KatzeWelt) window.KatzeWelt.setzen(x + 36, y + 56);
     }
+    /* Ausser Sicht heisst jetzt: ueber den Rand hinaus. Frueher gab es dafuer
+       "is-hide" mit opacity:0 — sie loeste sich auf der Stelle auf. */
+    function draussen(){ return pos.x + 72 < 0 || pos.x > innerWidth; }
     /* Bei diesen Posen fuehrt die App, sonst die Welt. */
-    var GEFUEHRT = {hide:1, "peek-l":1, "peek-r":1, tailonly:1, pop:1, abgang:1};
+    var GEFUEHRT = {"peek-l":1, "peek-r":1, tailonly:1, abgang:1};
     function pose(name, ms){
       aktPose = name;
       if(window.KatzeWelt) window.KatzeWelt.manuell(!!GEFUEHRT[name]);
@@ -1574,11 +1577,15 @@
         return next(9000, 16000);
       }
       if(r < 0.16){                            // ganz weg — wo ist sie hin?
-        pose("hide");
+        /* Frueher blendete sie hier auf der Stelle aus und ploppte irgendwo
+           wieder auf. Sie geht jetzt hinaus und kommt am Rand zurueck: aus
+           dem Nichts erscheint und verschwindet sie nie. */
+        var rechts = Math.random() < 0.5;
+        abgang(rechts ? innerWidth + 40 : -110, band(), 1100, "sit");
         setTimeout(function(){
-          place(20 + Math.random()*(innerWidth-90), band(), 0);
-          pose("pop", 700);
-          if(Math.random() < 0.5) bubble(waehle("versteck"));
+          pose("sit");                         // Welt uebernimmt: sie laeuft herein
+          if(window.KatzeWelt) window.KatzeWelt.streunen();
+          if(Math.random() < 0.5) setTimeout(function(){ bubble(waehle("versteck")); }, 1400);
         }, 7000 + Math.random()*12000);
         return next(20000, 30000);
       }
@@ -1705,7 +1712,7 @@
        geprueft — sonst deckt das Rechteck die Kaestchen darunter zu. */
     btn.addEventListener("click", streicheln);
     document.addEventListener("click", function(ev){
-      if(el.hidden || el.classList.contains("is-hide")) return;
+      if(el.hidden || draussen()) return;
       if(!window.KatzeBild || !window.KatzeBild.treffer) return;
       if(!window.KatzeBild.treffer(leinwand, ev.clientX, ev.clientY)) return;
       ev.preventDefault();
@@ -1717,7 +1724,7 @@
     function cheer(n, quelle){
       lastPoke = Date.now();
       var k = Math.min(1, Math.max(0, (n-1)/11));
-      if(el.classList.contains("is-hide")) return;   // die versteckt sich gerade
+      if(draussen()) return;                        // sie ist gerade nicht da
       if(k > 0.75 && Math.random() < 0.7){ zoomies(); }
       else if(quelle && Math.random() < 0.75){ komm(quelle); }
       else { pose("hop", 620); }
@@ -1757,8 +1764,8 @@
       el.hidden = false;
       stufeZeigen();
       if(window.KatzeWelt) window.KatzeWelt.messen();
-      place(Math.min(60, innerWidth-90), band(), 0);
-      pose("sit");
+      place(-110, band(), 0);                  // draussen, noch nicht im Bild
+      pose("sit");                             // und von dort zu Fuss herein
       if(window.KatzeWelt) window.KatzeWelt.streunen();
       next(6000, 11000);
     }

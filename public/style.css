@@ -624,7 +624,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 #cat{
   position:fixed;left:0;top:0;z-index:45;pointer-events:none;
   width:72px;height:56px;
-  transition:transform .9s cubic-bezier(.33,.9,.35,1), opacity .45s;
+  transition:transform .9s cubic-bezier(.33,.9,.35,1);
   will-change:transform;
 }
 #cat.flip{scale:-1 1}
@@ -647,7 +647,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 /* ---- Posen ---- */
 #cat.is-walk .cat-canvas{animation:catwalk .34s ease-in-out infinite}
 #cat.is-hop .cat-canvas{animation:cathop .6s cubic-bezier(.3,1.5,.4,1)}
-#cat.is-pop .cat-canvas{animation:catpop .7s cubic-bezier(.2,1.6,.4,1)}
 #cat.is-purr .cat-canvas{animation:catpurr .5s ease-in-out 3}
 #cat.is-roll .cat-canvas{animation:catroll 1.4s ease-in-out}
 #cat.is-chase .cat-canvas{animation:catchase 1.6s linear}
@@ -670,11 +669,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 
 #cat.is-peek-l .cat-canvas{transform:rotate(9deg)}
 #cat.is-peek-r .cat-canvas{transform:rotate(-9deg)}
-#cat.is-hide{opacity:0}
 
 @keyframes catwalk{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes cathop{0%{transform:translateY(0)}40%{transform:translateY(-16px)}100%{transform:translateY(0)}}
-@keyframes catpop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 @keyframes catpurr{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 @keyframes catroll{0%,100%{transform:rotate(0)}40%,60%{transform:rotate(180deg) translateY(6px)}}
 @keyframes catchase{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}

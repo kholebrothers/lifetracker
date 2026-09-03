@@ -262,7 +262,6 @@ window.KatzeBild = (function(){
      bleibt wie es war und liegt jetzt auf der Leinwand. */
   var POSEN = {
     sit:        {art:"sitz"},
-    pop:        {art:"sitz"},
     roll:       {art:"sitz", augen:"schlitz"},
     belly:      {art:"sitz", augen:"schlitz", schwanz:"tief"},
     purr:       {art:"sitz", augen:"schlitz"},
@@ -278,7 +277,6 @@ window.KatzeBild = (function(){
     duck:       {art:"duck"},
     kante:      {art:"kante"},
     abgang:     {art:"lauf"},          /* unterwegs nach draussen */
-    hide:       {art:"nichts"},
     tailonly:   {art:"schwanz"},
     "peek-l":   {art:"sitz", dreh:-2},
     "peek-r":   {art:"sitz", dreh:2}

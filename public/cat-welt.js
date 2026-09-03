@@ -268,7 +268,25 @@ window.KatzeWelt = (function(){
 
   /* ---- Aussenwelt ----------------------------------------------- */
   function setzen(fx, fy){ Z.fx = fx; Z.fy = fy; Z.plan = []; }
-  function manuell(an){ Z.manuell = !!an; if(!an){ messen(); Z.kante = kanteNah(Z.fx, Z.fy); } }
+  /* Uebergabe zurueck an die Welt. Wer von draussen kommt, darf nicht auf die
+     Kante springen: bisher zog die erste Bildberechnung sie von x=-46 auf die
+     naechste Kartenkante, und sie stand ploetzlich mitten auf der Seite. Sie
+     betritt das Bild jetzt am Rand und geht den Rest zu Fuss. Die Hoehe wird
+     dabei still zurechtgerueckt — das passiert, solange sie draussen ist. */
+  function manuell(an){
+    Z.manuell = !!an;
+    if(an) return;
+    messen();
+    Z.kante = kanteNah(Z.fx, Z.fy);
+    if(!Z.kante) return;
+    if(Z.fx >= 0 && Z.fx <= innerWidth) return;
+    var vonLinks = Z.fx < 0;
+    Z.fy = Z.kante.y;
+    Z.fx = vonLinks ? -BREIT : innerWidth + BREIT;
+    Z.dir = vonLinks ? 1 : -1;
+    Z.plan = [{t:"geh", x: aufKante(Z.kante, vonLinks ? Z.kante.x1 : Z.kante.x2)},
+              {t:"ruhe", dauer: 1.2}];
+  }
   function beschaeftigt(){ return Z.plan.length > 0; }
   function position(){ return {fx: Z.fx, fy: Z.fy, dir: Z.dir}; }
   function anhalten(){ Z.plan = []; }
