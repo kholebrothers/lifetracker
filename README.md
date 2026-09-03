@@ -54,11 +54,17 @@ Danach läuft die App unter `https://vier-wochen-kur.<dein-name>.workers.dev`.
 Häkchen, Notizen und Messwerte stehen in `entries`, unter dem Tag, zu dem sie
 gehören. `/api/state` liefert davon 90 Tage — für eine Heatmap reicht das.
 
-Was dauerhaft gilt, steht dagegen in `settings`: das Startdatum, das eigene
-Minimum, die Wenn-dann-Pläne und die Unterschrift. Je Person und Schlüssel ein
+Was dauerhaft gilt, steht dagegen in `settings`: das Startdatum, die eigenen
+Favoriten, die Wenn-dann-Pläne und die Unterschrift. Je Person und Schlüssel ein
 Wert plus `ab` — der Tag, ab dem er gilt. Diese Tabelle wird ohne Datumsgrenze
 gelesen; sonst wäre nach zwei „Nochmal"-Runden das Startdatum weg und die Kur
 fiele auf den fest eingebauten Termin zurück.
+
+Die Favoriten liegen unter dem Schlüssel `minimum` — sie waren einmal eins.
+Damals hielt nur eine der drei gewählten Kleinigkeiten den Tag; wer acht andere
+Dinge tat, bekam trotzdem „Gestern war frei" zu lesen. Heute zählt jedes
+Häkchen, und die Auswahl sortiert nur noch nach oben. Der Schlüssel heißt
+weiter `minimum`, damit die vorhandenen Zeilen ohne Wanderung passen.
 
 ## Was automatisch mitläuft
 

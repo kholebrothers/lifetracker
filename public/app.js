@@ -321,9 +321,9 @@
     var s = settingAb(pid, key);
     return s ? s.wert : undefined;
   }
-  /* Auch: seit wann sie gilt. Einstellungen wirken nie rueckwirkend —
-     sonst wuerde die Wahl eines Minimums die eigene Vergangenheit
-     zerlegen und den Lauf im Nachhinein kaputtmachen. */
+  /* Auch: seit wann sie gilt. Einstellungen wirken nie rueckwirkend — ein
+     heute geaenderter Wenn-dann-Plan soll nicht so tun, als haette er letzte
+     Woche schon so dagestanden. */
   function settingAb(pid, key){
     var fuer = state.settings[pid];
     var s = fuer && fuer[key];
@@ -371,18 +371,14 @@
     return typeof v === "string" ? v : "";
   }
 
-  /* War jemand an dem Tag dabei? Genau eine Stelle entscheidet das. */
+  /* War jemand an dem Tag dabei? Genau eine Stelle entscheidet das.
+     Ein einziges Haekchen reicht — egal welches. Frueher entschieden das die
+     drei gewaehlten Kleinigkeiten allein: wer an einem Tag acht andere Dinge
+     tat und keine davon, bekam "Gestern war frei" zu lesen und sah die Kette
+     stehenbleiben. Die Auswahl ist deshalb eine Sortierung geworden
+     (Favoriten, siehe favoritenHtml) und keine Bedingung mehr. */
   function dabei(date, pid){
     pid = pid || me;
-    var m = minimumAb(pid);
-    if(m && date >= m.ab){
-      for(var i=0;i<m.ids.length;i++){
-        var hb = habitById(m.ids[i]);
-        var v = get(date, pid, m.ids[i]);
-        if(hb && hb.type === "count" ? v >= hb.target : !!v) return true;
-      }
-      return false;
-    }
     return doneCount(date, pid) > 0;
   }
 
@@ -1941,7 +1937,7 @@
       '<span class="t">' + esc(VERBOT.name) + '</span></span></button>');
 
     h.push(abschlussHtml());
-    h.push(minimumHtml());
+    h.push(favoritenHtml());
 
     h.push('<section class="group"><h2>Gemeinsam</h2><div class="card heat">');
     h.push('<div class="top-line"><div class="streak-big">' +
@@ -2160,25 +2156,25 @@
 
 
   /* Bis zu drei eigene Kleinigkeiten, die den Tag zaehlen lassen. */
-  function minimumHtml(){
+  function favoritenHtml(){
     var min = minimum(me);
     if(!min.length){
       // Erst ab dem zweiten Tag fragen — am ersten ist genug los.
       if(dayNumber(today()) < 2) return "";
       return '<section class="group"><div class="card minbox leer">' +
-        '<div class="min-txt"><b>Was ist dein Minimum?</b>' +
-        '<span>Wähl bis zu drei Kleinigkeiten. Steht eine davon, zählt der Tag — ' +
-        'egal was sonst noch war.</span></div>' +
+        '<div class="min-txt"><b>Was ist dir wichtig?</b>' +
+        '<span>Wähl bis zu drei Kleinigkeiten. Sie stehen dann ganz oben, ' +
+        'wo du sie ohne Suchen findest.</span></div>' +
         '<button class="min-go" data-act="min-open">Aussuchen</button>' +
         '</div></section>';
     }
-    var offen = min.filter(function(id){
+    var getan = min.filter(function(id){
       var hb = habitById(id), v = get(viewDate, me, id);
-      return !(hb && hb.type === "count" ? v >= hb.target : !!v);
-    });
-    var voll = offen.length < min.length;
-    var h = ['<section class="group"><h2>Mein Minimum<span class="of">' +
-      (voll ? "steht" : "offen") + '</span></h2><div class="card minbox' + (voll ? " voll" : "") + '">'];
+      return hb && hb.type === "count" ? v >= hb.target : !!v;
+    }).length;
+    var voll = getan === min.length;
+    var h = ['<section class="group"><h2>Favoriten<span class="of">' +
+      getan + '/' + min.length + '</span></h2><div class="card minbox' + (voll ? " voll" : "") + '">'];
     min.forEach(function(id){
       var hb = habitById(id);
       if(hb) h.push(rowHtml(hb));
@@ -2209,9 +2205,9 @@
   function minSheetHtml(){
     var min = minimum(me);
     var h = ['<div class="sheet-bg" data-act="close-min"></div><div class="sheet minsheet">'];
-    h.push('<h2>Dein Minimum</h2>');
-    h.push('<p class="min-lead">Bis zu drei. Nimm die kleinsten — es geht darum, ' +
-      'dass der Tag an fast jedem Tag zählt.</p>');
+    h.push('<h2>Deine Favoriten</h2>');
+    h.push('<p class="min-lead">Bis zu drei. Sie rutschen nach ganz oben — ' +
+      'zählen tut ohnehin jedes Häkchen.</p>');
     h.push('<div class="min-list">');
     GROUPS.forEach(function(g){
       var passend = g.habits.filter(function(hb){ return hb.type !== "weekly"; });
