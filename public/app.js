@@ -321,18 +321,27 @@
   /* Wie viele Tage die Kette zeigt. Sieben Punkte waren eine Gewohnheit aus
      dem Kalender, kein Argument: daneben stand "8 Tage dabei" und zaehlte
      weiter, als die Kette laengst aufhoerte — zwei Zahlen zum selben Lauf,
-     die sich widersprachen. Die Kette reicht deshalb genau so weit zurueck
-     wie die Straehne, mindestens eine Woche, hoechstens die vier Wochen der
-     Kur. Der Lauf toleriert einen einzelnen Leertag (wie personStreak); der
-     ist dann als leerer Punkt zu sehen, statt die Kette zu beenden. */
+     die sich widersprachen.
+
+     Die Kette deckt deshalb den ganzen Lauf ab, rastet dabei aber auf der
+     Fibonacci-Leiter ein: 5, 8, 13, 21, 34. Sie waechst nicht Tag fuer Tag,
+     sondern springt eine Stufe, sobald der Lauf die alte sprengt — und die
+     leeren Punkte am Anfang sind der Weg bis dahin. 34 ist eine Stufe ueber
+     den 28 Tagen der Kur: die Kur passt ganz hinein, und die letzte Stufe
+     ueberlebt ihr Ende. Danach uebernimmt die Heatmap.
+
+     Der Lauf toleriert einen einzelnen Leertag (wie personStreak); der ist
+     dann als leerer Punkt zu sehen, statt die Kette zu beenden. */
+  var LEITER = [5, 8, 13, 21, 34];
   function kettenFenster(pid, bis){
-    var d = bis, luecke = 0, weit = 0;
-    for(var i=0;i<28;i++){
+    var d = bis, luecke = 0, weit = 0, max = LEITER[LEITER.length-1];
+    for(var i=0;i<max;i++){
       if(dabei(d, pid)){ luecke = 0; weit = i + 1; }
       else { luecke++; if(luecke >= 2) break; }
       d = shift(d,-1);
     }
-    return Math.max(7, weit);
+    for(var j=0;j<LEITER.length;j++) if(LEITER[j] >= weit) return LEITER[j];
+    return max;
   }
 
   /* Gestern nichts, heute noch nichts — der Moment, in dem es kippt. */

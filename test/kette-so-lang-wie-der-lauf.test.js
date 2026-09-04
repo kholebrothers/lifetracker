@@ -5,9 +5,10 @@
  * Die sieben waren eine Gewohnheit aus dem Kalender, kein Argument — die
  * Straehne lief weiter, die Kette hoerte auf. Beobachtet als: unlogisch.
  *
- * Die Kette reicht jetzt so weit zurueck wie der Lauf: mindestens eine
- * Woche, hoechstens die vier Wochen der Kur. Ein einzelner Leertag beendet
- * sie nicht — genau wie bei der Straehne —, er steht als leerer Punkt drin.
+ * Die Kette deckt jetzt immer den ganzen Lauf ab und rastet dabei auf der
+ * Fibonacci-Leiter ein: 5, 8, 13, 21, 34. Die leeren Punkte am Anfang sind
+ * der Weg zur naechsten Stufe. Ein einzelner Leertag beendet sie nicht —
+ * genau wie bei der Straehne —, er steht als leerer Punkt drin.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -55,28 +56,35 @@ async function hero(tage, luecken) {
   };
 }
 
-test("Zehn Tage am Stueck: zehn Punkte, keine sieben", async () => {
+test("Zehn Tage am Stueck: die Stufe darueber, nicht sieben Punkte", async () => {
   const k = await hero(10);
-  assert.strictEqual(k.punkte, 10, "die Kette hoert nicht vor dem Lauf auf");
-  assert.strictEqual(k.voll, 10);
-  assert.ok(/10 von 10 Tagen/.test(k.sub), "und die Zahl daneben sagt dasselbe");
-  assert.ok(/Letzte 10 Tage/.test(k.label), "auch fuer den Screenreader");
+  assert.strictEqual(k.punkte, 13, "der Lauf passt ganz hinein, die Stufe ist 13");
+  assert.strictEqual(k.voll, 10, "und die drei davor stehen leer davor");
+  assert.ok(/10 von 13 Tagen/.test(k.sub), "die Zahl daneben sagt dasselbe Fenster");
+  assert.ok(/Letzte 13 Tage/.test(k.label), "auch fuer den Screenreader");
 });
 
-test("Eine Woche ist die Untergrenze", async () => {
+test("Genau auf einer Stufe springt sie nicht weiter", async () => {
+  const k = await hero(8);
+  assert.strictEqual(k.punkte, 8, "acht Tage fuellen die Acht aus");
+  assert.strictEqual(k.voll, 8, "kein leerer Punkt davor");
+});
+
+test("Fuenf ist die unterste Stufe", async () => {
   const k = await hero(3);
-  assert.strictEqual(k.punkte, 7, "kurze Laeufe stehen weiter in ihrer Woche");
+  assert.strictEqual(k.punkte, 5, "kurze Laeufe haben trotzdem etwas Kette");
   assert.strictEqual(k.voll, 3);
-  assert.ok(/3 von 7 Tagen/.test(k.sub));
+  assert.ok(/3 von 5 Tagen/.test(k.sub));
 });
 
-test("Die Kur ist die Obergrenze", async () => {
+test("34 ist die letzte Stufe — eine ueber der Kur", async () => {
   const k = await hero(40);
-  assert.strictEqual(k.punkte, 28, "vier Wochen, dann uebernimmt die Heatmap");
+  assert.strictEqual(k.punkte, 34, "die 28 Tage der Kur passen hinein, dann Schluss");
+  assert.strictEqual(k.voll, 34, "danach uebernimmt die Heatmap");
 });
 
 test("Ein Leertag beendet die Kette nicht, er steht drin", async () => {
-  const k = await hero(12, [3]);           // vorgestern-vorgestern war nichts
-  assert.strictEqual(k.punkte, 12, "der Lauf reicht darueber hinweg");
+  const k = await hero(12, [3]);           // vor vier Tagen war nichts
+  assert.strictEqual(k.punkte, 13, "der Lauf reicht darueber hinweg");
   assert.strictEqual(k.voll, 11, "und der leere Tag bleibt sichtbar leer");
 });
