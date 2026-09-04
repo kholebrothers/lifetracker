@@ -46,7 +46,7 @@ test("Der Trenner klebt am Satz davor", async () => {
   assert.ok(sub, "die Unterzeile steht");
 
   const roh = sub[1];
-  assert.ok(/7 von 7 Tagen/.test(roh), "der Nachsatz ist da");
+  assert.ok(/\d+ von \d+ Tagen/.test(roh), "der Nachsatz ist da");
   assert.ok(/<span class="sieben">/.test(roh),
     "der Nachsatz ist ein eigenes Stueck und bricht als Ganzes um");
   assert.ok(/\u00a0\u00b7 /.test(roh),

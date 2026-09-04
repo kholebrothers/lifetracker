@@ -310,9 +310,29 @@
 
   /* An wie vielen der letzten sieben Tage war jemand da? */
   function letzteSieben(pid, bis){
+    return dabeiIn(pid, bis, 7);
+  }
+  function dabeiIn(pid, bis, tage){
     var n = 0;
-    for(var i=0;i<7;i++) if(dabei(shift(bis,-i), pid)) n++;
+    for(var i=0;i<tage;i++) if(dabei(shift(bis,-i), pid)) n++;
     return n;
+  }
+
+  /* Wie viele Tage die Kette zeigt. Sieben Punkte waren eine Gewohnheit aus
+     dem Kalender, kein Argument: daneben stand "8 Tage dabei" und zaehlte
+     weiter, als die Kette laengst aufhoerte — zwei Zahlen zum selben Lauf,
+     die sich widersprachen. Die Kette reicht deshalb genau so weit zurueck
+     wie die Straehne, mindestens eine Woche, hoechstens die vier Wochen der
+     Kur. Der Lauf toleriert einen einzelnen Leertag (wie personStreak); der
+     ist dann als leerer Punkt zu sehen, statt die Kette zu beenden. */
+  function kettenFenster(pid, bis){
+    var d = bis, luecke = 0, weit = 0;
+    for(var i=0;i<28;i++){
+      if(dabei(d, pid)){ luecke = 0; weit = i + 1; }
+      else { luecke++; if(luecke >= 2) break; }
+      d = shift(d,-1);
+    }
+    return Math.max(7, weit);
   }
 
   /* Gestern nichts, heute noch nichts — der Moment, in dem es kippt. */
@@ -2246,7 +2266,8 @@
     var done = doneCount(viewDate, me);
     var st = personStreak(me);
     h.push('<section class="hero" id="hero">');
-    var sieben = letzteSieben(me, t);
+    var fenster = kettenFenster(me, t);
+    var dabeiTage = dabeiIn(me, t, fenster);
     h.push('<div class="streak' + (st ? " an" : "") + '">' +
       '<span class="n">' + st + '</span>' +
       '<span class="u">' + (st === 1 ? "Tag<br>dabei" : "Tage<br>dabei") + '</span></div>');
@@ -2255,13 +2276,14 @@
       // Der Trenner darf nicht als erstes Zeichen einer Zeile stehen: beim
       // Umbruch sah der Punkt aus wie ein Aufzaehlungszeichen vor dem Nichts.
       // Geschuetztes Leerzeichen davor, der Rest wandert als Ganzes mit.
-      (viewDate === t ? '<span class="sieben">\u00a0· ' + sieben + ' von 7 Tagen</span>' : '') + '</span>');
+      (viewDate === t ? '<span class="sieben">\u00a0· ' + dabeiTage +
+        ' von ' + fenster + ' Tagen</span>' : '') + '</span>');
 
-    // Die letzten sieben Tage als Kette: dabei gewesen oder nicht. title allein
-    // reicht nicht — auf dem Handy gibt es kein Hovern. Die Kette sagt deshalb
-    // als Ganzes, was sie zeigt; die Punkte darin sind nur noch Farbe.
+    // Die Tage des laufenden Laufs als Kette: dabei gewesen oder nicht. title
+    // allein reicht nicht — auf dem Handy gibt es kein Hovern. Die Kette sagt
+    // deshalb als Ganzes, was sie zeigt; die Punkte darin sind nur noch Farbe.
     var kette = [], ketteText = [];
-    for(var ci=6; ci>=0; ci--){
+    for(var ci=fenster-1; ci>=0; ci--){
       var cd = shift(t,-ci), da = dabei(cd,me);
       kette.push('<span class="dot' + (da ? " voll" : "") + (cd===t ? " heute" : "") +
         '" style="' + (da ? "background:" + colorOf(me) : "") + '" ' +
@@ -2270,7 +2292,7 @@
       ketteText.push(DOW[parse(cd).getDay()] + " " + (da ? "dabei" : "nicht"));
     }
     h.push('<div class="chain" role="img" aria-label="' +
-      esc("Letzte sieben Tage: " + ketteText.join(", ")) + '">' + kette.join("") + '</div>');
+      esc("Letzte " + fenster + " Tage: " + ketteText.join(", ")) + '">' + kette.join("") + '</div>');
 
     h.push('<div class="chips">');
     var ts = teamStreak();
