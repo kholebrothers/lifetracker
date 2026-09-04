@@ -14,13 +14,17 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ladeBild, malen, farbzahl, lebendigkeit } = require("./bild-laden.js");
+const { ladeBild, malen, lebendigkeit } = require("./bild-laden.js");
 
 const lies = (p) => fs.readFileSync(path.join(__dirname, "..", "public", p), "utf8");
 
+// Das Halsband hat zwei Toene: die Flaeche und ihre Schattenseite.
+const BANDTOENE = ["--cat-c", "--cat-c2"];
+const bandpixel = (striche) => striche.filter((s) => BANDTOENE.includes(s.farbe));
+
 test("Der Schmuck kommt Stufe fuer Stufe dazu", () => {
   const B = ladeBild();
-  const band = (stufe) => farbzahl(malen(B, { spiel: stufe }), "--cat-c");
+  const band = (stufe) => bandpixel(malen(B, { spiel: stufe })).length;
 
   // Sieben Pixel, nicht neun: die Halszeile ist x7..15, ihre beiden Randpixel
   // sind Kontur. Wer die ueberpinselt, schneidet die Silhouette durch — das
@@ -34,10 +38,44 @@ test("Der Schmuck kommt Stufe fuer Stufe dazu", () => {
   for (let s = 1; s <= 3; s++) assert.ok(band(s) >= band(s - 1), "Stufe " + s);
 });
 
+test("Das Halsband liegt um einen Hals, es ist kein Strich", () => {
+  // Vorher waren es sieben Pixel in einer einzigen Zeile, alle im selben Ton.
+  const B = ladeBild();
+  const p = bandpixel(malen(B, { spiel: 1 }));
+
+  const zeilen = new Set(p.map((s) => s.y));
+  assert.ok(zeilen.size > 1, "alle Bandpixel liegen auf einer Linie");
+  assert.ok(p.some((s) => s.farbe === "--cat-c2"), "das Band hat keine Schattenseite");
+
+  // Der tiefste Punkt ist die Kehle, und die dreht sich mit dem Blick mit.
+  const kehle = (blick) => {
+    const q = bandpixel(malen(B, { spiel: 1, pose: blick }));
+    const unten = Math.max(...q.map((s) => s.y));
+    return Math.min(...q.filter((s) => s.y === unten).map((s) => s.x));
+  };
+  assert.ok(kehle("peek-l") < kehle("sit"), "Blick nach links zieht die Kehle nicht mit");
+  assert.ok(kehle("peek-r") > kehle("sit"), "Blick nach rechts zieht die Kehle nicht mit");
+});
+
+test("Der Schmuck atmet mit dem Kopf", () => {
+  // Der Kopf sinkt beim Ausatmen um ein Pixel. Lag das Band starr auf Zeile 8,
+  // deckte es genau die Kinnzeile zu — die Bewegung verschwand darunter.
+  const B = ladeBild();
+  const oben = new Set();
+  const wangen = new Set();
+  for (let i = 0; i < 12 * 60; i++) {
+    const striche = malen(B, { spiel: 2 }, i / 60);
+    oben.add(Math.min(...bandpixel(striche).map((s) => s.y)));
+    wangen.add(Math.min(...striche.filter((s) => s.farbe === "--cat-b").map((s) => s.y)));
+  }
+  assert.ok(oben.size > 1, "das Halsband steht still, waehrend der Kopf sich bewegt");
+  assert.ok(wangen.size > 1, "die Wangen bleiben stehen, waehrend der Kopf sich bewegt");
+});
+
 test("Schmuck sitzt am Kopf, also nur bei den Sitzposen", () => {
   const B = ladeBild();
   for (const pose of ["walk", "luft", "kante", "duck"]) {
-    assert.strictEqual(farbzahl(malen(B, { pose, spiel: 3 }), "--cat-c"), 0,
+    assert.strictEqual(bandpixel(malen(B, { pose, spiel: 3 })).length, 0,
       pose + " traegt ein Halsband, obwohl der Kopf woanders sitzt");
   }
 });

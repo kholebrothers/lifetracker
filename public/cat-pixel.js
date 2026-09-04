@@ -49,13 +49,7 @@ window.KatzeBild = (function(){
   var ZZZ = ["DDD", "..D", ".D.", "D..", "DDD"];
   var SCHLEIFE = ["B.B", ".B.", "B.B"];      /* nach zehn Streicheleinheiten */
   /* Der Schmuck kommt mit der Kur dazu: Halsband ab Stufe 1, Wangen ab 2,
-     Anhaenger ab 3. Er sitzt am Hals — Zeile 8 der Sitzpose, die schmalste
-     Koerperzeile, direkt unter dem Kopf. */
-  /* Sieben breit, nicht neun: die Halszeile ist x7..15, und ihre beiden
-     Randpixel sind Kontur. Wer die ueberpinselt, schneidet die Silhouette
-     durch — das Band sah dann aus wie ein Strich quer durch die Katze. */
-  var HALSBAND  = ["CCCCCCC"];
-  var ANHAENGER = ["C"];
+     Anhaenger ab 3. Das Band steht weiter unten bei bauHalsband(). */
 
   /* ---- Werkzeug ------------------------------------------------- */
   function norm(rows){
@@ -299,9 +293,14 @@ window.KatzeBild = (function(){
     "peek-r":   {art:"sitz", dreh:2}
   };
 
+  /* Wo der Kopf gerade sitzt — bild() rechnet es aus, zeichne() haengt den
+     Schmuck daran. */
+  var hals = null;
+
   function bild(zu, t){
     var p = POSEN[zu.pose] || POSEN.sit;
     var spiel = zu.spiel || 0;
+    hals = null;
     var schwung = Math.max(0, Math.min(1, zu.schwung || 0));
     if(p.art === "nichts") return null;
     if(p.art === "schwanz"){
@@ -376,6 +375,7 @@ window.KatzeBild = (function(){
       zuck = zp < 0.34 ? 1 : zp < 0.60 ? 2 : 0;
     }
     var dreh = p.dreh !== undefined ? p.dreh : (zu.blick | 0);
+    hals = {dy: dy, dreh: dreh};
     return gemerkt(["z", ohren, augen, p.gelegt ? 1 : 0, Math.round(winkel), dreh, dy, zuck].join("|"),
       function(){
         return bauSitz({ohren:ohren, augen:augen, maul:"zu", gelegt:p.gelegt,
@@ -383,9 +383,37 @@ window.KatzeBild = (function(){
       });
   }
 
+  /* ---- Halsband -------------------------------------------------- */
+  /* Es war ein Strich: sieben Pixel in einer Zeile, immer an derselben
+     Stelle. Damit lag es quer ueber der Kinnzeile, und wenn die Katze beim
+     Atmen den Kopf senkte, verschwand die Bewegung darunter — der Kopf ging
+     runter, das Band blieb stehen und deckte genau die Zeile zu, die sich
+     bewegt hatte.
+     Jetzt liegt es um einen runden Hals: die Kehle haengt tiefer als die
+     Enden, und dieser tiefste Punkt wandert mit dem Blick. Der linke Rand
+     und die Kehle stehen im Schatten (Ton c) — dieselbe Regel wie beim Fell,
+     dunkler nach links und unten. Gezeichnet wird es unter dem Kopf, mit
+     demselben Versatz wie er, damit beide zusammen atmen. */
+  /* Sieben breit, nicht neun: die Halszeile ist x7..15, und ihre beiden
+     Randpixel sind Kontur. Wer die ueberpinselt, schneidet die Silhouette
+     durch — das Band sah dann aus wie ein Strich quer durch die Katze. */
+  function bauHalsband(dreh, anhaenger){
+    var kehle = 3 + (dreh > 1 ? 1 : dreh < -1 ? -1 : 0);
+    var rows = [], y, x;
+    for(y=0;y<3;y++){ var z = []; for(x=0;x<7;x++) z.push("."); rows.push(z); }
+    for(x=0;x<7;x++){
+      var tief = x === kehle;
+      rows[tief ? 1 : 0][x] = (tief || x === 0) ? "c" : "C";
+    }
+    if(anhaenger) rows[2][kehle] = "C";
+    var out = [];
+    for(y=0;y<3;y++) out.push(rows[y].join(""));
+    return out;
+  }
+
   /* ---- Farben ---------------------------------------------------- */
   var FARBSCHLUESSEL = {D:"--cat-o", m:"--cat-s", g:"--cat-f", K:"--cat-k",
-                        B:"--cat-b", C:"--cat-c"};
+                        B:"--cat-b", C:"--cat-c", c:"--cat-c2"};
   var farben = null;
   function farbenLesen(){
     var cs = getComputedStyle(document.documentElement);
@@ -455,10 +483,13 @@ window.KatzeBild = (function(){
        Streicheln — sie ist verdient, nicht abgesessen. */
     if(pp.art === "sitz"){
       var stufe = zu.spiel | 0;
-      if(stufe >= 1) malen(ctx, HALSBAND,  LINKS + 8,  oy + 8, s);
-      if(stufe >= 3) malen(ctx, ANHAENGER, LINKS + 11, oy + 9, s);
-      if(zu.schleife) malen(ctx, SCHLEIFE, LINKS + 6, oy + 1, s);
-      if(stufe >= 2) malen(ctx, ["B..B"], LINKS + 8, oy + 7, s);
+      /* Aller Schmuck haengt am Kopf, also muss er mitgehen, wenn der Kopf
+         beim Atmen sinkt — sonst malt er die Bewegung wieder zu. */
+      var h = hals || {dy: 0, dreh: 0};
+      if(stufe >= 1)
+        malen(ctx, bauHalsband(h.dreh, stufe >= 3), LINKS + 8, oy + 8 + h.dy, s);
+      if(zu.schleife) malen(ctx, SCHLEIFE, LINKS + 6, oy + 1 + h.dy, s);
+      if(stufe >= 2) malen(ctx, ["B..B"], LINKS + 8, oy + 7 + h.dy, s);
     }
     if(pp.zzz){
       for(var i=0;i<2;i++){

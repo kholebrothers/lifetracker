@@ -105,6 +105,16 @@ Sie taut über die vier Wochen auf, wie ihre Sätze auch (die haben je ein
 Die Schleife gehört nicht in diese Reihe: die gibt es nach zehn
 Streicheleinheiten, egal an welchem Tag. Sie ist verdient, nicht abgesessen.
 
+Das Halsband ist dabei kein Strich. Es lag einmal als sieben gleiche Pixel in
+einer festen Zeile — quer über der Kinnzeile, und wenn die Katze beim Ausatmen
+den Kopf senkte, deckte es genau die Zeile zu, die sich bewegt hatte. Jetzt
+baut `bauHalsband()` es um einen runden Hals: die Kehle hängt ein Pixel tiefer
+als die Enden, steht mitsamt dem linken Rand im Schatten (`--cat-c2`), und
+dieser tiefste Punkt wandert mit dem Blick. Der Anhänger hängt an der Kehle,
+nicht an einer festen Spalte. Gemalt wird der ganze Schmuck — Band, Wangen,
+Schleife — mit demselben Atemversatz wie der Kopf, damit er mitgeht statt die
+Bewegung zuzumalen.
+
 Die Stufe hängt als Klasse `spiel-0` … `spiel-3` am `#cat`; was daran sichtbar
 ist, steht im CSS, die Szenen dazu im JS. Laufen, Springen und Klettern sehen
 in jeder Stufe gleich aus — Schmuck sitzt an Kopf und Hals und wird deshalb nur
