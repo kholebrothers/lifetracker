@@ -132,6 +132,15 @@ aus der Flugbahn. Nicht angefasst.
 
 ## Bewusst so
 
+**Der Vorsatz nimmt nichts weg.** Die zweite Stufe neben dem Zwangsverbot ist
+rein additiv: eine Rückmeldung ist ein Häkchen (`bereit`) wie jedes andere,
+`dabei()` wurde nicht angefasst, und das Zwangsverbot bleibt auch während eines
+laufenden Vorsatzes in `dailyHabits()`. Damit kann kein Pfad in diesem Feature
+einen Tag von „zählt" auf „zählt nicht" drehen — der erste Test in
+`test/vorsatz.test.js` vergleicht genau das. Naheliegend wäre gewesen, den
+Freifahrtschein während eines Vorsatzes wegzunehmen; das wurde verworfen, weil
+es Strafe wäre statt Unterstützung. Siehe README, „Der Vorsatz".
+
 **Die Favoriten sind keine Bedingung mehr.** Sie hießen einmal „Minimum" und
 entschieden allein, ob ein Tag zählt. Heute hält **jedes** Häkchen den Tag; die
 Auswahl sortiert nur noch nach oben. Der Schlüssel in `settings` heißt weiter

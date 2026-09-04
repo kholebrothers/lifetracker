@@ -66,6 +66,61 @@ Dinge tat, bekam trotzdem „Gestern war frei" zu lesen. Heute zählt jedes
 Häkchen, und die Auswahl sortiert nur noch nach oben. Der Schlüssel heißt
 weiter `minimum`, damit die vorhandenen Zeilen ohne Wanderung passen.
 
+## Der Vorsatz
+
+Das Zwangsverbot ist die Grundeinstellung: nichts muss, kein Anspruch, kein
+Erwartungsdruck. Der **Vorsatz** ist die zweite Stufe daneben — nicht darüber.
+Abends darf man sich eine Sache für morgen vornehmen; morgen steht sie ganz
+oben, mit dem Wenn-dann-Satz, den es für jede Kleinigkeit schon gibt.
+
+Einlösen lässt er sich auf **zwei** Wegen:
+
+- **machen** — das Häkchen setzen, wie überall sonst
+- **aufschreiben** — vier Fragen: Was ist dazwischengekommen? Was hast du
+  stattdessen gemacht oder vorgezogen? Wie fühlst du dich damit? Und: wie
+  möchtest du morgen an die Sache gehen?
+
+Beides zählt den Tag. **Bereitschaft genügt** — das ist keine Formulierung,
+sondern die Regel, an der alles hier hängt. Die vierte Antwort steht am
+nächsten Tag als Anlauf oben auf der Karte, und weil der Vorsatz nach einer
+Rückmeldung weiterläuft, trägt er sich damit selbst in den nächsten Anlauf.
+
+Zum Auslaufen bringt ihn nur das Schweigen: ein Tag ohne Haken **und** ohne
+Zeile. Nicht das Nichtschaffen.
+
+Erst nach einem wirklich geschafften Durchgang fragt die App, wie es
+weitergeht — nochmal so viele Tage, oder einer mehr. Die Kette wird verdient,
+nicht im Voraus versprochen.
+
+### Warum das nicht das alte Minimum ist
+
+Der Vorsatz kann **keinen einzigen Tag entwerten**. `dabei()` bleibt
+unangetastet; die Rückmeldung ist ein ganz normales Häkchen (`bereit`) und
+steht in `dailyHabits()` wie das Zwangsverbot auch. Damit zählt der Tag über
+den vorhandenen Weg, ohne Sonderregel — es kommt etwas dazu, es geht nichts
+weg. Genau daran ist das `minimum` gescheitert: es lag als unbefristete,
+unsichtbare Bedingung über allen Tagen und ließ volle Tage leer aussehen.
+
+Zwei Fallen liegen dicht daneben, und beide sind bewusst umgangen:
+
+- Das Zwangsverbot bleibt **immer** in `dailyHabits()`, auch während ein
+  Vorsatz läuft. Nähme man es heraus, hörten alte Tage, an denen nur es stand,
+  rückwirkend auf zu zählen — derselbe Fehler in neuem Gewand.
+- Die Einladung darf nicht die Pflicht werden, die das Zwangsverbot abschaffen
+  sollte. Sie kommt deshalb nur abends, erst ab Kurtag zwei, und wer sie
+  weglegt, sieht sie an dem Tag nicht wieder.
+
+Gespeichert ist der Vorsatz als Einstellung `vorsatz` mit dem Wert
+`"<habit>,<tage>"`; das vorhandene `ab` trägt den ersten Tag, für den er gilt.
+Ein Tageseintrag ginge nicht — die API verbietet Einträge in der Zukunft, und
+ein Vorsatz für morgen ist genau das. Die vier Antworten liegen als
+Tageseinträge `v-was`, `v-statt`, `v-wie` und `v-plan` unter ihrem Tag; gezählt
+wird von ihnen keine, das tut allein das eine `bereit`.
+
+`test/vorsatz.test.js` hält das alles fest, angefangen bei dem, worauf es
+ankommt: fünf volle Tage werden mit laufendem Vorsatz genauso bewertet wie
+ohne.
+
 ## Was automatisch mitläuft
 
 Neben den Häkchen misst die App selbst, wann sie offen war: Zeit in der App,

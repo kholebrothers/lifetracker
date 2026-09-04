@@ -118,11 +118,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    Personenwahl (Blatt von unten)
    --------------------------------------------------------------- */
 .sheet-bg{
-  position:fixed;inset:0;z-index:40;background:rgba(12,14,10,.45);
+  position:fixed;inset:0;z-index:46;background:rgba(12,14,10,.45);
   backdrop-filter:blur(2px);animation:fade .18s ease;
 }
 .sheet{
-  position:fixed;left:0;right:0;bottom:0;z-index:41;
+  position:fixed;left:0;right:0;bottom:0;z-index:47;
   background:var(--surface);border-radius:var(--r-lg) var(--r-lg) 0 0;
   padding:20px 18px calc(24px + env(safe-area-inset-bottom));
   box-shadow:var(--shadow-lift);
@@ -209,6 +209,88 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .verbot.done .t{opacity:.65}
 .verbot .check{border-color:color-mix(in oklab,var(--berry) 50%,var(--line))}
 .verbot.done .check{background:var(--berry);border-color:var(--berry)}
+
+/* ---------------------------------------------------------------
+   Der Vorsatz
+
+   Das Zwangsverbot ist beerenfarben — es sagt, dass nichts muss. Der
+   Vorsatz nimmt Salbei, die Farbe der gesetzten Haken: er ist die
+   Richtung, in die es freiwillig weitergeht, nicht die Gegenkraft.
+   --------------------------------------------------------------- */
+.vorsatz{
+  border:1.5px solid color-mix(in oklab,var(--sage) 45%,var(--line));
+  background:color-mix(in oklab,var(--sage) 7%,var(--surface));
+  border-radius:var(--r-lg);padding:14px 17px 15px;
+  display:flex;flex-direction:column;gap:7px;
+}
+.vorsatz.leer{border-style:dashed;background:var(--surface)}
+.vorsatz.voll{background:color-mix(in oklab,var(--sage) 15%,var(--surface))}
+.vorsatz.offen{
+  border-color:var(--line);background:var(--surface);
+}
+.v-eyebrow{
+  display:flex;align-items:center;gap:8px;
+  font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--sage);font-weight:700;
+}
+.vorsatz.offen .v-eyebrow{color:var(--muted)}
+.v-von{
+  margin-left:auto;letter-spacing:.04em;font-variant-numeric:tabular-nums;
+  color:var(--muted);font-weight:600;
+}
+.v-name{
+  font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600;
+  line-height:1.25;text-wrap:balance;
+}
+.v-plan,.v-anlauf{font-size:13px;line-height:1.45;color:var(--sage);font-style:italic}
+.v-anlauf{
+  border-left:2px solid color-mix(in oklab,var(--sage) 40%,var(--line));
+  padding-left:10px;
+}
+.v-sub{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.v-frag{
+  font-size:13px;line-height:1.5;color:var(--muted);
+  border-top:1px dashed var(--line);padding-top:9px;
+}
+.v-frag b{color:var(--ink)}
+.v-notiz{
+  font-size:13.5px;line-height:1.5;background:var(--surface-2);
+  border-radius:var(--r-sm);padding:9px 11px;
+}
+/* Die Zeile ist dieselbe wie ueberall — nur ohne Kartenrand und ohne die
+   seitliche Polsterung, die hier die Karte schon mitbringt. */
+.vorsatz .row{border-top:0;padding-left:0;padding-right:0}
+.v-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.v-btns.weiter{margin-top:2px}
+.v-go{
+  background:var(--ink);color:var(--bg);border-radius:11px;
+  padding:10px 15px;font-size:14px;font-weight:700;
+}
+.v-go.mehr{background:var(--sage)}
+.v-lnk{
+  background:none;border:0;padding:8px 2px;font:inherit;font-size:12.5px;
+  color:var(--muted);text-decoration:underline;text-underline-offset:3px;
+  cursor:pointer;
+}
+.v-lnk.weg{margin-left:auto}
+
+/* Vier Felder werden auf einem Handy laenger als das Bild — der Bogen
+   scrollt deshalb in sich, statt oben hinauszuwachsen. Der Knopf klebt dabei
+   unten fest: er stand sonst am Ende des Scrollwegs, und wer gerade vier
+   Antworten getippt hat, soll nicht noch suchen muessen, wo sie hingehen. */
+.rucksheet{max-height:86vh;overflow-y:auto}
+.rucksheet .min-done{position:sticky;bottom:0}
+.rucksheet::after{
+  content:"";position:sticky;bottom:0;display:block;height:0;
+  box-shadow:0 -14px 18px -6px var(--surface);
+}
+.v-feld{display:flex;flex-direction:column;gap:5px}
+.v-feld > span{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.35}
+.v-feld textarea,.rucksheet textarea{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);
+  padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);resize:none;
+}
+.v-feld textarea:focus-visible{border-color:var(--sage);outline:none}
 
 /* ---------------------------------------------------------------
    Gruppen & Zeilen
@@ -624,6 +706,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    Die Katze
    --------------------------------------------------------------- */
 #cat{
+  /* Unter den Blaettern (46/47), ueber allem anderen. Sie lag einmal
+     darueber und lief quer durch den Rueckmeldebogen — vier Textfelder, in
+     die man gerade tippt, sind kein Spielplatz. */
   position:fixed;left:0;top:0;z-index:45;pointer-events:none;
   width:72px;height:56px;
   transition:transform .9s cubic-bezier(.33,.9,.35,1);

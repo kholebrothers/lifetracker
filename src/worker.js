@@ -202,7 +202,9 @@ async function putEntry(db, body) {
 }
 
 /**
- * Einstellungen: Startdatum, eigenes Minimum, Wenn-dann-Plaene, Unterschrift.
+ * Einstellungen: Startdatum, Favoriten, Wenn-dann-Plaene, Unterschrift und der
+ * Vorsatz fuer morgen. Der Vorsatz kann kein Tageseintrag sein: putEntry
+ * verbietet die Zukunft, und "morgen" ist genau die.
  * Anders als Tageseintraege haben sie kein Datum, unter dem sie liegen,
  * sondern ein "ab" — den Tag, ab dem sie gelten.
  */

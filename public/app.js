@@ -6,6 +6,26 @@
      ================================================================== */
   var VERBOT = {id:"kein-druck", name:"Kein Anspruch. Kein Erwartungsdruck. Nichts erreichen müssen."};
 
+  /* Der zweite Weg, einen Vorsatz einzuloesen: nicht geschafft, aber
+     hingeschaut. Ein Haekchen wie jedes andere — es steht in dailyHabits(),
+     also zaehlt der Tag ueber den ganz normalen Weg und dabei() braucht keine
+     Sonderregel. Genau daran ist das alte "Minimum" gescheitert: es hat Tage
+     entwertet. Hier kommt nur etwas dazu. */
+  var BEREIT = {id:"bereit", name:"Hingeschaut, statt es zu schaffen"};
+
+  /* Die vier Fragen des Rueckmeldebogens. Die letzte schaut nach vorn — ihre
+     Antwort steht am naechsten Tag als Anlauf oben auf der Karte. */
+  var RUECK = [
+    {id:"v-was",   frage:"Was ist dazwischengekommen?",
+                   platz:"Ein Termin, keine Zeit, schlicht vergessen …"},
+    {id:"v-statt", frage:"Was hast du stattdessen gemacht oder vorgezogen?",
+                   platz:"Was hat den Platz bekommen?"},
+    {id:"v-wie",   frage:"Wie fühlst du dich damit?",
+                   platz:"Ehrlich, nicht richtig."},
+    {id:"v-plan",  frage:"Wie möchtest du morgen an die Sache gehen?",
+                   platz:"Der nächste Anlauf …"}
+  ];
+
   /* Sortiert nach dem Tag, nicht nach Thema: was morgens dran ist, steht
      oben; was abends passt, unten. Die ids bleiben wie sie waren, damit
      alte Häkchen, Pläne und das Minimum weiter passen. */
@@ -135,6 +155,7 @@
     folgtHeute = d === today();
   }
   var othersOpen = false, sheetOpen = false, catStarted = false, minOpen = false, planFor = null;
+  var vorOpen = false, rueckFor = null;
   var flashOnce = {};
 
   try { me = localStorage.getItem("kur.me"); } catch(e){}
@@ -200,7 +221,7 @@
   var DAILY = null;
   function dailyHabits(){
     if(DAILY) return DAILY;
-    var out = [VERBOT];
+    var out = [VERBOT, BEREIT];
     GROUPS.forEach(function(g){
       g.habits.forEach(function(h){ if(h.type !== "weekly") out.push(h); });
     });
@@ -211,6 +232,7 @@
      anderen rohe ids statt Namen. */
   function habitById(hid){
     if(hid === VERBOT.id) return VERBOT;
+    if(hid === BEREIT.id) return BEREIT;
     var found = null;
     GROUPS.forEach(function(g){
       g.habits.forEach(function(h){ if(h.id === hid) found = h; });
@@ -369,6 +391,87 @@
   function plan(hid, pid){
     var v = setting(pid || me, "plan-" + hid);
     return typeof v === "string" ? v : "";
+  }
+
+  /* ---- Der Vorsatz ------------------------------------------------
+     Die zweite Stufe neben dem Zwangsverbot. Das Zwangsverbot bleibt, wo es
+     ist: es sagt, dass nichts muss. Der Vorsatz sagt, dass man sich abends
+     trotzdem eine Sache fuer morgen vornehmen darf — und dass es genuegt,
+     sich mit ihr zu beschaeftigen. Er laesst sich auf zwei Wegen einloesen:
+     machen, oder aufschreiben, was dazwischenkam. Beides zaehlt den Tag.
+
+     Keiner dieser Wege kann einen Tag entwerten. dabei() wird hier nicht
+     angefasst, es kommt nur ein Haekchen dazu (BEREIT). Das ist der ganze
+     Unterschied zum verworfenen "Minimum", das als unbefristete, unsichtbare
+     Bedingung ueber allen Tagen lag und volle Tage leer aussehen liess.
+
+     Gespeichert als Einstellung "vorsatz" mit dem Wert "<habit>,<tage>"; das
+     vorhandene "ab" traegt den ersten Tag, fuer den er gilt. Ein Tageseintrag
+     koennte das nicht — die API verbietet Eintraege in der Zukunft, und ein
+     Vorsatz fuer morgen ist genau das. */
+  function vorsatz(pid){
+    var s = settingAb(pid || me, "vorsatz");
+    if(!s || typeof s.wert !== "string") return null;
+    var teil = s.wert.split(","), hb = habitById(teil[0]);
+    if(!hb || hb.id === VERBOT.id || hb.id === BEREIT.id) return null;
+    var n = parseInt(teil[1], 10);
+    return {hb:hb, hid:hb.id, n:(n >= 1 && n <= 7) ? n : 1, ab:s.ab};
+  }
+  function vorsatzGetan(v, d, pid){
+    var val = get(d, pid || me, v.hid);
+    return v.hb.type === "count" ? val >= v.hb.target : !!val;
+  }
+  /* Wie steht es um ihn? Gerechnet wird bei jedem Render aus dem Log;
+     gespeichert ist nur die Verabredung.
+
+       morgen    — gesetzt, gilt ab morgen
+       laeuft    — heute ist er dran
+       erfuellt  — die vorgenommenen Tage stehen, er wartet auf eine Antwort
+       verfallen — ein Tag verging ohne Haken und ohne Zeile
+
+     Auslaufen laesst ihn das Schweigen, nicht das Nichtschaffen: wer schreibt,
+     nimmt ihn mit in den naechsten Tag. Das ist die ganze Idee — Bereitschaft
+     genuegt. */
+  function vorsatzStand(pid){
+    pid = pid || me;
+    var v = vorsatz(pid);
+    if(!v) return null;
+    var t = today();
+    if(v.ab > t) return {v:v, zustand:"morgen", getan:0};
+
+    var d = v.ab, getan = 0;
+    while(d < t){
+      if(vorsatzGetan(v, d, pid)){
+        getan++;
+        if(getan >= v.n) return {v:v, zustand:"erfuellt", getan:getan};
+      } else if(!get(d, pid, BEREIT.id)){
+        return {v:v, zustand:"verfallen", getan:getan, offen:d};
+      }
+      d = shift(d, 1);
+    }
+    if(vorsatzGetan(v, t, pid)){
+      getan++;
+      return {v:v, zustand:(getan >= v.n ? "erfuellt" : "laeuft"),
+              getan:getan, heuteGetan:true};
+    }
+    return {v:v, zustand:"laeuft", getan:getan, heuteGetan:false,
+            heuteGeschrieben:!!get(t, pid, BEREIT.id)};
+  }
+  /* Die letzte Antwort auf "wie gehst du morgen an die Sache" steht am
+     naechsten Tag oben auf der Karte — sonst waere sie nur abgelegt. */
+  function vorsatzAnlauf(pid){
+    var s = get(shift(today(),-1), pid || me, "v-plan");
+    return typeof s === "string" ? s : "";
+  }
+  function setzeVorsatz(hid, n, ab){
+    var wert = hid + "," + Math.max(1, Math.min(7, n || 1));
+    applyEinstellung(me, "vorsatz", wert, ab);
+    saveSetting(me, "vorsatz", wert, ab);
+    try { localStorage.removeItem("kur.vor.weg"); } catch(e){}
+  }
+  function loescheVorsatz(){
+    applyEinstellung(me, "vorsatz", undefined, today());
+    saveSetting(me, "vorsatz", undefined, today());
   }
 
   /* War jemand an dem Tag dabei? Genau eine Stelle entscheidet das.
@@ -1540,7 +1643,7 @@
       if(!me) return null;
       var jetzt = phase(), t = today();
       var offen = dailyHabits().filter(function(h){
-        return h.id !== VERBOT.id && !get(t, me, h.id);
+        return h.id !== VERBOT.id && h.id !== BEREIT.id && !get(t, me, h.id);
       });
       if(!offen.length) return null;
       var passend = offen.filter(function(h){
@@ -2111,6 +2214,8 @@
     if(sel) h.push('<span class="chip-s">✨ <b>' + sel + '</b> Selbst</span>');
     h.push('</div></div></section>');
 
+    h.push(vorsatzHtml());
+
     var vd = !!get(viewDate, me, VERBOT.id);
     h.push('<button class="verbot' + (vd?" done":"") + '" data-row="' + VERBOT.id +
       '" data-act="bool" data-h="' + VERBOT.id + '">' +
@@ -2188,7 +2293,8 @@
           var da = dabei(viewDate, p.id);
           var keys = Object.keys(e).filter(function(k){
             return k !== "app" && k !== "notiz" && k !== "pledge" && k !== "stups" &&
-                   k.indexOf("plan-") !== 0 && k !== "minimum";
+                   k.indexOf("plan-") !== 0 && k !== "minimum" &&
+                   k.indexOf("v-") !== 0;
           });
           h.push('<div class="other"><div class="hd">' +
             '<span class="dot" style="background:' + colorOf(p.id) + '"></span>' +
@@ -2223,6 +2329,8 @@
 
     if(sheetOpen) h.push(sheetHtml());
     if(minOpen) h.push(minSheetHtml());
+    if(vorOpen) h.push(vorSheetHtml());
+    if(rueckFor) h.push(rueckSheetHtml());
     if(planFor) h.push(planSheetHtml());
 
     root.innerHTML = h.join("");
@@ -2395,6 +2503,164 @@
         (cur ? '<button class="plan-del" data-act="plan-del">Löschen</button>' : '') +
         '<button class="min-done" data-act="plan-save">Merken</button>' +
       '</div></div>';
+  }
+
+  /* ---- Der Vorsatz in der Oberflaeche ------------------------------
+     Die Karte steht ueber dem Zwangsverbot und nur fuer heute. Wer in der
+     Heatmap zurueckblaettert, sieht dort den Tag, wie er war — eine Karte,
+     die "heute ist dran" sagt, hat an einem alten Tag nichts verloren. */
+  function vorsatzHtml(){
+    if(viewDate !== today()) return "";
+    var s = vorsatzStand(me);
+    if(!s) return vorsatzAngebotHtml();
+    var v = s.v, kopf, h;
+
+    if(s.zustand === "morgen"){
+      return '<section class="vorsatz kommt">' +
+        '<div class="v-eyebrow">Vorsatz für morgen</div>' +
+        '<div class="v-name">' + esc(v.hb.name) + '</div>' +
+        (plan(v.hid) ? '<div class="v-plan">„' + esc(plan(v.hid)) + '“</div>' : '') +
+        '<div class="v-btns">' +
+          '<button class="v-lnk" data-act="plan" data-h="' + v.hid + '">' +
+            (plan(v.hid) ? "Satz ändern" : "Wenn-dann-Satz") + '</button>' +
+          '<button class="v-lnk" data-act="vor-open">etwas anderes</button>' +
+          '<button class="v-lnk weg" data-act="vor-weg">weglegen</button>' +
+        '</div></section>';
+    }
+
+    if(s.zustand === "erfuellt"){
+      var wort = v.n === 1 ? "Geschafft." : v.n + " Tage in Folge. Geschafft.";
+      h = ['<section class="vorsatz voll">',
+        '<div class="v-eyebrow">Vorsatz · gehalten</div>',
+        '<div class="v-name">' + esc(v.hb.name) + '</div>',
+        '<p class="v-sub">' + wort + ' Wie soll es weitergehen?</p>',
+        '<div class="v-btns weiter">'];
+      h.push('<button class="v-go" data-act="vor-nochmal" data-n="' + v.n + '">' +
+        (v.n === 1 ? "Nochmal einen Tag" : "Nochmal " + v.n + " Tage") + '</button>');
+      if(v.n < 7) h.push('<button class="v-go mehr" data-act="vor-nochmal" data-n="' +
+        (v.n + 1) + '">' + (v.n + 1) + ' Tage in Folge</button>');
+      h.push('<button class="v-lnk" data-act="vor-open">etwas anderes</button>');
+      h.push('<button class="v-lnk weg" data-act="vor-weg">das reicht</button>');
+      h.push('</div></section>');
+      return h.join("");
+    }
+
+    if(s.zustand === "verfallen"){
+      var gestern = s.offen === shift(today(), -1);
+      h = ['<section class="vorsatz offen">',
+        '<div class="v-eyebrow">Vorsatz</div>',
+        '<div class="v-name">' + esc(v.hb.name) + '</div>',
+        '<p class="v-sub">Am ' + esc(longDate(s.offen)) + ' ist er offen geblieben — ' +
+          'ohne Haken und ohne Zeile. Das ist in Ordnung.</p>',
+        '<div class="v-btns weiter">'];
+      if(gestern) h.push('<button class="v-go" data-act="rueck-open" data-d="' +
+        s.offen + '">Noch kurz aufschreiben</button>');
+      h.push('<button class="v-lnk" data-act="vor-nochmal" data-n="' + v.n +
+        '">nochmal morgen</button>');
+      h.push('<button class="v-lnk weg" data-act="vor-weg">weglegen</button>');
+      h.push('</div></section>');
+      return h.join("");
+    }
+
+    // laeuft: heute ist er dran.
+    kopf = 'Vorsatz' + (v.n > 1
+      ? '<span class="v-von">Tag ' + Math.min(v.n, s.getan + 1) + ' von ' + v.n + '</span>'
+      : '');
+    h = ['<section class="vorsatz an' + (s.heuteGetan ? " getan" : "") + '">',
+      '<div class="v-eyebrow">' + kopf + '</div>'];
+
+    var anlauf = vorsatzAnlauf(me);
+    if(anlauf && !s.heuteGetan)
+      h.push('<div class="v-anlauf">Gestern notiert: „' + esc(anlauf) + '“</div>');
+
+    h.push(rowHtml(v.hb));
+
+    if(s.heuteGetan){
+      h.push('<p class="v-sub">Eingelöst.</p>');
+    } else if(s.heuteGeschrieben){
+      var zeilen = RUECK.map(function(f){ return get(viewDate, me, f.id); })
+        .filter(function(x){ return typeof x === "string" && x; });
+      h.push('<div class="v-notiz">' + esc(zeilen[0] || "Aufgeschrieben.") + '</div>');
+      h.push('<div class="v-btns"><button class="v-lnk" data-act="rueck-open">ändern</button>' +
+        '</div>');
+    } else {
+      h.push('<div class="v-frag"><b>Bereitschaft genügt.</b> Wenn es heute nicht ' +
+        'geht, schreib kurz auf, was dazwischenkam — der Tag zählt genauso.</div>');
+      h.push('<div class="v-btns"><button class="v-go" data-act="rueck-open">' +
+        'Aufschreiben</button></div>');
+    }
+    h.push('</section>');
+    return h.join("");
+  }
+
+  /* Das Angebot kommt abends und nur, wenn keiner laeuft. Es darf nicht die
+     Pflicht werden, die diese App abschaffen wollte: wer es weglegt, sieht es
+     an diesem Tag nicht wieder, und vor Kurtag zwei gar nicht. */
+  function vorsatzAngebotHtml(){
+    var p = phase();
+    if(p !== "abend" && p !== "nacht") return "";
+    if(dayNumber(today()) < 2) return "";
+    try { if(localStorage.getItem("kur.vor.weg") === today()) return ""; } catch(e){}
+    return '<section class="vorsatz leer">' +
+      '<div class="v-eyebrow">Vorsatz für morgen</div>' +
+      '<p class="v-sub">Eine Sache, die du dir für morgen vornimmst. Schaffst du ' +
+      'sie nicht, reicht es, kurz aufzuschreiben, was dazwischenkam — ' +
+      '<b>Bereitschaft genügt</b>.</p>' +
+      '<div class="v-btns"><button class="v-go" data-act="vor-open">Aussuchen</button>' +
+      '<button class="v-lnk weg" data-act="vor-weg">heute nicht</button></div>' +
+      '</section>';
+  }
+
+  /* Aussuchen: Favoriten zuerst, danach der Tag von morgens bis abends. */
+  function vorSheetHtml(){
+    var akt = vorsatz(me), fav = minimum(me);
+    var h = ['<div class="sheet-bg" data-act="close-vor"></div><div class="sheet vorsheet">'];
+    h.push('<h2>Vorsatz für morgen</h2>');
+    h.push('<p class="min-lead">Eine Sache. Klein halten — es geht ums Hinschauen, ' +
+      'nicht ums Abhaken.</p>');
+    h.push('<div class="min-list">');
+    function chip(hb){
+      var an = akt && akt.hid === hb.id;
+      h.push('<button class="min-chip' + (an ? " on" : "") + '" data-act="vor-pick" data-h="' +
+        hb.id + '" aria-pressed="' + !!an + '">' + esc(hb.name) + '</button>');
+    }
+    if(fav.length){
+      h.push('<div class="min-g">Favoriten</div>');
+      fav.forEach(function(id){ var hb = habitById(id); if(hb) chip(hb); });
+    }
+    GROUPS.forEach(function(g){
+      var passend = g.habits.filter(function(hb){
+        return hb.type !== "weekly" && fav.indexOf(hb.id) < 0;
+      });
+      if(!passend.length) return;
+      h.push('<div class="min-g">' + esc(g.title) + '</div>');
+      passend.forEach(chip);
+    });
+    h.push('</div>');
+    h.push('<button class="min-done" data-act="close-vor">Später</button>');
+    h.push('</div>');
+    return h.join("");
+  }
+
+  /* Der Rueckmeldebogen. Vier Fragen, keine davon Pflicht — die letzte schaut
+     nach vorn und wird morgen wieder oben stehen. */
+  function rueckSheetHtml(){
+    var d = rueckFor, v = vorsatz(me);
+    var h = ['<div class="sheet-bg" data-act="close-rueck"></div>' +
+      '<div class="sheet rucksheet">'];
+    h.push('<h2>Bereitschaft genügt.</h2>');
+    h.push('<p class="min-lead">' + (v ? '<b>' + esc(v.hb.name) + '</b> — nicht geschafft. ' : '') +
+      'Hinzuschauen ist genauso viel wert wie das Abhaken; der Tag zählt danach. ' +
+      'Ein Satz reicht, und kein Feld muss.</p>');
+    RUECK.forEach(function(f){
+      var cur = get(d, me, f.id);
+      h.push('<label class="v-feld"><span>' + esc(f.frage) + '</span>' +
+        '<textarea id="' + f.id + '" maxlength="280" rows="2" placeholder="' +
+        esc(f.platz) + '">' + esc(typeof cur === "string" ? cur : "") + '</textarea></label>');
+    });
+    h.push('<button class="min-done" data-act="rueck-save">Merken</button>');
+    h.push('</div>');
+    return h.join("");
   }
 
   /* Der Auswahlbogen. */
@@ -2733,6 +2999,46 @@
     }
     if(!me) return;
 
+    if(act === "vor-open"){ vorOpen = true; render(); return; }
+    if(act === "close-vor"){ vorOpen = false; render(); return; }
+    if(act === "vor-pick"){
+      setzeVorsatz(el.getAttribute("data-h"), 1, shift(today(), 1));
+      vorOpen = false;
+      render();
+      flash("Für morgen vorgemerkt.", false, 2600);
+      return;
+    }
+    if(act === "vor-nochmal"){
+      var vn = vorsatz(me);
+      if(!vn) return;
+      setzeVorsatz(vn.hid, +el.getAttribute("data-n") || 1, shift(today(), 1));
+      render();
+      flash("Für morgen vorgemerkt.", false, 2600);
+      return;
+    }
+    /* Weglegen ist kein Scheitern und wird deshalb nicht gefeiert und nicht
+       vermerkt. Der Tagesstempel sorgt nur dafuer, dass das Angebot heute
+       nicht gleich wieder dasteht. */
+    if(act === "vor-weg"){
+      if(vorsatz(me)) loescheVorsatz();
+      try { localStorage.setItem("kur.vor.weg", today()); } catch(e){}
+      render();
+      return;
+    }
+    if(act === "rueck-open"){
+      rueckFor = el.getAttribute("data-d") || today();
+      render();
+      var rf = root.querySelector("#v-was");
+      if(rf) rf.focus();
+      return;
+    }
+    /* Auch das Tippen neben den Bogen speichert. Beim Wenn-dann-Plan ist ein
+       verworfenes Feld zu verschmerzen; hier waeren es vier, und wer gerade
+       aufgeschrieben hat, warum es nicht ging, soll das nicht ein zweites Mal
+       tun muessen. */
+    if(act === "close-rueck"){ rueckSpeichern(false); return; }
+    if(act === "rueck-save"){ rueckSpeichern(true); return; }
+
     if(act === "bool"){
       var was = !!get(viewDate,me,hid);
       change(hid, was ? undefined : true, !was);
@@ -2807,6 +3113,35 @@
   });
 
   /* Ein Haken: erst eintragen, dann feiern. */
+  /* Schreibt den Rueckmeldebogen weg. Leere Felder loeschen ihre Zeile. */
+  function rueckSpeichern(gefeiert){
+    var rd = rueckFor || today(), etwas = false;
+    RUECK.forEach(function(f){
+      var feld = root.querySelector("#" + f.id);
+      if(!feld) return;
+      var txt = String(feld.value || "").trim().slice(0,280);
+      if(txt) etwas = true;
+      if(txt === (get(rd, me, f.id) || "")) return;
+      applyLocal(rd, me, f.id, txt || undefined);
+      save(rd, me, f.id, txt || undefined);
+    });
+    /* Ein Haekchen, nicht vier: der Tag zaehlt einmal, egal wie viele Felder
+       stehen — sonst meldete die Anzeige vier Kleinigkeiten fuer eine einzige
+       Rueckmeldung. Bleibt alles leer, bleibt auch das Haekchen weg; ein bloss
+       geoeffneter Bogen ist noch keine Antwort. */
+    var vorher = !!get(rd, me, BEREIT.id);
+    if(etwas !== vorher){
+      applyLocal(rd, me, BEREIT.id, etwas ? true : undefined);
+      save(rd, me, BEREIT.id, etwas ? true : undefined);
+    }
+    rueckFor = null;
+    render();
+    if(etwas && gefeiert && !vorher){
+      flash("Notiert. Der Tag zählt.", false, 3000);
+      cat.cheer(doneCount(rd, me), root.querySelector(".vorsatz"));
+    }
+  }
+
   function change(hid, val, positive){
     tagPruefen();
     applyLocal(viewDate, me, hid, val);
