@@ -2252,7 +2252,10 @@
       '<span class="u">' + (st === 1 ? "Tag<br>dabei" : "Tage<br>dabei") + '</span></div>');
     h.push('<div class="txt"><span class="line">' + tagLine(done, st, viewDate === t) + '</span>' +
       '<span class="sub">' + tagSub(done, viewDate === t) +
-      (viewDate === t ? ' · ' + sieben + ' von 7 Tagen' : '') + '</span>');
+      // Der Trenner darf nicht als erstes Zeichen einer Zeile stehen: beim
+      // Umbruch sah der Punkt aus wie ein Aufzaehlungszeichen vor dem Nichts.
+      // Geschuetztes Leerzeichen davor, der Rest wandert als Ganzes mit.
+      (viewDate === t ? '<span class="sieben">\u00a0· ' + sieben + ' von 7 Tagen</span>' : '') + '</span>');
 
     // Die letzten sieben Tage als Kette: dabei gewesen oder nicht. title allein
     // reicht nicht — auf dem Handy gibt es kein Hovern. Die Kette sagt deshalb
