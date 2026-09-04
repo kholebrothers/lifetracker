@@ -129,6 +129,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   display:flex;flex-direction:column;gap:14px;
   animation:rise .26s cubic-bezier(.2,.9,.3,1);
   max-width:640px;margin:0 auto;
+  /* Kein Blatt waechst oben aus dem Bild. Der Rueckmeldebogen hat vier
+     Felder, der Auswahlbogen dreissig Kleinigkeiten — beide waren laenger
+     als ein Handy hoch ist, und die Ueberschrift stand dann ausserhalb. */
+  max-height:88vh;overflow-y:auto;
+}
+/* Der Abschlussknopf klebt dabei unten fest, statt am Ende des Scrollwegs zu
+   stehen: wer gerade vier Antworten getippt hat, soll nicht noch suchen
+   muessen, wo sie hingehen. */
+.sheet .min-done{position:sticky;bottom:0}
+.sheet::after{
+  content:"";position:sticky;bottom:0;display:block;height:0;
+  box-shadow:0 -14px 18px -6px var(--surface);
 }
 .sheet h2{font-family:Fraunces,Georgia,serif;font-size:21px;margin:0;font-weight:600}
 .sheet .who-list{display:flex;flex-direction:column;gap:8px}
@@ -190,61 +202,54 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @keyframes blitz{from{opacity:.9}to{opacity:0}}
 
 /* ---------------------------------------------------------------
-   Zwangsverbot
-   --------------------------------------------------------------- */
-.verbot{
-  width:100%;text-align:left;border-radius:var(--r-lg);padding:16px 18px;
-  border:1.5px solid var(--berry);background:color-mix(in oklab,var(--berry) 9%,var(--surface));
-  display:flex;align-items:center;gap:14px;min-height:var(--tap);
-}
-/* Beide sind spans und lagen deshalb in derselben Zeile — "ZWANGSVERBOT"
-   klebte am Satz. Das margin-top darunter war schon immer als Abstand
-   zwischen zwei Zeilen gemeint. */
-.verbot .eyebrow{display:block;font-size:10.5px;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--berry);font-weight:700}
-.verbot .t{display:block;font-family:Fraunces,Georgia,serif;font-size:17px;
-  font-weight:600;line-height:1.2;margin-top:3px;text-wrap:balance}
-.verbot .body{flex:1;min-width:0}
-.verbot.done{background:color-mix(in oklab,var(--berry) 16%,var(--surface))}
-.verbot.done .t{opacity:.65}
-.verbot .check{border-color:color-mix(in oklab,var(--berry) 50%,var(--line))}
-.verbot.done .check{background:var(--berry);border-color:var(--berry)}
-
-/* ---------------------------------------------------------------
    Der Vorsatz
 
-   Das Zwangsverbot ist beerenfarben — es sagt, dass nichts muss. Der
-   Vorsatz nimmt Salbei, die Farbe der gesetzten Haken: er ist die
-   Richtung, in die es freiwillig weitergeht, nicht die Gegenkraft.
+   Eine Karte, drei Stufen. Die Farbe folgt der Stufe: Stufe 0 ist
+   beerenfarben — "nichts muss" ist das Herz dieser App, nicht ihre
+   Vorstufe. Ab Stufe 1 wird es salbeigruen, die Farbe der gesetzten
+   Haken. Gesteuert wird das ueber eine einzige Variable, damit die
+   Regeln darunter von der Stufe nichts wissen muessen.
    --------------------------------------------------------------- */
 .vorsatz{
-  border:1.5px solid color-mix(in oklab,var(--sage) 45%,var(--line));
-  background:color-mix(in oklab,var(--sage) 7%,var(--surface));
-  border-radius:var(--r-lg);padding:14px 17px 15px;
-  display:flex;flex-direction:column;gap:7px;
+  --v:var(--sage);
+  border:1.5px solid color-mix(in oklab,var(--v) 45%,var(--line));
+  background:color-mix(in oklab,var(--v) 8%,var(--surface));
+  border-radius:var(--r-lg);padding:14px 17px 12px;
+  display:flex;flex-direction:column;gap:8px;
 }
-.vorsatz.leer{border-style:dashed;background:var(--surface)}
-.vorsatz.voll{background:color-mix(in oklab,var(--sage) 15%,var(--surface))}
-.vorsatz.offen{
-  border-color:var(--line);background:var(--surface);
-}
+.vorsatz.stufe-0{--v:var(--berry)}
 .v-eyebrow{
   display:flex;align-items:center;gap:8px;
   font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--sage);font-weight:700;
+  color:var(--v);font-weight:700;
 }
-.vorsatz.offen .v-eyebrow{color:var(--muted)}
 .v-von{
   margin-left:auto;letter-spacing:.04em;font-variant-numeric:tabular-nums;
   color:var(--muted);font-weight:600;
 }
+
+/* Stufe 0: derselbe Eintrag wie eh und je (id "kein-druck"), nur ohne
+   eigene Karte drumherum. */
+.v-nichts{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  min-height:var(--tap);background:none;border:0;margin:0;padding:2px 0 4px;
+  font:inherit;color:inherit;cursor:pointer;
+}
+.v-nichts .t{
+  flex:1;min-width:0;font-family:Fraunces,Georgia,serif;font-size:17px;
+  font-weight:600;line-height:1.25;text-wrap:balance;
+}
+.v-nichts .check{border-color:color-mix(in oklab,var(--v) 50%,var(--line))}
+.v-nichts.done .check{background:var(--v);border-color:var(--v)}
+.v-nichts.done .t{opacity:.6}
+
 .v-name{
   font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600;
   line-height:1.25;text-wrap:balance;
 }
-.v-plan,.v-anlauf{font-size:13px;line-height:1.45;color:var(--sage);font-style:italic}
+.v-plan,.v-anlauf{font-size:13px;line-height:1.45;color:var(--v);font-style:italic}
 .v-anlauf{
-  border-left:2px solid color-mix(in oklab,var(--sage) 40%,var(--line));
+  border-left:2px solid color-mix(in oklab,var(--v) 40%,var(--line));
   padding-left:10px;
 }
 .v-sub{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
@@ -261,7 +266,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    seitliche Polsterung, die hier die Karte schon mitbringt. */
 .vorsatz .row{border-top:0;padding-left:0;padding-right:0}
 .v-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.v-btns.weiter{margin-top:2px}
 .v-go{
   background:var(--ink);color:var(--bg);border-radius:11px;
   padding:10px 15px;font-size:14px;font-weight:700;
@@ -272,18 +276,34 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   color:var(--muted);text-decoration:underline;text-underline-offset:3px;
   cursor:pointer;
 }
-.v-lnk.weg{margin-left:auto}
 
-/* Vier Felder werden auf einem Handy laenger als das Bild — der Bogen
-   scrollt deshalb in sich, statt oben hinauszuwachsen. Der Knopf klebt dabei
-   unten fest: er stand sonst am Ende des Scrollwegs, und wer gerade vier
-   Antworten getippt hat, soll nicht noch suchen muessen, wo sie hingehen. */
-.rucksheet{max-height:86vh;overflow-y:auto}
-.rucksheet .min-done{position:sticky;bottom:0}
-.rucksheet::after{
-  content:"";position:sticky;bottom:0;display:block;height:0;
-  box-shadow:0 -14px 18px -6px var(--surface);
+/* Der Waehler. Er steht immer da, in jeder Tageszeit — deshalb muss er
+   leise sein: eine Zeile Kleingedrucktes, kein Aufruf. */
+.v-wahl{
+  display:flex;gap:4px;margin-top:2px;padding-top:9px;
+  border-top:1px solid color-mix(in oklab,var(--v) 22%,var(--line));
 }
+.v-stufe{
+  flex:1;border:0;background:none;border-radius:9px;padding:7px 6px;
+  font:inherit;font-size:12px;font-weight:600;color:var(--muted);
+  cursor:pointer;line-height:1.2;
+}
+.v-stufe:hover{background:color-mix(in oklab,var(--v) 10%,transparent)}
+.v-stufe.on{background:var(--v);color:var(--surface);font-weight:700}
+.v-stufe.zu{opacity:.5}
+.v-stufe.zu .schloss{font-size:10px}
+
+/* Zwei kleine Schalterreihen im Bogen: ab wann, und wie lang. */
+.v-seg{display:flex;gap:6px;flex-wrap:wrap}
+.v-segb{
+  border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;
+  font:inherit;font-size:13.5px;background:var(--surface);cursor:pointer;
+}
+.v-segb.on{
+  border-color:var(--sage);background:color-mix(in oklab,var(--sage) 16%,var(--surface));
+  font-weight:700;
+}
+
 .v-feld{display:flex;flex-direction:column;gap:5px}
 .v-feld > span{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.35}
 .v-feld textarea,.rucksheet textarea{

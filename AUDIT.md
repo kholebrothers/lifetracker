@@ -132,10 +132,10 @@ aus der Flugbahn. Nicht angefasst.
 
 ## Bewusst so
 
-**Der Vorsatz nimmt nichts weg.** Die zweite Stufe neben dem Zwangsverbot ist
-rein additiv: eine Rückmeldung ist ein Häkchen (`bereit`) wie jedes andere,
-`dabei()` wurde nicht angefasst, und das Zwangsverbot bleibt auch während eines
-laufenden Vorsatzes in `dailyHabits()`. Damit kann kein Pfad in diesem Feature
+**Der Vorsatz nimmt nichts weg.** Die Stufen 1 und 2 sind rein additiv: eine
+Rückmeldung ist ein Häkchen (`bereit`) wie jedes andere, `dabei()` wurde nicht
+angefasst, und `kein-druck` bleibt auch während eines laufenden Vorsatzes in
+`dailyHabits()`. Damit kann kein Pfad in diesem Feature
 einen Tag von „zählt" auf „zählt nicht" drehen — der erste Test in
 `test/vorsatz.test.js` vergleicht genau das. Naheliegend wäre gewesen, den
 Freifahrtschein während eines Vorsatzes wegzunehmen; das wurde verworfen, weil

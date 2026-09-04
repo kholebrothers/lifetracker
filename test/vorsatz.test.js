@@ -1,5 +1,5 @@
 /**
- * Der Vorsatz — die zweite Stufe neben dem Zwangsverbot.
+ * Der Vorsatz — eine Karte, drei Stufen: nichts muss, ein Tag, mehrere Tage.
  *
  * Die wichtigste Zusage dieses Features ist eine Unterlassung: es darf keinen
  * Tag entwerten. Das verworfene "Minimum" ist genau daran gescheitert, und die
@@ -17,8 +17,9 @@ function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pa
 function tag(off){ const d = new Date(); d.setDate(d.getDate() + off); return iso(d); }
 const ruhe = () => new Promise((r) => setTimeout(r, 5));
 
-const NAMEN = ["vorsatz", "vorsatzStand", "dabei", "personStreak", "doneCount",
-  "applyLocal", "dailyHabits", "habitById", "render"];
+const NAMEN = ["vorsatz", "vorsatzStand", "vorsatzBest", "vorsatzMaxN",
+  "vorsatzWahlHtml", "dabei", "personStreak", "doneCount", "applyLocal",
+  "dailyHabits", "habitById", "tagWaehlen", "render"];
 
 /** @param vorsatz  "<habit>,<tage>" oder null; ab ist der erste Tag. */
 function app(log, vorsatz, ab){
@@ -50,11 +51,11 @@ test("Ein laufender Vorsatz entwertet keinen einzigen Tag", async () => {
   assert.strictEqual(mit.personStreak("p1"), 5);
 });
 
-test("Das Zwangsverbot bleibt registriert, auch waehrend ein Vorsatz laeuft", async () => {
+test("Nichts muss bleibt registriert, auch waehrend ein Vorsatz laeuft", async () => {
   const a = app({ [tag(-1)]: { p1: { "kein-druck": true } } }, "wasser,3", tag(-1));
   await ruhe();
   const ids = a.dailyHabits().map((h) => h.id);
-  assert.ok(ids.includes("kein-druck"), "sonst hoerten alte Zwangsverbot-Tage auf zu zaehlen");
+  assert.ok(ids.includes("kein-druck"), "sonst hoerten alte Nichts-muss-Tage auf zu zaehlen");
   assert.ok(a.dabei(tag(-1), "p1"), "und genau das tut dieser Tag nicht");
 });
 
@@ -113,16 +114,70 @@ test("Ein Vorsatz fuer morgen wartet und mischt sich in heute nicht ein", async 
   assert.ok(a.dabei(tag(0), "p1"));
 });
 
-test("Der Vorsatz zeigt sich als Karte ueber dem Zwangsverbot", async () => {
+test("Nichts muss und der Vorsatz sind eine Karte, kein zweiter Knopf", async () => {
   const a = app({ [tag(0)]: { p1: { lesen: true } } }, "wasser,1", tag(0));
   await ruhe();
   a.render();
   const html = a.dom.elemente.get("root").innerHTML;
-  const vorsatz = html.indexOf('class="vorsatz');
-  const verbot = html.indexOf('class="verbot');
-  assert.ok(vorsatz >= 0, "die Karte steht");
-  assert.ok(verbot > vorsatz, "und zwar ueber dem Zwangsverbot");
-  assert.ok(/Bereitschaft genügt/.test(html), "mit dem Credo darauf");
+  assert.ok(/class="vorsatz/.test(html), "die Karte steht");
+  assert.ok(!/class="verbot/.test(html), "der alte Knopf ist weg");
+  assert.ok(!/Zwangsverbot/.test(html), "und der Name auch");
+  assert.ok(/Bereitschaft genügt/.test(html), "das Credo steht darauf");
+});
+
+test("Der Waehler steht zu jeder Tageszeit da und zeigt die aktive Stufe", async () => {
+  // Er darf nicht die Pflicht werden, die "nichts muss" abschafft — aber ein
+  // Regler auf Stufe 0 fragt nichts, also gibt es keine Abendsperre mehr.
+  const ohne = app({ [tag(0)]: { p1: { lesen: true } } }, null);
+  await ruhe();
+  ohne.render();
+  const html = ohne.dom.elemente.get("root").innerHTML;
+  assert.match(html, /Nichts muss/);
+  assert.match(html, /Ein Tag/);
+  assert.match(html, /Mehrere Tage/);
+  assert.match(html, /class="vorsatz stufe-0/, "ohne Vorsatz steht er auf null");
+
+  const mit = app({ [tag(0)]: { p1: { lesen: true } } }, "wasser,1", tag(0));
+  await ruhe();
+  mit.render();
+  assert.match(mit.dom.elemente.get("root").innerHTML, /class="vorsatz stufe-1/);
+
+  const mehr = app({ [tag(0)]: { p1: { lesen: true } } }, "wasser,3", tag(0));
+  await ruhe();
+  mehr.render();
+  assert.match(mehr.dom.elemente.get("root").innerHTML, /class="vorsatz stufe-2/);
+});
+
+test("Mehrere Tage bleibt zu, bis ein Tag wirklich gestanden hat", async () => {
+  const zu = app({ [tag(0)]: { p1: { lesen: true } } }, null);
+  await ruhe();
+  assert.strictEqual(zu.vorsatzBest("p1"), 0);
+  assert.strictEqual(zu.vorsatzMaxN("p1"), 1, "ohne Vorlauf geht nur ein Tag");
+  assert.match(zu.vorsatzWahlHtml(0), /v-stufe zu/, "die dritte Stufe traegt ein Schloss");
+
+  const auf = ladeApp(NAMEN.concat(["vorsatzBest", "vorsatzMaxN", "vorsatzWahlHtml"]), {
+    speicher: { "kur.me": "p1" },
+    fetch: () => Promise.resolve(antwort({
+      people: [{ id: "p1", name: "Kim", created_at: 0 }],
+      log: {},
+      settings: { p1: { "vorsatz-best": { wert: 2, ab: tag(-3) } } },
+    })),
+  });
+  await ruhe();
+  assert.strictEqual(auf.vorsatzMaxN("p1"), 3, "immer genau einen Schritt weiter als das Geschaffte");
+  assert.ok(!/v-stufe zu/.test(auf.vorsatzWahlHtml(0)), "und kein Schloss mehr");
+});
+
+test("Alte Tage zeigen weiter ihr Haekchen, aber keinen Waehler", async () => {
+  // Wer zurueckblaettert, soll den Tag lesen und nachtragen koennen — eine
+  // Karte, die "heute ist dran" sagt, hat dort nichts verloren.
+  const a = app({ [tag(-3)]: { p1: { "kein-druck": true } } }, "wasser,1", tag(0));
+  await ruhe();
+  a.tagWaehlen(tag(-3));
+  a.render();
+  const html = a.dom.elemente.get("root").innerHTML;
+  assert.match(html, /data-h="kein-druck"/, "das Haekchen steht");
+  assert.ok(!/v-wahl/.test(html), "der Waehler nicht");
 });
 
 test("Ein unbekannter oder unsinniger Vorsatz wird still ignoriert", async () => {
@@ -132,47 +187,7 @@ test("Ein unbekannter oder unsinniger Vorsatz wird still ignoriert", async () =>
   assert.strictEqual(a.vorsatzStand("p1"), null);
   const b = app({}, "kein-druck,3", tag(0));
   await ruhe();
-  assert.strictEqual(b.vorsatz("p1"), null, "das Zwangsverbot ist kein Vorsatz");
-});
-
-/* Das Angebot haengt an der Tageszeit — die stellt der Test selbst. */
-function abendApp(log, extra){
-  return ladeApp(NAMEN.concat(["vorsatzAngebotHtml"]), {
-    speicher: Object.assign({ "kur.me": "p1" }, extra || {}),
-    transform: (src) => src + "\nphase = function(){ return 'abend'; };",
-    fetch: () => Promise.resolve(antwort({
-      people: [{ id: "p1", name: "Kim", created_at: 0 }],
-      log,
-      settings: { p1: { start: { wert: tag(-6), ab: tag(-6) } } },
-    })),
-  });
-}
-
-test("Abends fragt die App einmal, ob man sich etwas vornehmen will", async () => {
-  const a = abendApp({ [tag(0)]: { p1: { lesen: true } } });
-  await ruhe();
-  assert.match(a.vorsatzAngebotHtml(), /Vorsatz für morgen/);
-});
-
-test("Wer das Angebot weglegt, sieht es an diesem Tag nicht wieder", async () => {
-  // Genau die Zusage, die diese App im Kern gibt: eine Einladung darf nicht
-  // zu der Pflicht werden, die das Zwangsverbot abschaffen sollte.
-  const a = abendApp({ [tag(0)]: { p1: { lesen: true } } }, { "kur.vor.weg": tag(0) });
-  await ruhe();
-  assert.strictEqual(a.vorsatzAngebotHtml(), "");
-});
-
-test("Am ersten Kurtag ist genug los — dann fragt sie gar nicht", async () => {
-  const a = ladeApp(["vorsatzAngebotHtml"], {
-    speicher: { "kur.me": "p1" },
-    transform: (src) => src + "\nphase = function(){ return 'abend'; };",
-    fetch: () => Promise.resolve(antwort({
-      people: [{ id: "p1", name: "Kim", created_at: 0 }],
-      log: {}, settings: { p1: { start: { wert: tag(0), ab: tag(0) } } },
-    })),
-  });
-  await ruhe();
-  assert.strictEqual(a.vorsatzAngebotHtml(), "");
+  assert.strictEqual(b.vorsatz("p1"), null, "Stufe 0 ist selbst kein Vorsatz");
 });
 
 /* Ein Blatt ist modal — was darauf getippt wird, darf nichts verdecken. */

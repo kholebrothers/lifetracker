@@ -68,12 +68,27 @@ weiter `minimum`, damit die vorhandenen Zeilen ohne Wanderung passen.
 
 ## Der Vorsatz
 
-Das Zwangsverbot ist die Grundeinstellung: nichts muss, kein Anspruch, kein
-Erwartungsdruck. Der **Vorsatz** ist die zweite Stufe daneben — nicht darüber.
-Abends darf man sich eine Sache für morgen vornehmen; morgen steht sie ganz
-oben, mit dem Wenn-dann-Satz, den es für jede Kleinigkeit schon gibt.
+Eine Karte, drei Stufen, ein Wähler darunter. Er steht **immer** da — in jeder
+Tageszeit, ab dem ersten Tag. Das ist kein Widerspruch zur Grundhaltung dieser
+App: ein Regler, der auf Stufe 0 steht, fragt nichts.
 
-Einlösen lässt er sich auf **zwei** Wegen:
+| Stufe | heißt | was gilt |
+| --- | --- | --- |
+| 0 | Nichts muss | ein Häkchen, irgendeins, und der Tag zählt |
+| 1 | Ein Tag | eine Sache, ab heute oder ab morgen |
+| 2 | Mehrere Tage | **verschlossen**, bis ein Eintagesvorsatz wirklich stand |
+
+Stufe 0 hieß bis zum 04.09.2026 **Zwangsverbot**. Der Scherz stand in
+Kapitälchen über einem Satz, der genau das Gegenteil ausstrahlt — „Kein
+Anspruch. Kein Erwartungsdruck." Die `id` des Eintrags bleibt `kein-druck`:
+der Name hat sich geändert, die Daten nicht.
+
+Die Farbe folgt der Stufe. Stufe 0 ist beerenfarben — sie ist das Herz dieser
+App, nicht ihre Vorstufe; ab Stufe 1 wird es salbeigrün, die Farbe der
+gesetzten Haken. Gesteuert wird das über eine einzige CSS-Variable `--v`,
+damit die Regeln darunter von der Stufe nichts wissen müssen.
+
+### Zwei Wege, ihn einzulösen
 
 - **machen** — das Häkchen setzen, wie überall sonst
 - **aufschreiben** — vier Fragen: Was ist dazwischengekommen? Was hast du
@@ -88,34 +103,35 @@ Rückmeldung weiterläuft, trägt er sich damit selbst in den nächsten Anlauf.
 Zum Auslaufen bringt ihn nur das Schweigen: ein Tag ohne Haken **und** ohne
 Zeile. Nicht das Nichtschaffen.
 
-Erst nach einem wirklich geschafften Durchgang fragt die App, wie es
-weitergeht — nochmal so viele Tage, oder einer mehr. Die Kette wird verdient,
-nicht im Voraus versprochen.
+### Freigespielt wird am Haken, nicht am Kalender
+
+Stufe 2 geht erst auf, wenn ein Vorsatz wirklich gestanden hat. Gemerkt wird
+das als eine Zahl in `settings` unter `vorsatz-best`: die höchste je
+geschaffte Länge. Erlaubt ist dann immer genau ein Schritt mehr —
+`vorsatzMaxN()` ist `best + 1`. Geschrieben wird sie in `change()`, beim
+Setzen des Hakens, nicht beim Rendern: ein Blick auf die Karte schaltet
+nichts frei.
 
 ### Warum das nicht das alte Minimum ist
 
 Der Vorsatz kann **keinen einzigen Tag entwerten**. `dabei()` bleibt
 unangetastet; die Rückmeldung ist ein ganz normales Häkchen (`bereit`) und
-steht in `dailyHabits()` wie das Zwangsverbot auch. Damit zählt der Tag über
-den vorhandenen Weg, ohne Sonderregel — es kommt etwas dazu, es geht nichts
-weg. Genau daran ist das `minimum` gescheitert: es lag als unbefristete,
+steht in `dailyHabits()` wie „nichts muss" auch. Damit zählt der Tag über den
+vorhandenen Weg, ohne Sonderregel — es kommt etwas dazu, es geht nichts weg.
+Genau daran ist das `minimum` gescheitert: es lag als unbefristete,
 unsichtbare Bedingung über allen Tagen und ließ volle Tage leer aussehen.
 
-Zwei Fallen liegen dicht daneben, und beide sind bewusst umgangen:
-
-- Das Zwangsverbot bleibt **immer** in `dailyHabits()`, auch während ein
-  Vorsatz läuft. Nähme man es heraus, hörten alte Tage, an denen nur es stand,
-  rückwirkend auf zu zählen — derselbe Fehler in neuem Gewand.
-- Die Einladung darf nicht die Pflicht werden, die das Zwangsverbot abschaffen
-  sollte. Sie kommt deshalb nur abends, erst ab Kurtag zwei, und wer sie
-  weglegt, sieht sie an dem Tag nicht wieder.
+Eine Falle liegt dicht daneben und ist bewusst umgangen: `kein-druck` bleibt
+**immer** in `dailyHabits()`, auch während ein Vorsatz läuft, und alte Tage
+zeigen ihr Häkchen weiter. Nähme man es heraus, hörten Tage, an denen nur es
+stand, rückwirkend auf zu zählen — derselbe Fehler in neuem Gewand.
 
 Gespeichert ist der Vorsatz als Einstellung `vorsatz` mit dem Wert
 `"<habit>,<tage>"`; das vorhandene `ab` trägt den ersten Tag, für den er gilt.
 Ein Tageseintrag ginge nicht — die API verbietet Einträge in der Zukunft, und
 ein Vorsatz für morgen ist genau das. Die vier Antworten liegen als
-Tageseinträge `v-was`, `v-statt`, `v-wie` und `v-plan` unter ihrem Tag; gezählt
-wird von ihnen keine, das tut allein das eine `bereit`.
+Tageseinträge `v-was`, `v-statt`, `v-wie` und `v-plan` unter ihrem Tag;
+gezählt wird von ihnen keine, das tut allein das eine `bereit`.
 
 `test/vorsatz.test.js` hält das alles fest, angefangen bei dem, worauf es
 ankommt: fünf volle Tage werden mit laufendem Vorsatz genauso bewertet wie
