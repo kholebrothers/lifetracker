@@ -137,6 +137,32 @@ gezählt wird von ihnen keine, das tut allein das eine `bereit`.
 ankommt: fünf volle Tage werden mit laufendem Vorsatz genauso bewertet wie
 ohne.
 
+## Die Kette
+
+Unter der Tageszeile liegt eine Reihe Punkte: ein Punkt je Tag, voll für
+„dabei gewesen". Sie zeigte einmal die letzten sieben Tage — eine Gewohnheit
+aus dem Kalender, kein Argument. Daneben stand die Strähne („8 Tage dabei")
+und zählte weiter, als die Kette schon aufhörte: zwei Zahlen zum selben Lauf,
+die sich widersprachen.
+
+Die Kette deckt den Lauf jetzt immer ganz ab und rastet dabei auf der
+Fibonacci-Leiter ein: **5, 8, 13, 21, 34**. Sie wächst nicht Tag für Tag,
+sondern springt eine Stufe, sobald der Lauf die alte sprengt. Die leeren
+Punkte am Anfang sind kein Versäumnis, sondern der Weg bis zur nächsten Stufe
+— am Tag nach einem Sprung ist fast ein Drittel der Reihe leer, und das ist
+Absicht.
+
+**34 ist eine Stufe über den 28 Tagen der Kur.** Die Kur passt damit ganz
+hinein, und die letzte Stufe überlebt ihr Ende. Darüber hinaus übernimmt die
+Heatmap mit ihren 90 Tagen; die Kette soll nicht deren Arbeit machen.
+
+Einen einzelnen Leertag überspringt `kettenFenster()` genauso wie
+`personStreak()` — sonst wären die beiden wieder verschiedener Meinung. Er
+bleibt aber als leerer Punkt mitten in der Reihe stehen, statt die Kette
+stillschweigend abzuschneiden. Genau das war vorher unsichtbar und ließ die
+zwei Zahlen auseinanderlaufen. Die Zahl neben der Tageszeile („8 von 8
+Tagen") und das Label für den Screenreader nennen dasselbe Fenster.
+
 ## Was automatisch mitläuft
 
 Neben den Häkchen misst die App selbst, wann sie offen war: Zeit in der App,
