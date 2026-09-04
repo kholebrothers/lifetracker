@@ -8,7 +8,8 @@
      Scherz stand in Kapitaelchen ueber einem Satz, der das Gegenteil
      ausstrahlt. Die id bleibt "kein-druck": der Name hat sich geaendert, die
      Daten nicht. */
-  var NICHTS = {id:"kein-druck", name:"Kein Anspruch. Kein Erwartungsdruck. Nichts erreichen müssen."};
+  var NICHTS = {id:"kein-druck", kurz:"Nichts muss",
+    name:"Kein Anspruch. Kein Erwartungsdruck. Nichts erreichen müssen."};
 
   /* Der zweite Weg, einen Vorsatz einzuloesen: nicht geschafft, aber
      hingeschaut. Ein Haekchen wie jedes andere — es steht in dailyHabits(),
@@ -2862,23 +2863,54 @@
       '</div></div></section>';
   }
 
-  /* Was war die Woche? Zaehlen ohne zu bewerten. */
+  /* Was war die Woche? Zaehlen ohne zu bewerten.
+
+     Die Karte nannte drei Saetze und eine Zahl. Was fehlte, war die Form der
+     Woche: sieben volle Tage lesen sich im Text wie sieben gleiche Tage,
+     obwohl der Mittwoch neun Kleinigkeiten hatte und der Sonntag eine. Dazu
+     kommt, was nur die Woche weiss und der einzelne Tag nicht — was zum
+     ersten Mal ueberhaupt dastand, wie die Woche davor aussah, und die
+     eigenen Saetze, die sonst im Log verschwinden.
+
+     Bewertet wird davon nichts. Kein Ziel, kein Soll, kein Pfeil nach oben:
+     die Vorwoche steht daneben, nicht als Vergleich, sondern als zweite
+     Zahl. Jede Zeile faellt weg, wenn es sie nicht gibt — eine leise Woche
+     bekommt eine kurze Karte, keine Karte voller Nullen. */
   function rueckblickHtml(){
     var t = today();
     if(dayNumber(t) < 7) return "";
 
-    var tage = 0, zahl = {}, naechte = 0, nsumme = 0;
-    for(var i=0;i<7;i++){
-      var d = shift(t,-i);
-      if(dabei(d, me)) tage++;
+    var tage = 0, zahl = {}, erste = {}, form = [];
+    var naechte = 0, nsumme = 0, nkurz = 0, nlang = 0;
+    var notizen = [], bereitTage = 0;
+
+    for(var i=6;i>=0;i--){                      // alt nach neu, damit erste[] stimmt
+      var d = shift(t,-i), n = doneCount(d, me);
+      if(n) tage++;
+      form.push({d:d, n:n});
       dailyHabits().forEach(function(hb){
-        if(get(d, me, hb.id)) zahl[hb.id] = (zahl[hb.id]||0) + 1;
+        if(!get(d, me, hb.id)) return;
+        zahl[hb.id] = (zahl[hb.id]||0) + 1;
+        if(!erste[hb.id]) erste[hb.id] = d;
       });
+      if(get(d, me, BEREIT.id)) bereitTage++;
+      var no = get(d, me, "notiz");
+      if(typeof no === "string" && no.trim()) notizen.push({d:d, txt:no.trim()});
       var nn = nacht(d);
-      if(nn){ naechte++; nsumme += nn.min; }
+      if(nn){
+        naechte++; nsumme += nn.min;
+        if(!nkurz || nn.min < nkurz) nkurz = nn.min;
+        if(nn.min > nlang) nlang = nn.min;
+      }
     }
+
     var top = null, topN = 0;
     for(var id in zahl) if(zahl[id] > topN){ topN = zahl[id]; top = id; }
+
+    // Was in dieser Woche zum ersten Mal ueberhaupt dastand. In der ersten
+    // Kurwoche ist alles neu — dann sagt die Zeile nichts und faellt weg.
+    var neu = [];
+    for(var nid in erste) if(daysSince(me, nid, erste[nid]) === -1) neu.push(nid);
 
     // Was nach langer Pause zurueckkam.
     var zurueck = null;
@@ -2890,19 +2922,84 @@
       }
     });
 
+    // Die Woche davor — nur, wenn es sie ueberhaupt gab.
+    var vorwoche = null;
+    if(dayNumber(t) >= 14){
+      vorwoche = 0;
+      for(var k=7;k<14;k++) if(dabei(shift(t,-k), me)) vorwoche++;
+    }
+
+    // Ein eigener Satz aus der Woche. Der laengste ist der, in dem am
+    // meisten steckt.
+    var wort = null;
+    notizen.forEach(function(x){ if(!wort || x.txt.length > wort.txt.length) wort = x; });
+
     var h = ['<section class="group"><h2>Die Woche<span class="of">Rückblick</span></h2>' +
       '<div class="card rueck">'];
     h.push('<div class="tr-row"><span class="tr-k">Dabei gewesen</span>' +
-      '<span class="tr-v">' + tage + ' von 7</span></div>');
-    if(top) h.push('<p class="tr-sub">Am häufigsten: ' + esc(habitById(top).name) +
+      '<span class="tr-v">' + tage + ' von 7' +
+      (vorwoche !== null ? '<small>davor ' + vorwoche + '</small>' : '') +
+      '</span></div>');
+
+    h.push(wochenformHtml(form, t));
+
+    if(top) h.push('<p class="tr-sub">Am häufigsten: ' + esc(kurzName(habitById(top))) +
       ' (' + topN + '×).</p>');
+    if(neu.length && neu.length <= 3)
+      h.push('<p class="tr-sub">Zum ersten Mal dabei: ' + esc(neu.map(function(nid){
+        return kurzName(habitById(nid));
+      }).join(", ")) + '.</p>');
     if(zurueck) h.push('<p class="tr-sub">Zurückgekommen nach langer Pause: ' +
-      esc(zurueck.name) + '.</p>');
-    if(naechte >= 3) h.push('<p class="tr-sub">Nächte im Schnitt: ' +
-      span(Math.round(nsumme/naechte)) + '.</p>');
+      esc(kurzName(zurueck)) + '.</p>');
+    if(bereitTage) h.push('<p class="tr-sub">Hingeschaut, statt es zu schaffen: an ' +
+      (bereitTage === 1 ? "einem Tag" : bereitTage + " Tagen") + '.</p>');
+    if(naechte >= 3){
+      var spanne = naechte >= 4 && nlang - nkurz >= 30
+        ? ' — kürzeste ' + span(nkurz) + ', längste ' + span(nlang) : '';
+      h.push('<p class="tr-sub">Nächte im Schnitt: ' +
+        span(Math.round(nsumme/naechte)) + spanne + '.</p>');
+    }
+    if(wort) h.push('<figure class="tr-zitat"><blockquote>„' + esc(wort.txt) + '“</blockquote>' +
+      '<figcaption>' + esc(longDate(wort.d)) + '</figcaption></figure>');
     h.push('<p class="tr-sub ruhig">Keine Wertung. Nur, was war.</p>');
     h.push('</div></section>');
     return h.join("");
+  }
+
+  /* Die Form der Woche: ein Balken je Tag, hoch wie die Zahl der
+     Kleinigkeiten. Der hoechste Tag gibt den Massstab — die Karte vergleicht
+     die Woche mit sich selbst, nicht mit einem Soll. Ein leerer Tag bleibt
+     als flacher Strich stehen: er gehoert dazu, er war nur still.
+
+     Dieselben Klassen wie die Naechte-Balken weiter unten. Zwei Balkenreihen
+     auf einer Seite duerfen nicht zwei Sprachen sprechen; nur die Farbe ist
+     die eigene, wie bei der Kette. */
+  function wochenformHtml(form, t){
+    var max = 1;
+    form.forEach(function(x){ if(x.n > max) max = x.n; });
+    var text = form.map(function(x){ return DOW[parse(x.d).getDay()] + " " + x.n; });
+
+    var h = ['<div class="tr-bars wform" role="img" aria-label="' +
+      esc("Kleinigkeiten je Tag: " + text.join(", ")) + '">'];
+    form.forEach(function(x){
+      var hoch = x.n ? Math.max(7, Math.round(x.n / max * 40)) : 3;
+      var btext = longDate(x.d) + ": " +
+        (x.n === 0 ? "nichts" : x.n === 1 ? "eine Kleinigkeit" : x.n + " Kleinigkeiten");
+      h.push('<span class="tr-bar' + (x.d === t ? " heute" : "") + '" title="' + esc(btext) + '">' +
+        '<span class="tr-stab" style="height:' + hoch + 'px' +
+        (x.n ? ";background:" + colorOf(me) : "") + '"></span>' +
+        '<span class="tr-tag">' + DOW[parse(x.d).getDay()] + '</span></span>');
+    });
+    h.push('</div>');
+    return h.join("");
+  }
+
+  /* Namen sind Saetze, wenn sie im Tagesbogen stehen muessen ("Kein
+     Anspruch. Kein Erwartungsdruck. Nichts erreichen muessen."). In einer
+     Rueckblickzeile mitten im Satz sprengen sie die Zeile — dort steht der
+     kurze Name, falls es einen gibt. */
+  function kurzName(hb){
+    return hb ? (hb.kurz || hb.name) : "";
   }
 
   /* Eine Zeile zum Tag. Kein Pflichtfeld, kein Zaehler. */

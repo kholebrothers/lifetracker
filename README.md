@@ -163,6 +163,40 @@ stillschweigend abzuschneiden. Genau das war vorher unsichtbar und ließ die
 zwei Zahlen auseinanderlaufen. Die Zahl neben der Tageszeile („8 von 8
 Tagen") und das Label für den Screenreader nennen dasselbe Fenster.
 
+## Der Wochenrückblick
+
+Ab Kurtag 7 steht unter dem Tag eine Karte, die zählt, ohne zu bewerten. Sie
+nannte einmal drei Sätze und eine Zahl — und sieben volle Tage lasen sich
+darin wie sieben gleiche Tage, obwohl einer neun Kleinigkeiten hatte und ein
+anderer eine.
+
+Dazu kam jetzt, was nur die Woche weiß und der einzelne Tag nicht:
+
+- **die Form der Woche** — ein Balken je Tag, hoch wie die Zahl der
+  Kleinigkeiten. Den Maßstab gibt der höchste Tag: die Woche vergleicht sich
+  mit sich selbst, nicht mit einem Soll. Ein stiller Tag bleibt als flacher,
+  neutraler Strich stehen — er gehört dazu, er war nur still.
+- **die Woche davor** als zweite Zahl neben der ersten. Kein Pfeil, kein
+  Delta, keine Farbe: nur, was war.
+- **was zum ersten Mal überhaupt dastand.** In der ersten Kurwoche ist alles
+  neu — dann sagt die Zeile nichts und fällt weg (ab vier Premieren).
+- **der eigene Satz.** Die Notiz mit dem meisten drin kommt als Zitat zurück,
+  mit ihrem Datum. Sie verschwand sonst im Log.
+- **Hingeschaut, statt es zu schaffen** — an wie vielen Tagen der zweite Weg
+  des Vorsatzes den Tag getragen hat.
+- **die Spanne der Nächte** neben ihrem Schnitt, wenn sie weit genug
+  auseinanderliegen.
+
+Jede Zeile fällt weg, wenn es sie nicht gibt: eine leise Woche bekommt eine
+kurze Karte, keine Karte voller Nullen. Die Balken benutzen dieselben Klassen
+wie die Nächte-Balken weiter unten — zwei Balkenreihen auf einer Seite dürfen
+nicht zwei Sprachen sprechen; nur die Farbe ist die eigene, wie bei der Kette.
+
+Namen sind hier Sätze, wenn sie im Tagesbogen stehen müssen („Kein Anspruch.
+Kein Erwartungsdruck. Nichts erreichen müssen."). Mitten in einer
+Rückblickzeile sprengen sie die Zeile, deshalb gibt es daneben ein kurzes
+`kurz` — die `id` und der lange Name bleiben, wie sie sind.
+
 ## Was automatisch mitläuft
 
 Neben den Häkchen misst die App selbst, wann sie offen war: Zeit in der App,
