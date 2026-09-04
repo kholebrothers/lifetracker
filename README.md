@@ -271,6 +271,49 @@ sichtbar — entweder über den Rand oder hinter eine Karte:
   sie daneben steht. Früher zog das erste Bild sie hart auf die nächste
   Kartenkante — gemessen ein Satz von x=-33 auf x=584.
 
+### Die Wache gegen das Versetztwerden
+
+Zwei Wege blieben trotzdem offen, auf denen sie in einem einzigen Bild
+woanders stand. Beide sind jetzt zu, `test/kein-teleport.test.js` misst dafür
+den größten Versatz zwischen zwei aufeinanderfolgenden Bildern — **ab der
+Stelle, an der sie vorher stand**, denn genau dort steckt der Ruck.
+
+- **Eine Ruhepose räumte ihren Heimweg weg.** `pose()` ruft erst
+  `manuell(false)` — die Welt plant den Weg zurück — und danach `anhalten()`,
+  das genau diesen Plan wieder wegnimmt. Übrig blieb das harte
+  `Z.fy = Z.kante.y` im nächsten Bild: gemessen 180 px von draußen mitten ins
+  Bild, ein Sprung ohne Sprung.
+- **Die Kante unter ihr wechselte.** Scrollt eine Karte aus dem messbaren
+  Bereich, bindet `messen()` sie an die nächstgelegene Kante — und zog sie im
+  selben Bild dorthin: gemessen 524 px in einem Bild.
+
+`tick()` prüft deshalb vor jedem Schritt, ob sie überhaupt dort steht, wo ihre
+Kante liegt. Ist es dieselbe Kante wie im Bild davor, ist es die Seite, die
+scrollt: dann folgt sie ihr, höchstens `FOLGE` = 24 px je Bild. Ist es eine
+andere Kante und liegt sie mehr als 60 px entfernt, sammelt sie sich und
+**springt** hin. Beim Sammeln vor diesem Heimsprung bleibt sie stehen —
+hinbringen soll sie der Sprung, nicht das Ducken davor. Und weil ein Fall über
+eine halbe Seite in 0,28 s ein Strich war, geht die Fallhöhe jetzt auch in die
+Sprungdauer ein.
+
+### Zwei Wächter gegen falsche Bilder
+
+Viermal in der Sekunde, in `malen()`:
+
+- **Eine Randpose gehört an den Rand.** `peek-l`, `peek-r` und `tailonly`
+  zeigen absichtlich nur ein Stück von ihr. Am Bildrand liest sich das als
+  „sie steckt dahinter"; mitten auf der Seite ist ein einzelner, wedelnder
+  Schwanz ohne Katze schlicht falsch. Steht sie dabei nicht über einem Rand,
+  übernimmt die Welt und sie geht weiter.
+- **Verdeckt heißt ganz verdeckt.** Beim Verstecken liegen alle Karten vor
+  ihr. Scrollt die Seite, während sie wartet, wandert die Karte unter ihr weg
+  und sie liegt in der Lücke zwischen zwei Karten — sichtbar blieb genau die
+  Scheibe von ihr, die in die Lücke fiel. Ragt sie irgendwo hervor, ist das
+  Versteck vorbei. Solange es gilt, führt außerdem die App: die Welt darf sie
+  nicht unsichtbar durch die Seite spazieren lassen.
+
+`test/kein-schwanz-im-nichts.test.js`.
+
 ### Sie klettert nur dorthin, wo etwas ist
 
 Dieselbe Regel, nur senkrecht. Eine Wand wird erst zum Weg, wenn zwei Dinge

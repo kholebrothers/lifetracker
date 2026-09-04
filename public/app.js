@@ -1463,10 +1463,17 @@
        anhalten() bricht keinen Sprung ab, siehe cat-welt.js. */
     var HALTEN = {roll:1, purr:1, knead:1, belly:1, loaf:1, sleep:1,
                   tailplay:1, pounce:1, duck:1, chase:1, hop:1};
+    /* Diese drei zeigen absichtlich nur einen Teil von ihr — und ergeben nur
+       am Bildrand einen Sinn. Mitten auf der Seite ist ein einzelner Schwanz
+       kein Versteck, sondern ein Fehler. */
+    var RANDPOSEN = {"peek-l":1, "peek-r":1, tailonly:1};
     function pose(name, ms){
       aktPose = name;
       if(window.KatzeWelt){
-        window.KatzeWelt.manuell(!!GEFUEHRT[name]);
+        /* Wer hinter einer Karte wartet, wird auch von der Welt nicht
+           herausgeholt: sonst spaziert sie unsichtbar weiter und taucht in
+           der naechsten Luecke scheibchenweise wieder auf. */
+        window.KatzeWelt.manuell(!!GEFUEHRT[name] || !!versteck);
         if(HALTEN[name]) window.KatzeWelt.anhalten();
       }
       el.className = el.className.replace(/\bis-\S+/g, "").trim() + " is-" + name;
@@ -1489,6 +1496,42 @@
       place(x, y, ms);
       abgangTimer = setTimeout(function(){ pose(ziel); }, ms);
     }
+    /* ---- Zwei Waechter -------------------------------------------
+       Beide gegen dasselbe: ein Bild, das aussieht, als waere sie versetzt
+       oder zerschnitten worden.
+
+       Der erste: ein Schwanz ohne Katze gehoert an den Bildrand. Steht sie
+       mitten auf der Seite, ist die Randpose falsch — dann uebernimmt die
+       Welt und sie geht weiter.
+
+       Der zweite: verdeckt heisst ganz verdeckt. Sie wartet hinter einer
+       Karte; scrollt die Seite dabei, wandert die Karte unter ihr weg und sie
+       liegt in der Luecke zwischen zwei Karten. Zu sehen war dann eine
+       Scheibe von ihr — meistens der Schwanz, mitten im Bild. Ragt sie
+       irgendwo hervor, ist das Versteck vorbei. */
+    var versteck = null, gewacht = 0;
+    function versteckEnde(){
+      if(!versteck) return;
+      clearTimeout(versteck.warten);
+      clearTimeout(versteck.scharf);
+      versteck = null;
+      document.body.classList.remove("katz-verdeckt");
+      pose("sit");
+      if(window.KatzeWelt) window.KatzeWelt.streunen();
+    }
+    function wachen(){
+      if(RANDPOSEN[aktPose] && pos.x > -12 && pos.x + 72 < innerWidth + 12){
+        pose("sit");
+        if(window.KatzeWelt) window.KatzeWelt.streunen();
+        return;
+      }
+      if(!versteck || !versteck.wachsam) return;
+      var r = versteck.karte.getBoundingClientRect();
+      if(pos.x >= r.left - 4 && pos.x + 72 <= r.right + 4 &&
+         pos.y >= r.top - 4 && pos.y + 56 <= r.bottom + 4) return;
+      versteckEnde();
+    }
+
     /* Jedes Einzelbild wird gerechnet, nicht geladen. Was die Pose
        bedeutet, steht in cat-pixel.js; hier kommt nur dazu, wohin sie
        gerade schaut und wie zutraulich sie schon ist. */
@@ -1498,6 +1541,8 @@
       if(!uhr0) uhr0 = now;
       var dt = letzteZeit ? Math.min((now - letzteZeit) / 1000, 0.1) : 0;
       letzteZeit = now;
+      /* Viermal in der Sekunde reicht — jedes Bild waere ein Layout je Bild. */
+      if(now - gewacht > 250){ gewacht = now; wachen(); }
 
       /* Die Welt sagt, wo sie steht und was sie dabei tut. Gibt sie keine
          Pose zurueck, steht sie still und die Szene bestimmt das Bild. */
@@ -1814,9 +1859,16 @@
       if(!k) return false;
       var r = k.getBoundingClientRect();
       document.body.classList.add("katz-verdeckt");
+      /* Erst ab dem Ankommen wird gewacht — der Weg dorthin fuehrt sie ja
+         gerade erst hinter die Karte. */
+      versteck = {karte: k, wachsam: false, warten: null, scharf: null};
       abgang(r.left + r.width/2 - 36, r.top + r.height/2 - 24, 1100, "sit");
-      setTimeout(function(){
+      versteck.scharf = setTimeout(function(){
+        if(versteck) versteck.wachsam = true;
+      }, 1400);
+      versteck.warten = setTimeout(function(){
         var r2 = k.getBoundingClientRect();
+        versteck = null;                                  // ab hier darf sie hervorragen
         abgang(r2.left - 86, r2.top + 6, 1100, "sit");    // seitlich hervor, neben die Karte
         setTimeout(function(){
           document.body.classList.remove("katz-verdeckt");
@@ -2053,7 +2105,7 @@
     /* spiele: die Szenen einzeln aufrufbar. Ueber die Szenenlotterie sind sie
        nicht zu pruefen — sie haengen an mehreren Math.random() hintereinander. */
     return {start:start, cheer:cheer, say:bubble, komm:komm,
-            spielstufe:spielstufe, abgang:abgang,
+            spielstufe:spielstufe, abgang:abgang, wachen:wachen,
             spiele:{tappen:spielTappen, reiben:spielReiben,
                     schubsen:spielSchubsen, verstecken:hinterKarte},
             poseJetzt:function(){ return aktPose; },

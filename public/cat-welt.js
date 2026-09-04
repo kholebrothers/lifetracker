@@ -103,10 +103,21 @@ window.KatzeWelt = (function(){
 
   /* ---- Zustand -------------------------------------------------- */
   var Z = {
-    fx: 60, fy: 0, kante: null, dir: 1, theta: 0,
+    fx: 60, fy: 0, kante: null, kanteEl: null, dir: 1, theta: 0,
     plan: [], t: 0, manuell: false,
     blickX: 0, blickBis: 0
   };
+
+  /* Wie weit sie einem Bild folgen darf, ohne dass es nach Versetzen aussieht.
+     24 px je Bild sind bei 60 Bildern rund 1400 px in der Sekunde: schnell
+     genug, um beim Scrollen auf ihrer Kante zu bleiben, langsam genug, dass
+     man den Weg noch sieht. Vorher stand ueberall `Z.fy = Z.kante.y` — ein
+     harter Griff, der sie bei jeder Neumessung an die neue Kante riss. */
+  var FOLGE = 24;
+  function folgeY(zy){
+    var d = zy - Z.fy;
+    Z.fy += Math.abs(d) <= FOLGE ? d : (d < 0 ? -FOLGE : FOLGE);
+  }
 
   /* ---- Nummern -------------------------------------------------- */
   function schrittWeite(l){ return Math.max(0, l.x2 - l.x1 - RAND * 2); }
@@ -237,16 +248,41 @@ window.KatzeWelt = (function(){
 
     if(!Z.kante){ Z.kante = kanteNah(Z.fx, Z.fy); if(!Z.kante) return null; }
 
+    /* Nie versetzt werden, immer selbst hingehen.
+       Steht sie woanders als ihre Kante — weil die Seite neu vermessen wurde,
+       weil eine Ruhepose ihren Heimweg weggeraeumt hat, weil sie eben noch
+       draussen war —, dann springt oder geht sie hin. Waehrend Sprung und
+       Klettern fuehrt der Schritt selbst, da gilt die Wache nicht.
+       Ist es dieselbe Kante wie im Bild davor, ist es die Seite, die scrollt:
+       dann folgt sie ihr (folgeY), statt jedes Mal neu zu springen. */
+    var wache = Z.plan[0];
+    if(!wache || wache.t === "ruhe"){
+      var andere = Z.kante.el !== Z.kanteEl;
+      var zx0 = aufKante(Z.kante, Z.fx);
+      if(andere && Math.abs(Z.kante.y - Z.fy) > 60){
+        Z.kanteEl = Z.kante.el;
+        Z.plan.unshift({t:"sammeln", dauer: 0.18, halten: true},
+                       {t:"sprung", kante: Z.kante, x: zx0});
+        return tick(0);
+      }
+      if(Math.abs(zx0 - Z.fx) > FOLGE){
+        Z.kanteEl = Z.kante.el;
+        Z.plan.unshift({t:"geh", x: zx0});
+        return tick(0);
+      }
+    }
+    Z.kanteEl = Z.kante.el;
+
     var schritt = Z.plan[0];
     if(!schritt){
       /* Auf der Kante bleiben, auch wenn die Seite scrollt. */
-      Z.fy = Z.kante.y;
+      folgeY(Z.kante.y);
       Z.fx = Math.max(Z.kante.x1 + RAND, Math.min(Z.kante.x2 - RAND, Z.fx));
       return {pose: null, fx: Z.fx, fy: Z.fy, dir: Z.dir};
     }
 
     if(schritt.t === "ruhe"){
-      Z.fy = Z.kante.y;
+      folgeY(Z.kante.y);
       if(!schritt.bis) schritt.bis = Z.t + schritt.dauer;
       if(Z.t > schritt.bis) Z.plan.shift();
       return {pose: null, fx: Z.fx, fy: Z.fy, dir: Z.dir};
@@ -255,7 +291,7 @@ window.KatzeWelt = (function(){
     if(schritt.t === "ziel"){ Z.kante = schritt.kante; Z.plan.shift(); return tick(0); }
 
     if(schritt.t === "geh"){
-      Z.fy = Z.kante.y;
+      folgeY(Z.kante.y);
       var v = 62 * (1 + schwung * 0.45), d = schritt.x - Z.fx;
       Z.dir = d < 0 ? -1 : 1;
       if(Math.abs(d) < v * dt + 0.5){ Z.fx = schritt.x; Z.plan.shift(); }
@@ -270,7 +306,7 @@ window.KatzeWelt = (function(){
       /* Wie "geh", nur schneller und mit der Rennpose, die cat-pixel.js schon
          kennt. Das Ziel ist das Ende der Kante, auf der sie gerade steht —
          jedes Bild neu gelesen, damit ein Huepfer davor nichts verdirbt. */
-      Z.fy = Z.kante.y;
+      folgeY(Z.kante.y);
       var zr = schritt.ende < 0 ? Z.kante.x1 + RAND : Z.kante.x2 - RAND;
       var vr = 186, dr = zr - Z.fx;
       Z.dir = dr < 0 ? -1 : 1;
@@ -296,8 +332,10 @@ window.KatzeWelt = (function(){
     }
 
     if(schritt.t === "sammeln"){
-      /* Ducken, Hinterteil wackeln, Ziel anvisieren. */
-      Z.fy = Z.kante.y;
+      /* Ducken, Hinterteil wackeln, Ziel anvisieren. Wer sich fuer den Weg
+         zurueck auf seine Kante sammelt, bleibt dabei stehen — hinbringen
+         soll sie der Sprung, nicht das Ducken davor. */
+      if(!schritt.halten) folgeY(Z.kante.y);
       if(!schritt.bis) schritt.bis = Z.t + schritt.dauer;
       var naechst = Z.plan[1];
       if(naechst && naechst.x !== undefined) Z.dir = naechst.x < Z.fx ? -1 : 1;
@@ -311,7 +349,10 @@ window.KatzeWelt = (function(){
         var weit = Math.abs(schritt.x - Z.fx), hoch = Z.fy - schritt.kante.y;
         schritt.flug = {
           x0: Z.fx, y0: Z.fy, x1: schritt.x, y1: schritt.kante.y, k: 0,
-          dauer: Math.max(0.28, Math.min(0.85, 0.26 + weit / 460 + Math.max(0, hoch) / 420)),
+          /* Auch der Fall braucht Zeit: ein Satz ueber eine halbe Seite nach
+             unten dauerte 0.28 s — das war ein Strich, kein Sprung. */
+          dauer: Math.max(0.28, Math.min(0.85, 0.26 + weit / 460
+                          + Math.max(0, hoch) / 420 + Math.max(0, -hoch) / 700)),
           bogen: 16 + weit * 0.13 + Math.max(0, hoch) * 0.5
         };
         Z.dir = schritt.flug.x1 < schritt.flug.x0 ? -1 : 1;
