@@ -34,9 +34,24 @@ function element(id, rect) {
     appendChild(k) { el.kinder.push(k); return k; },
     removeChild(k) { el.kinder = el.kinder.filter((x) => x !== k); return k; },
     remove() {},
-    addEventListener() {},
-    removeEventListener() {},
-    contains() { return false; },
+    /* Horcher merken statt wegwerfen: der Klick-vor-Render-Schutz haengt an
+       pointerdown/focusout am #root, und ohne Zustellung waere davon nichts
+       zu pruefen. el.feuere() ist der Test-Eingang. */
+    _horcher: new Map(),
+    addEventListener(typ, fn) {
+      if (!el._horcher.has(typ)) el._horcher.set(typ, []);
+      el._horcher.get(typ).push(fn);
+    },
+    removeEventListener(typ, fn) {
+      const l = el._horcher.get(typ);
+      if (l) el._horcher.set(typ, l.filter((x) => x !== fn));
+    },
+    feuere(typ, ev) {
+      (el._horcher.get(typ) || []).forEach((fn) => fn(ev || { type: typ }));
+    },
+    /* Was angehaengt wurde, ist drin. Vorher log es immer "nein" — damit war
+       tippt() im Test blind. */
+    contains(k) { return el.kinder.indexOf(k) !== -1; },
     querySelector() { return element(); },
     querySelectorAll() { return []; },
     getBoundingClientRect() {
