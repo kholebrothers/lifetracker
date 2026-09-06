@@ -1582,6 +1582,7 @@
       if(!versteck) return;
       clearTimeout(versteck.warten);
       clearTimeout(versteck.scharf);
+      clearTimeout(versteck.decken);
       versteck = null;
       document.body.classList.remove("katz-verdeckt");
       pose("sit");
@@ -1926,11 +1927,19 @@
       }));
       if(!k) return false;
       var r = k.getBoundingClientRect();
-      document.body.classList.add("katz-verdeckt");
       /* Erst ab dem Ankommen wird gewacht — der Weg dorthin fuehrt sie ja
          gerade erst hinter die Karte. */
       versteck = {karte: k, wachsam: false, warten: null, scharf: null};
       abgang(r.left + r.width/2 - 36, r.top + r.height/2 - 24, 1100, "sit");
+      /* Die Klasse legt alle Karten vor sie. Sie stand hier eine Zeile zu
+         frueh: gesetzt wurde sie im Moment des Entschlusses, hinter eine Karte
+         zu gehen — wer dabei schon auf einer Karte stand, war auf der Stelle
+         verschwunden, bevor er ueberhaupt losgelaufen war. Sie gilt erst,
+         wenn die Katze auch wirklich dahinter steht. */
+      versteck.decken = setTimeout(function(){
+        if(!versteck) return;                       // unterwegs abgebrochen
+        document.body.classList.add("katz-verdeckt");
+      }, 1100);
       versteck.scharf = setTimeout(function(){
         if(versteck) versteck.wachsam = true;
       }, 1400);

@@ -161,8 +161,29 @@ window.KatzeWelt = (function(){
        nicht weg. Wer das uebersieht, schiebt sie beim Scrollen vom Boden und
        laesst sie von folgeY zurueckrutschen: gemessen 360 px/s Zappeln
        gegen die Seite. */
-    if(Z.kante && Z.kante.el) Z.fy -= d;
+    if(!Z.kante || !Z.kante.el) return;
+    /* Und nur so weit, wie sie im Bild bleibt. Ihre Karte darf hinausscrollen
+       — sie nicht: mitgetragen stand sie bei y=-141, also oberhalb des
+       Fensters, und tauchte Sekunden spaeter irgendwo wieder auf.
+       Gefunden mit public/katze.html.
+
+       Am Rand laesst sie die Karte deshalb los. Nur festhalten waere falsch:
+       dann bliebe sie an ihrer alten Kante haengen und folgeY zerrte sie
+       Bild fuer Bild hinterher — gemessen 360 px/s Gleiten in Gehpose. Ohne
+       Kante sucht tick() ihr im selben Bild eine neue und schickt sie
+       sichtbar dorthin. */
+    var neu = Z.fy - d;
+    if(neu < MIT_OBEN || neu > innerHeight - MIT_UNTEN){
+      Z.kante = null;
+      Z.plan = [];
+      Z.fy = Math.max(MIT_OBEN, Math.min(innerHeight - MIT_UNTEN, neu));
+      return;
+    }
+    Z.fy = neu;
   }
+  /* So nah kommt sie den Fensterraendern beim Mitfahren: oben muss der Kopf
+     hineinpassen, unten der Fusspunkt sichtbar bleiben. */
+  var MIT_OBEN = 70, MIT_UNTEN = 20;
 
   /* ---- Nummern -------------------------------------------------- */
   function schrittWeite(l){ return Math.max(0, l.x2 - l.x1 - RAND * 2); }
@@ -508,11 +529,25 @@ window.KatzeWelt = (function(){
     return Z.dir < 0 ? -b : b;
   }
 
+  /* Nur zum Zusehen: die Landschaft und der Plan, wie sie gerade sind. Das
+     Werkzeug in public/katze.html zeichnet daraus die Kanten und die naechsten
+     Schritte — ohne das ist von aussen nicht zu erkennen, warum sie tut, was
+     sie tut. Niemand aus der App ruft das auf, und geschrieben wird hier
+     nichts. */
+  function landschaft(){ return {kanten: kanten, waende: waende}; }
+  function schau_zustand(){
+    return {fx: Z.fx, fy: Z.fy, dir: Z.dir, manuell: Z.manuell, t: Z.t,
+            kante: Z.kante, plan: Z.plan.map(function(s){
+              return {t: s.t, x: s.x, dauer: s.dauer, y: s.kante ? s.kante.y : null};
+            })};
+  }
+
   return {
     messen: messen, tick: tick, streunen: streunen, zoomies: zoomies,
     gehZu: gehZu, schau: schau, blick: blick, setzen: setzen,
     manuell: manuell, beschaeftigt: beschaeftigt, position: position,
     anhalten: anhalten, setSchwung: setSchwung,
+    landschaft: landschaft, zustand: schau_zustand,
     breite: BREIT, hoehe: HOCH
   };
 })();

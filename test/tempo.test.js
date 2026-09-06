@@ -82,16 +82,36 @@ test("Beim Scrollen bewegt sie sich nicht von der Stelle", () => {
     Math.round(spitze(b, "eigen")) + " px/s");
 });
 
-test("Ein Daumenwisch reisst sie nicht mit", () => {
+test("Bei einem Daumenwisch ueberholt sie die Seite nicht", () => {
   const W = welt();
   // 720 px in einer Sekunde — dabei scrollt ihre Karte aus dem Bild
   const b = tempo(W, 150, (i) => { if (i < 60) { W.scrollen(12); return 12; } return 0; });
 
-  const gleiten = b.filter((x) => x.pose !== "luft");
-  assert.ok(spitze(gleiten, "eigen") <= 400,
-    "sie gleitet, statt zu gehen oder zu springen: " +
-    Math.round(spitze(gleiten, "eigen")) + " px/s in Pose " +
-    gleiten.find((x) => x.eigen === spitze(gleiten, "eigen")).pose);
+  /* Mitfahren ist erlaubt und sieht ruhig aus — schneller als die Seite zu
+     sein nicht. Genau das war der Fehler: bei 720 px/s Scrollen holte sie mit
+     1441 px/s auf, also mit doppeltem Tempo. Ein Sprung ist ausgenommen, der
+     darf schnell sein. */
+  const ohneSprung = b.filter((x) => x.pose !== "luft" && x.pose !== "duck");
+  assert.ok(spitze(ohneSprung) <= 780,
+    "sie ueberholt die scrollende Seite: " + Math.round(spitze(ohneSprung)) +
+    " px/s bei 720 px/s Scrolltempo");
+});
+
+test("Ein Daumenwisch traegt sie nicht aus dem Bild", () => {
+  /* Ihre Karte darf hinausscrollen, sie nicht. Mitgetragen stand sie bei
+     y=-141 — oberhalb des Fensters — und tauchte Sekunden spaeter irgendwo
+     wieder auf. Das ist das gemeldete "verschwindet ploetzlich und kommt
+     woanders wieder". Gefunden mit public/katze.html. */
+  const W = welt();
+  const orte = [];
+  for (let i = 0; i < 300; i++) {
+    if (i < 60) W.scrollen(12);
+    const b = W.tick(1 / FPS);
+    orte.push((b || W.position()).fy);
+  }
+  const hoch = Math.min(...orte), tief = Math.max(...orte);
+  assert.ok(hoch >= 0, "sie war " + Math.round(-hoch) + " px ueber dem oberen Rand");
+  assert.ok(tief <= 844, "sie war " + Math.round(tief - 844) + " px unter dem unteren Rand");
 });
 
 test("Gehen bleibt Gehen, Springen darf schnell sein", () => {

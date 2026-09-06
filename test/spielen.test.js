@@ -93,7 +93,12 @@ test("Verstecken legt die Karten vor sie — und nimmt das wieder zurueck", asyn
   const body = a.dom.document.body;
 
   assert.strictEqual(a.cat.spiele.verstecken(), true);
-  assert.ok(body.classList.contains("katz-verdeckt"), "die Karten liegen jetzt vorn");
+  /* Noch nicht: sie laeuft erst hin. Wer die Karten schon beim Entschluss vor
+     sie legt, laesst sie auf der Stelle verschwinden. */
+  assert.ok(!body.classList.contains("katz-verdeckt"),
+    "sie ist verdeckt, bevor sie hinter der Karte steht");
+  a.uhrVor(1150);
+  assert.ok(body.classList.contains("katz-verdeckt"), "angekommen, jetzt liegen sie vorn");
 
   a.uhrVor(16000);                    // sie wartet 6-15 s dahinter, dann kommt sie hervor
   a.uhrVor(1300);                     // und der Abgang zur Seite ist durch

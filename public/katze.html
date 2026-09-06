@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Katzendebugger</title>
+<link rel="stylesheet" href="/fonts.css">
+<style>
+  :root{
+    --grund:#f7f6f2; --flaeche:#fff; --linie:#e2ded4; --text:#22201c;
+    --matt:#7c7566; --warn:#b4472c; --gut:#4a6b45; --merk:#a97c1e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--grund); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    padding-bottom:340px;
+  }
+
+  /* ---- Die Buehne: eine Seite wie die echte, damit die Welt echte
+         Fensterkoordinaten vermisst. Klassennamen bewusst wie in der App. ---- */
+  .buehne{max-width:430px;margin:0 auto;padding:16px 16px 60vh}
+  .card{
+    background:var(--flaeche);border:1px solid var(--linie);border-radius:16px;
+    padding:16px;margin:0 0 16px;
+  }
+  .card h3{margin:0 0 8px;font-size:15px}
+  .card p{margin:0;color:var(--matt);font-size:13px}
+  .row{
+    background:var(--flaeche);border:1px solid var(--linie);border-radius:12px;
+    padding:12px 14px;margin:0 0 10px;font-size:14px;
+  }
+  .hero{background:#efece3;border-radius:18px;padding:22px 16px;margin:0 0 16px}
+  .chip{display:inline-block;background:var(--flaeche);border:1px solid var(--linie);
+    border-radius:999px;padding:7px 14px;margin:0 6px 8px 0;font-size:13px}
+
+  /* ---- Die Katze: genau wie in der App, fixed und mit dem echten Bild ---- */
+  #cat{position:fixed;left:0;top:0;width:72px;height:56px;z-index:40;
+       will-change:transform;pointer-events:none}
+  #cat canvas{width:100%;height:100%;image-rendering:pixelated}
+  #cat.flip{scale:-1 1}
+  body.katz-verdeckt #cat{z-index:0}
+  body.katz-verdeckt .card{position:relative;z-index:1}
+
+  /* ---- Was die Welt sieht: Kanten, Waende, Plan ---- */
+  #sicht{position:fixed;inset:0;z-index:35;pointer-events:none}
+
+  /* ---- Das Pult. Kein Klassenname daraus steht in BLOCK_SEL. ---- */
+  .dbg{
+    position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:rgba(255,255,255,.97);border-top:1px solid var(--linie);
+    backdrop-filter:blur(8px);font-size:12.5px;
+  }
+  .dbg-in{max-width:960px;margin:0 auto;padding:10px 12px 12px}
+  .dbg-reihe{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:7px}
+  .dbg-reihe:last-child{margin-bottom:0}
+  .dbg button{
+    font:inherit;padding:5px 9px;border:1px solid var(--linie);border-radius:8px;
+    background:var(--flaeche);color:var(--text);cursor:pointer;
+  }
+  .dbg button:hover{background:#f0ede5}
+  .dbg button.an{background:var(--text);color:#fff;border-color:var(--text)}
+  .dbg label{display:inline-flex;gap:5px;align-items:center;color:var(--matt)}
+  .dbg input[type=range]{width:120px;vertical-align:middle}
+  .dbg-trenn{width:1px;height:20px;background:var(--linie);margin:0 3px}
+  .dbg-titel{font-weight:600;color:var(--matt);text-transform:uppercase;
+    letter-spacing:.06em;font-size:10.5px;margin-right:2px}
+
+  /* ---- Zeitleiste ---- */
+  .band{position:relative;height:34px;background:#efece3;border-radius:7px;
+        overflow:hidden;cursor:pointer;margin:2px 0 6px}
+  .band canvas{position:absolute;inset:0;width:100%;height:100%}
+  .kopf{position:absolute;top:0;bottom:0;width:2px;background:var(--text);pointer-events:none}
+
+  /* ---- Messwerte ---- */
+  .werte{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:4px 10px}
+  .wert b{display:block;font-size:10.5px;color:var(--matt);font-weight:600;
+    text-transform:uppercase;letter-spacing:.05em}
+  .wert span{font-variant-numeric:tabular-nums}
+  .warn{color:var(--warn);font-weight:600}
+  .gut{color:var(--gut)}
+
+  /* ---- Fundliste ---- */
+  .funde{max-height:104px;overflow:auto;margin-top:6px;border-top:1px solid var(--linie);padding-top:6px}
+  .fund{display:flex;gap:8px;padding:2px 0;cursor:pointer;font-variant-numeric:tabular-nums}
+  .fund:hover{background:#f0ede5}
+  .fund i{color:var(--matt);font-style:normal;min-width:52px}
+  .fund em{font-style:normal}
+  .fund.f-ruck em{color:var(--warn)}
+  .fund.f-tempo em{color:var(--warn)}
+  .fund.f-weg em{color:var(--merk)}
+  .fund.f-hand em{color:var(--text);font-weight:600}
+  .leer{color:var(--matt);padding:4px 0}
+</style>
+</head>
+<body>
+
+<div class="buehne" id="seite"></div>
+<div id="cat"><canvas width="216" height="168"></canvas></div>
+<svg id="sicht"></svg>
+
+<div class="dbg">
+  <div class="dbg-in">
+
+    <div class="band" id="band"><canvas id="bandbild"></canvas><div class="kopf" id="kopf"></div></div>
+
+    <div class="dbg-reihe">
+      <button id="bPlay">▶︎ Lauf</button>
+      <button id="bZurueck" title="ein Bild zurueck">◀︎ Bild</button>
+      <button id="bVor" title="ein Bild vor">Bild ▶︎</button>
+      <label>Tempo <input type="range" id="tempo" min="1" max="16" value="8"><span id="tempoW">1,0×</span></label>
+      <div class="dbg-trenn"></div>
+      <label>Bild <span id="frameW">0</span> / <span id="frameN">0</span></label>
+      <div class="dbg-trenn"></div>
+      <button id="bNeu">Von vorn</button>
+      <label>Zufall <input type="number" id="seed" value="1" style="width:52px"></label>
+    </div>
+
+    <div class="dbg-reihe">
+      <span class="dbg-titel">Welt</span>
+      <button data-tu="streunen">streunen</button>
+      <button data-tu="zoomies">zoomies</button>
+      <button data-tu="anhalten">anhalten</button>
+      <button data-tu="messen">neu messen</button>
+      <button data-tu="manuell-an">manuell an</button>
+      <button data-tu="manuell-aus">manuell aus</button>
+      <div class="dbg-trenn"></div>
+      <span class="dbg-titel">App</span>
+      <button data-tu="abgang-links">Abgang links</button>
+      <button data-tu="abgang-rechts">Abgang rechts</button>
+      <button data-tu="verstecken">verstecken</button>
+      <button data-tu="pose-sit">pose sit</button>
+      <button data-tu="pose-loaf">pose loaf</button>
+    </div>
+
+    <div class="dbg-reihe">
+      <span class="dbg-titel">Seite</span>
+      <label>Scroll <input type="range" id="scroll" min="0" max="2000" value="0"></label>
+      <button data-tu="wisch">Daumenwisch</button>
+      <button data-tu="karte-weg">Karte weg</button>
+      <button data-tu="karte-dazu">Karte dazu</button>
+      <button data-tu="umbau">Seite neu bauen</button>
+      <div class="dbg-trenn"></div>
+      <label><input type="checkbox" id="zeigKanten" checked> Kanten</label>
+      <label><input type="checkbox" id="zeigSpur" checked> Spur</label>
+      <button id="bMerk">⚑ Hier stimmt was nicht</button>
+    </div>
+
+    <div class="werte">
+      <div class="wert"><b>Pose</b><span id="wPose">–</span></div>
+      <div class="wert"><b>Ort</b><span id="wOrt">–</span></div>
+      <div class="wert"><b>Tempo</b><span id="wV">–</span></div>
+      <div class="wert"><b>davon eigen</b><span id="wEigen">–</span></div>
+      <div class="wert"><b>Versatz/Bild</b><span id="wRuck">–</span></div>
+      <div class="wert"><b>Kante</b><span id="wKante">–</span></div>
+      <div class="wert"><b>Plan</b><span id="wPlan">–</span></div>
+      <div class="wert"><b>Sichtbar</b><span id="wSicht">–</span></div>
+    </div>
+
+    <div class="funde" id="funde"><div class="leer">Noch nichts gefunden.</div></div>
+  </div>
+</div>
+
+<script src="/cat-pixel.js"></script>
+<script>
+/* =====================================================================
+   Katzendebugger
+
+   Die Katze lebt in zwei Dateien und wird von einer dritten gesteuert. Was
+   dabei schiefgeht, sieht man im Betrieb — aber nur einmal, zu schnell, und
+   nie an derselben Stelle wieder. Hier laeuft dieselbe Welt in einer Uhr,
+   die stehenbleibt.
+
+   Drei Dinge machen das Werkzeug aus:
+
+   1. Es ist die echte Welt. cat-welt.js wird bei jedem Neustart frisch aus
+      der Datei geholt und in einer eigenen Umgebung gestartet, deren Fenster
+      und Scrollstand hier gesteuert werden. Kein Nachbau.
+
+   2. Es ist wiederholbar. Der Zufall haengt an einem Startwert, und jeder
+      Eingriff wird mit seiner Bildnummer aufgeschrieben. Zurueckspulen heisst
+      deshalb: neue Welt, gleicher Zufall, dasselbe Journal noch einmal bis
+      Bild n. Was man einmal gesehen hat, sieht man wieder.
+
+   3. Es sagt, wo es hinschauen soll. Jedes Bild wird auf Ruecke, zu schnelle
+      Bewegung und unsichtbare Katzen geprueft; die Funde stehen in der Liste
+      und als Streifen in der Zeitleiste.
+   ===================================================================== */
+(function(){
+"use strict";
+
+var FPS = 60, DT = 1/60;
+
+/* ---- Zufall mit Startwert (mulberry32) ------------------------------ */
+var echtesRandom = Math.random, rngZustand = 0;
+function seedSetzen(s){ rngZustand = (s >>> 0) || 1; }
+function rng(){
+  rngZustand |= 0; rngZustand = rngZustand + 0x6D2B79F5 | 0;
+  var t = Math.imul(rngZustand ^ rngZustand >>> 15, 1 | rngZustand);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+Math.random = rng;
+
+/* ---- Die Buehne ------------------------------------------------------ */
+var seite = document.getElementById("seite");
+var KARTEN = [
+  {art:"hero",  h:120, t:"Tag 6 von 28",       p:"Alles freiwillig."},
+  {art:"card",  h:96,  t:"Warmes Wasser",      p:"Nach dem Aufstehen."},
+  {art:"row",   h:0,   t:"Zwei Seiten lesen"},
+  {art:"row",   h:0,   t:"Einmal um den Block"},
+  {art:"card",  h:150, t:"Die Woche",          p:"Sieben Felder, sechs davon voll."},
+  {art:"row",   h:0,   t:"Obst statt Keks"},
+  {art:"card",  h:110, t:"Notiz",              p:"Heute ging es leichter."},
+  {art:"card",  h:130, t:"Favoriten",          p:"Was oft drankommt."}
+];
+function seiteBauen(liste){
+  seite.innerHTML = "";
+  (liste || KARTEN).forEach(function(k){
+    var el = document.createElement("div");
+    el.className = k.art;
+    if(k.h) el.style.minHeight = k.h + "px";
+    el.innerHTML = "<h3>" + k.t + "</h3>" + (k.p ? "<p>" + k.p + "</p>" : "");
+    seite.appendChild(el);
+  });
+}
+
+/* ---- Die Welt frisch aus der Datei ---------------------------------- */
+var weltQuelle = null;
+function weltQuelleHolen(){
+  return fetch("/cat-welt.js?" + Date.now()).then(function(r){ return r.text(); })
+    .then(function(t){ weltQuelle = t; });
+}
+/* Ein eigenes Fenster: scrollY fuehrt der Debugger, alles andere ist echt.
+   So sieht die Welt genau das, was sie im Browser auch saehe. */
+function neueWelt(){
+  var fensterErsatz = {
+    get scrollY(){ return window.scrollY; },
+    get innerWidth(){ return window.innerWidth; },
+    get innerHeight(){ return window.innerHeight; }
+  };
+  var bauen = new Function("window", "document", "innerWidth", "innerHeight", "scrollY",
+    weltQuelle + "\n;return window.KatzeWelt;");
+  return bauen(fensterErsatz, document, window.innerWidth, window.innerHeight, window.scrollY);
+}
+
+/* ---- Die App-Seite: nur das, was die Katze bewegt -------------------- */
+/* Nachgebaut sind pose(), place() und abgang() aus app.js — samt der
+   CSS-Ueberblendung, um die es geht. Die Szenenlotterie fehlt bewusst: hier
+   soll man selbst ausloesen, nicht warten. */
+var GEFUEHRT = {"peek-l":1, "peek-r":1, abgang:1};
+var HALTEN = {roll:1, purr:1, knead:1, belly:1, loaf:1, sleep:1,
+              tailplay:1, pounce:1, duck:1, chase:1, hop:1};
+var catEl = document.getElementById("cat");
+var leinwand = catEl.querySelector("canvas");
+
+var App = {
+  pose: "sit", pos: {x:24, y:0}, fahrt: null, fahrtBis: 0,
+  versteck: null, verdeckt: false, abgangBis: 0, abgangZiel: null,
+  fahrtVon: null, fahrtNach: null
+};
+
+function weltFuehren(W){
+  W.manuell(!!GEFUEHRT[App.pose] || !!App.versteck || !!App.fahrt);
+}
+function poseSetzen(W, name){
+  App.pose = name;
+  weltFuehren(W);
+  if(HALTEN[name]) W.anhalten();
+}
+function place(W, x, y, ms, frame){
+  App.pos.x = x; App.pos.y = y;
+  if(!ms){ App.fahrt = null; W.setzen(x + 36, y + 56); weltFuehren(W); return; }
+  App.fahrt = true;
+  App.fahrtVon = {x: sichtX(), y: sichtY()};
+  App.fahrtNach = {x: x, y: y};
+  App.fahrtBis = frame + Math.round(ms / 1000 * FPS);
+  weltFuehren(W);
+}
+function abgang(W, x, y, ms, ziel, frame){
+  poseSetzen(W, "abgang");
+  place(W, x, y, ms, frame);
+  App.abgangBis = frame + Math.round(ms / 1000 * FPS);
+  App.abgangZiel = ziel;
+}
+/* Wo sie zu sehen ist — waehrend einer Fahrt zwischen Start und Ziel. */
+function sichtX(){ return App.sicht ? App.sicht.x : App.pos.x; }
+function sichtY(){ return App.sicht ? App.sicht.y : App.pos.y; }
+
+/* ---- Journal: jeder Eingriff mit seiner Bildnummer ------------------- */
+var journal = [], frame = 0, welt = null, spur = [], funde = [], laeuft = false;
+var vorherScroll = 0, letzteSicht = null;
+
+function tunSpaeter(was, wert){ journal.push({f: frame, was: was, wert: wert}); anwenden(was, wert); }
+
+function anwenden(was, wert){
+  var W = welt;
+  if(was === "streunen") W.streunen();
+  else if(was === "zoomies") W.zoomies();
+  else if(was === "anhalten") W.anhalten();
+  else if(was === "messen") W.messen();
+  else if(was === "manuell-an") W.manuell(true);
+  else if(was === "manuell-aus") W.manuell(false);
+  else if(was === "pose-sit") poseSetzen(W, "sit");
+  else if(was === "pose-loaf") poseSetzen(W, "loaf");
+  else if(was === "abgang-links")  abgang(W, -110, band(), 1100, "sit", frame);
+  else if(was === "abgang-rechts") abgang(W, innerWidth + 40, band(), 1100, "sit", frame);
+  else if(was === "verstecken") verstecken(W);
+  else if(was === "scroll") window.scrollTo(0, wert);
+  else if(was === "karte-weg"){ if(seite.lastElementChild) seite.removeChild(seite.lastElementChild); }
+  else if(was === "karte-dazu"){
+    var el = document.createElement("div");
+    el.className = "card"; el.style.minHeight = "120px";
+    el.innerHTML = "<h3>Neue Karte</h3><p>Gerade dazugekommen.</p>";
+    seite.appendChild(el);
+  }
+  else if(was === "umbau") seiteBauen();
+  else if(was === "merk") funde.push({f: frame, art: "hand", text: "von Hand markiert"});
+}
+function band(){ return Math.max(70, innerHeight - 132) + rng() * 42; }
+
+/* Das Verstecken aus app.js — hier ohne die Wartezeiten, damit man es sieht. */
+function verstecken(W){
+  var karten = seite.querySelectorAll(".card");
+  if(!karten.length) return;
+  var k = karten[(rng() * karten.length) | 0];
+  var r = k.getBoundingClientRect();
+  App.versteck = {karte: k};
+  App.verdeckt = true;
+  document.body.classList.add("katz-verdeckt");
+  abgang(W, r.left + r.width/2 - 36, r.top + r.height/2 - 24, 1100, "sit", frame);
+}
+
+/* ---- Ein Bild rechnen ------------------------------------------------ */
+function schritt(){
+  var W = welt;
+
+  /* Die Fahrt der App: linear zwischen zwei Punkten, wie es die
+     CSS-Ueberblendung macht. */
+  if(App.fahrt){
+    var rest = App.fahrtBis - frame;
+    var ganz = App.fahrtBis - (App.fahrtBis - Math.round(1100/1000*FPS));
+    var k = ganz > 0 ? Math.max(0, Math.min(1, 1 - rest / ganz)) : 1;
+    App.sicht = {
+      x: App.fahrtVon.x + (App.fahrtNach.x - App.fahrtVon.x) * k,
+      y: App.fahrtVon.y + (App.fahrtNach.y - App.fahrtVon.y) * k
+    };
+    if(rest <= 0){
+      App.fahrt = null; App.sicht = null;
+      W.setzen(App.pos.x + 36, App.pos.y + 56);
+      weltFuehren(W);
+    }
+  }
+  if(App.abgangZiel && frame >= App.abgangBis){
+    poseSetzen(W, App.abgangZiel); App.abgangZiel = null;
+  }
+
+  var b = W.tick(DT);
+  if(b && !App.fahrt){ App.pos.x = b.fx - 36; App.pos.y = b.fy - 56; App.sicht = null; }
+
+  var z = W.zustand();
+  var x = sichtX(), y = sichtY();
+  var eintrag = {
+    f: frame, x: x, y: y,
+    pose: (b && b.pose) || App.pose,
+    dir: b ? b.dir : 1,
+    scroll: window.scrollY,
+    kante: z.kante ? Math.round(z.kante.y) : null,
+    plan: z.plan.map(function(s){ return s.t; }).join(">") || "–",
+    manuell: z.manuell, fahrt: !!App.fahrt, verdeckt: App.verdeckt,
+    /* Am Rand haelt die Welt sie fest, statt sie mitfahren zu lassen. */
+    amRand: y <= 70 - 56 + 4 || y >= innerHeight - 20 - 56 - 4,
+    theta: b && b.theta, wackel: (b && b.wackel) || 0, kantePh: (b && b.kante) || 0
+  };
+  /* Ruck und Tempo immer gegen das Bild davor. */
+  if(letzteSicht){
+    var dx = x - letzteSicht.x, dy = y - letzteSicht.y;
+    eintrag.ruck = Math.hypot(dx, dy);
+    eintrag.v = eintrag.ruck * FPS;
+    eintrag.eigen = Math.abs(dy + (window.scrollY - vorherScroll)) * FPS;
+  } else { eintrag.ruck = 0; eintrag.v = 0; eintrag.eigen = 0; }
+  letzteSicht = {x: x, y: y};
+  vorherScroll = window.scrollY;
+
+  pruefen(eintrag);
+  spur.push(eintrag);
+  frame++;
+  return eintrag;
+}
+
+/* ---- Was auffaellt --------------------------------------------------- */
+/* Die Schwellen stehen hier und nirgends sonst — wer sie aendert, aendert,
+   was das Werkzeug fuer einen Fehler haelt. */
+var SCHWELLE = {ruck: 24, gehen: 200, eigen: 60, sprung: 900, weg: 1};
+function pruefen(e){
+  function fund(art, text){
+    var letzt = funde[funde.length - 1];
+    if(letzt && letzt.art === art && e.f - letzt.f <= 2){ letzt.bis = e.f; return; }
+    funde.push({f: e.f, art: art, text: text});
+  }
+  if(e.ruck > SCHWELLE.ruck)
+    fund("ruck", "Versatz " + Math.round(e.ruck) + " px in einem Bild");
+  else if((e.pose === "walk" || e.pose === "sit" || !e.pose) && e.v > SCHWELLE.gehen && !e.fahrt)
+    fund("tempo", Math.round(e.v) + " px/s in Pose " + (e.pose || "steht"));
+  else if(e.pose === "luft" && e.v > SCHWELLE.sprung)
+    fund("tempo", "Sprung mit " + Math.round(e.v) + " px/s");
+  /* Eigenbewegung zaehlt nur, solange sie auf einer Kante steht. Wer am
+     Fensterrand die Karte loslaesst, bleibt absichtlich stehen, waehrend die
+     Seite weiterlaeuft — das ist kein Fehler, sondern der Sinn der Sache. */
+  else if(e.eigen > SCHWELLE.eigen && e.kante !== null && !e.amRand &&
+          e.scroll !== (spur.length ? spur[spur.length-1].scroll : 0))
+    fund("tempo", Math.round(e.eigen) + " px/s Eigenbewegung beim Scrollen");
+  if(e.fahrt && e.ruck * FPS > 400)
+    fund("weg", "Ueberblendung schiebt mit " + Math.round(e.ruck * FPS) + " px/s");
+  if(e.verdeckt && !App.versteckAngekommen)
+    fund("weg", "verdeckt, aber noch unterwegs");
+  if(e.x + 72 < 0 || e.x > innerWidth || e.y + 56 < 0 || e.y > innerHeight)
+    fund("weg", "ausser Sicht bei " + Math.round(e.x) + "/" + Math.round(e.y));
+}
+
+/* ---- Zurueckspulen: neu bauen und noch einmal abspielen -------------- */
+function neustart(bis){
+  Math.random = rng;
+  seedSetzen(+document.getElementById("seed").value || 1);
+  seiteBauen();
+  window.scrollTo(0, 0);
+  App = {pose:"sit", pos:{x:24, y:0}, fahrt:null, fahrtBis:0, versteck:null,
+         verdeckt:false, abgangBis:0, abgangZiel:null, sicht:null};
+  document.body.classList.remove("katz-verdeckt");
+  welt = neueWelt();
+  welt.messen();
+  welt.setzen(200, innerHeight - 200);
+  welt.manuell(false);
+  frame = 0; spur = []; funde = []; letzteSicht = null; vorherScroll = 0;
+
+  var journalKopie = journal.slice();
+  var i = 0;
+  var ziel = bis === undefined ? 0 : bis;
+  while(frame < ziel){
+    while(i < journalKopie.length && journalKopie[i].f === frame){
+      anwenden(journalKopie[i].was, journalKopie[i].wert); i++;
+    }
+    schritt();
+  }
+  /* Ein Bild braucht es immer: bei null gaebe es nichts zu zeigen. */
+  if(!spur.length) schritt();
+  zeichnen();
+  bandZeichnen();
+  fundeZeigen();
+}
+
+/* ---- Anzeige --------------------------------------------------------- */
+var sicht = document.getElementById("sicht");
+function zeichnen(){
+  var e = spur[spur.length - 1];
+  if(!e) return;
+  catEl.style.transform = "translate(" + Math.round(e.x) + "px," + Math.round(e.y) + "px)";
+  catEl.classList.toggle("flip", e.dir < 0);
+  if(window.KatzeBild){
+    window.KatzeBild.zeichne(leinwand, {
+      pose: e.pose, spiel: 3, schwung: .5, schleife: false, blick: 0,
+      theta: (e.pose === "walk" || e.pose === "chase") ? e.theta : null,
+      wackel: e.wackel, kante: e.kantePh, pixel: 3
+    }, e.f / FPS);
+  }
+  overlay(e);
+  werteZeigen(e);
+  document.getElementById("frameW").textContent = e.f;
+  document.getElementById("frameN").textContent = spur.length - 1;
+  var kopf = document.getElementById("kopf");
+  kopf.style.left = (spur.length > 1 ? (e.f / (spur.length - 1)) * 100 : 0) + "%";
+}
+
+function overlay(e){
+  var teile = [];
+  if(document.getElementById("zeigKanten").checked && welt.landschaft){
+    var L = welt.landschaft();
+    L.kanten.forEach(function(k){
+      var farbe = welt.zustand().kante === k ? "#4a6b45" : "#c9c2b1";
+      var breit = welt.zustand().kante === k ? 2 : 1;
+      teile.push('<line x1="'+k.x1+'" y1="'+k.y+'" x2="'+k.x2+'" y2="'+k.y+
+                 '" stroke="'+farbe+'" stroke-width="'+breit+'" stroke-dasharray="'+
+                 (k.el ? "" : "4 4")+'"/>');
+    });
+    L.waende.forEach(function(w){
+      teile.push('<line x1="'+w.x+'" y1="'+w.y1+'" x2="'+w.x+'" y2="'+w.y2+
+                 '" stroke="#d8cfae" stroke-width="1"/>');
+    });
+  }
+  if(document.getElementById("zeigSpur").checked && spur.length > 1){
+    var d = "", ab = Math.max(0, spur.length - 240);
+    for(var i = ab; i < spur.length; i++)
+      d += (i === ab ? "M" : "L") + (spur[i].x + 36) + " " + (spur[i].y + 56);
+    teile.push('<path d="'+d+'" fill="none" stroke="#b4472c" stroke-width="1.5" opacity=".5"/>');
+  }
+  teile.push('<circle cx="'+(e.x+36)+'" cy="'+(e.y+56)+'" r="3" fill="#b4472c"/>');
+  sicht.innerHTML = teile.join("");
+}
+
+function werteZeigen(e){
+  var s = function(id, txt, klasse){
+    var el = document.getElementById(id);
+    el.textContent = txt; el.className = klasse || "";
+  };
+  s("wPose", e.pose + (e.fahrt ? " (Fahrt)" : "") + (e.manuell ? " · App fuehrt" : ""));
+  s("wOrt", Math.round(e.x) + " / " + Math.round(e.y));
+  s("wV", Math.round(e.v) + " px/s", e.v > SCHWELLE.gehen && e.pose !== "luft" ? "warn" : "");
+  s("wEigen", Math.round(e.eigen) + " px/s", e.eigen > SCHWELLE.eigen ? "warn" : "gut");
+  s("wRuck", e.ruck.toFixed(1) + " px", e.ruck > SCHWELLE.ruck ? "warn" : "");
+  s("wKante", e.kante === null ? "keine" : e.kante + " px");
+  s("wPlan", e.plan);
+  var weg = e.verdeckt || e.x + 72 < 0 || e.x > innerWidth;
+  s("wSicht", weg ? "nein" : "ja", weg ? "warn" : "gut");
+}
+
+/* ---- Zeitleiste: ein Streifen je Bild -------------------------------- */
+var bandEl = document.getElementById("band"), bandBild = document.getElementById("bandbild");
+function bandZeichnen(){
+  var b = bandBild, w = b.clientWidth, h = b.clientHeight;
+  if(!w) return;
+  b.width = w; b.height = h;
+  var g = b.getContext("2d");
+  g.clearRect(0, 0, w, h);
+  if(spur.length < 2) return;
+  var maxV = 1;
+  spur.forEach(function(e){ if(e.v > maxV) maxV = e.v; });
+  for(var i = 0; i < spur.length; i++){
+    var e = spur[i], x = i / (spur.length - 1) * w;
+    var hoehe = Math.min(1, e.v / maxV) * (h - 2);
+    g.fillStyle = e.fahrt ? "#a97c1e" : (e.pose === "luft" ? "#4a6b45" : "#9a9384");
+    g.fillRect(x, h - hoehe, Math.max(1, w / spur.length), hoehe);
+  }
+  funde.forEach(function(f){
+    var x = f.f / (spur.length - 1) * w;
+    g.fillStyle = f.art === "hand" ? "#22201c" : (f.art === "weg" ? "#a97c1e" : "#b4472c");
+    g.fillRect(x - 1, 0, 2, h);
+  });
+}
+
+function fundeZeigen(){
+  var el = document.getElementById("funde");
+  if(!funde.length){ el.innerHTML = '<div class="leer">Noch nichts gefunden.</div>'; return; }
+  el.innerHTML = funde.slice(-60).reverse().map(function(f){
+    return '<div class="fund f-' + f.art + '" data-f="' + f.f + '">' +
+           '<i>Bild ' + f.f + (f.bis ? "–" + f.bis : "") + '</i><em>' + f.text + '</em></div>';
+  }).join("");
+}
+
+/* ---- Lauf ------------------------------------------------------------ */
+var tempoEl = document.getElementById("tempo");
+function tempoFaktor(){ return +tempoEl.value / 8; }
+var rest = 0, letzteZeit = 0;
+function schleife(now){
+  requestAnimationFrame(schleife);
+  if(!laeuft || !welt) return;
+  var dt = letzteZeit ? Math.min((now - letzteZeit)/1000, .25) : 0;
+  letzteZeit = now;
+  rest += dt * FPS * tempoFaktor();
+  var n = 0;
+  while(rest >= 1 && n < 40){ schritt(); rest -= 1; n++; }
+  if(n){ zeichnen(); bandZeichnen(); fundeZeigen(); }
+}
+
+/* ---- Bedienung -------------------------------------------------------- */
+document.getElementById("bPlay").addEventListener("click", function(){
+  laeuft = !laeuft; letzteZeit = 0;
+  this.textContent = laeuft ? "❚❚ Halt" : "▶︎ Lauf";
+  this.classList.toggle("an", laeuft);
+});
+document.getElementById("bVor").addEventListener("click", function(){
+  laeuft = false; schritt(); zeichnen(); bandZeichnen(); fundeZeigen();
+});
+document.getElementById("bZurueck").addEventListener("click", function(){
+  laeuft = false; neustart(Math.max(0, frame - 2));
+});
+document.getElementById("bNeu").addEventListener("click", function(){
+  laeuft = false; journal = []; neustart(0);
+});
+document.getElementById("bMerk").addEventListener("click", function(){ tunSpaeter("merk"); fundeZeigen(); bandZeichnen(); });
+tempoEl.addEventListener("input", function(){
+  document.getElementById("tempoW").textContent = tempoFaktor().toFixed(1).replace(".", ",") + "×";
+});
+document.querySelectorAll("[data-tu]").forEach(function(b){
+  b.addEventListener("click", function(){
+    if(!welt) return;
+    if(b.dataset.tu === "wisch"){
+      /* 720 px in einer Sekunde, wie ein Daumen auf dem Handy. */
+      for(var i = 0; i < 60; i++){
+        tunSpaeter("scroll", Math.min(document.body.scrollHeight, window.scrollY + 12));
+        schritt();
+      }
+      zeichnen(); bandZeichnen(); fundeZeigen();
+      return;
+    }
+    tunSpaeter(b.dataset.tu);
+    zeichnen();
+  });
+});
+document.getElementById("scroll").addEventListener("input", function(){
+  tunSpaeter("scroll", +this.value);
+});
+bandEl.addEventListener("click", function(ev){
+  if(spur.length < 2) return;
+  laeuft = false;
+  var r = bandEl.getBoundingClientRect();
+  neustart(Math.round((ev.clientX - r.left) / r.width * (spur.length - 1)));
+});
+document.getElementById("funde").addEventListener("click", function(ev){
+  var el = ev.target.closest(".fund");
+  if(!el) return;
+  laeuft = false;
+  neustart(Math.max(0, +el.dataset.f - 30));   // kurz davor anfangen
+});
+window.addEventListener("keydown", function(ev){
+  if(ev.target.tagName === "INPUT") return;
+  if(ev.key === " "){ ev.preventDefault(); document.getElementById("bPlay").click(); }
+  if(ev.key === "ArrowRight") document.getElementById("bVor").click();
+  if(ev.key === "ArrowLeft") document.getElementById("bZurueck").click();
+  if(ev.key === "m") document.getElementById("bMerk").click();
+});
+window.addEventListener("scroll", function(){
+  document.getElementById("scroll").value = window.scrollY;
+}, {passive:true});
+
+/* ---- Los -------------------------------------------------------------- */
+seiteBauen();
+weltQuelleHolen().then(function(){
+  document.getElementById("scroll").max = Math.max(400, document.body.scrollHeight - innerHeight);
+  neustart(0);
+  requestAnimationFrame(schleife);
+}).catch(function(e){
+  document.getElementById("funde").innerHTML =
+    '<div class="leer">cat-welt.js liess sich nicht laden: ' + e + '</div>';
+});
+
+})();
+</script>
+</body>
+</html>

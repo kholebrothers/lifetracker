@@ -410,6 +410,34 @@ etwas zu sehen war. Sie schweigen jetzt, solange eine Fahrt läuft.
 
 `test/naht-app-welt.test.js`.
 
+### Der Katzendebugger
+
+`public/katze.html`, online unter `/katze.html`. Drei Runden Fehlersuche im
+Blindflug waren zwei zu viel.
+
+Die Seite lädt **die echte `cat-welt.js`** — bei jedem Neustart frisch aus der
+Datei, in einer eigenen Umgebung, deren Fenster und Scrollstand das Pult
+steuert. Kein Nachbau. Die Bühne ist eine Seite mit denselben Klassen, die die
+Welt vermisst, also sieht sie genau das, was sie in der App auch sähe.
+
+- **Wiederholbar.** Der Zufall hängt an einem Startwert, jeder Eingriff steht
+  mit seiner Bildnummer im Journal. Zurückspulen heißt: neue Welt, gleicher
+  Zufall, dasselbe Journal noch einmal bis Bild *n*. Was man einmal gesehen
+  hat, sieht man wieder — und kann von dort weiterlaufen lassen.
+- **Bild für Bild.** Play/Pause, ein Bild vor, ein Bild zurück, Tempo von
+  0,1× bis 2×. Die Zeitleiste zeigt je Bild einen Streifen; ein Klick springt
+  dorthin.
+- **Es sagt, wo man hinschauen soll.** Jedes Bild wird auf Rucke, zu schnelle
+  Bewegung, Eigenbewegung beim Scrollen und unsichtbare Katzen geprüft. Funde
+  landen in der Liste und als Marke in der Zeitleiste; ein Klick spult
+  dreißig Bilder davor. `⚑` setzt eine eigene Marke.
+- **Man sieht, was die Welt sieht.** Kanten, Wände, die aktuelle Kante, der
+  Plan, die Laufspur der letzten vier Sekunden.
+
+Gefunden hat er beim ersten Lauf, dass ein Daumenwisch die Katze über den
+oberen Bildrand hinausträgt — sie stand bei y=−141 und tauchte Sekunden
+später woanders auf.
+
 ### Zwei Wächter gegen falsche Bilder
 
 Viermal in der Sekunde, in `malen()`:
