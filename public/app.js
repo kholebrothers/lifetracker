@@ -2229,6 +2229,7 @@
      ================================================================== */
   function render(){
     if(!loaded) return;
+    nachzuholen = false;
     var t = today();
     var h = [];
 
@@ -3345,10 +3346,27 @@
 
   /* Feld verlassen: nachholen, was der Poll waehrenddessen ausgelassen hat.
      Erst im naechsten Tick, sonst faengt es den Sprung ins naechste Feld ab. */
+  /* Ein Klick ist kein Augenblick. Zwischen dem Druck auf den Knopf und dem
+     Klick liegt der focusout des Feldes, aus dem der Finger kommt. Wer dort
+     nachrendert, reisst den Knopf weg, bevor er gedrueckt ist: der Klick
+     verfaellt, der Bogen baut sich neu auf, und das Getippte ist fort, weil
+     es nie jemand gelesen hat. Der nachgeholte Render wartet deshalb, bis
+     der Klick durch ist. */
+  var klickLaeuft = false;
+  root.addEventListener("pointerdown", function(){ klickLaeuft = true; });
   root.addEventListener("focusout", function(){
     if(!nachzuholen) return;
-    setTimeout(function(){ if(nachzuholen) renderBg(); }, 0);
+    setTimeout(function(){ if(nachzuholen && !klickLaeuft) renderBg(); }, 0);
   });
+  /* Nach dem Klick — und auch dann, wenn gar keiner kommt, weil der Finger
+     neben dem Knopf losliess. */
+  document.addEventListener("pointerup", function(){
+    setTimeout(function(){
+      klickLaeuft = false;
+      if(nachzuholen) renderBg();
+    }, 0);
+  });
+  document.addEventListener("pointercancel", function(){ klickLaeuft = false; });
 
   root.addEventListener("focusout", function(ev){
     if(ev.target.id !== "notiz") return;
