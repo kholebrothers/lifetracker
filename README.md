@@ -348,10 +348,44 @@ Stelle, an der sie vorher stand**, denn genau dort steckt der Ruck.
   selben Bild dorthin: gemessen 524 px in einem Bild.
 
 `tick()` prüft deshalb vor jedem Schritt, ob sie überhaupt dort steht, wo ihre
-Kante liegt. Ist es dieselbe Kante wie im Bild davor, ist es die Seite, die
-scrollt: dann folgt sie ihr, höchstens `FOLGE` = 24 px je Bild. Ist es eine
-andere Kante und liegt sie mehr als 60 px entfernt, sammelt sie sich und
-**springt** hin. Beim Sammeln vor diesem Heimsprung bleibt sie stehen —
+Kante liegt. Ist es eine andere Kante und liegt sie mehr als 60 px entfernt,
+sammelt sie sich und **springt** hin — auch mitten in einem Gehschritt, denn
+sonst glitt sie die Differenz senkrecht ab, in Laufpose.
+
+### Sie geht mit der Seite, nicht gegen sie
+
+Zwischen „teleportiert" und „viel zu schnell" liegt aus zwei Metern Abstand
+kein Unterschied, und der zweite Fall war der eigentliche. `FOLGE` stand auf
+24 px je Bild: bei 60 Bildern **1441 px in der Sekunde**. Gedacht war das als
+Scroll-Nachführung, angewandt wurde es auf jede Höhendifferenz. Im Browser
+gemessen: ein senkrechter Schuss von y=251 auf y=155 in vier Bildern, in
+Duckpose, lange nachdem das Scrollen aufgehört hatte.
+
+Der Rückstand entstand bei jedem Wisch neu, weil `frisch()` erst ab 4 px
+Scrollweg neu vermisst. Deshalb wird das Scrollen jetzt **mitgenommen**
+(`scrollMitnehmen`): die Seite scrollt starr, also wandern Kanten, Wände und
+die Katze um dieselbe Strecke — relativ zur Karte steht sie still, und genau
+so sieht es auch aus. Nur der Fensterboden bleibt, wo er ist; er hängt am
+Fenster, nicht an der Seite. Wer das übersieht, schiebt sie beim Scrollen vom
+Boden und lässt sie zurückrutschen: gemessen 360 px/s Zappeln.
+
+`FOLGE` ist damit auf 6 px je Bild (360 px/s) heruntergegangen und deckt nur
+noch kleine Korrekturen nach einem Umbau der Seite. Im Browser nachgemessen:
+
+| | vorher | nachher |
+|---|---|---|
+| Gehen | 1441 px/s | 84 px/s |
+| Stehen, während die Seite scrollt | 1440 px/s | **0 px/s** eigene Bewegung |
+| Sprung über die volle Höhe | 1090 px/s | 520 px/s |
+
+Der Sprung wurde langsamer, weil seine Flugdauer bei 0,85 s gedeckelt war —
+ein Satz über die ganze Seite wurde damit zum Strich. Jetzt sind es 1,15 s.
+
+`test/tempo.test.js` rechnet in px/s statt in Pixeln je Bild und trennt nach
+dem, was sie gerade tut: ein Sprung darf schnell sein, ein Gang nicht, und
+beim Scrollen soll gar keine Eigenbewegung übrig bleiben. Die älteren Tests
+messen den Versatz zwischen zwei Bildern — die sehen einen Ruck, aber kein
+Gleiten. Beim Sammeln vor diesem Heimsprung bleibt sie stehen —
 hinbringen soll sie der Sprung, nicht das Ducken davor. Und weil ein Fall über
 eine halbe Seite in 0,28 s ein Strich war, geht die Fallhöhe jetzt auch in die
 Sprungdauer ein.

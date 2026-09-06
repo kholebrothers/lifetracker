@@ -32,7 +32,15 @@ function ladeWelt(opt) {
     fs.readFileSync(path.join(PUBLIC, "cat-welt.js"), "utf8") +
       "\n;return window.KatzeWelt;"
   );
-  return fn(window, document, opt.breite || 1000, opt.hoehe || 800, 0);
+  const W = fn(window, document, opt.breite || 1000, opt.hoehe || 800, 0);
+  /* Scrollen ist Teil der Welt, also muss ein Test es koennen. Die Kanten
+     wandern dabei mit — genauso, wie es im Browser passiert. */
+  W.scrollen = function(dy) {
+    window.scrollY += dy;
+    (opt.kanten || []).forEach((k) => k.schieben && k.schieben(-dy));
+  };
+  W.scrollStand = function(){ return window.scrollY; };
+  return W;
 }
 
 /** `n` Bilder rechnen und alles sammeln, was die Welt dabei zurueckgibt. */

@@ -69,7 +69,7 @@ window.KatzeWelt = (function(){
     return kanteNah((alt.x1 + alt.x2) / 2, alt.y);
   }
   function frisch(){
-    if(Date.now() - zuletztGemessen > 1200 || Math.abs(scrollY - letzterScroll) > 4) messen();
+    if(Date.now() - zuletztGemessen > 1200 || Math.abs(window.scrollY - letzterScroll) > 4) messen();
   }
 
   function aufKante(l, x){ return Math.max(l.x1 + RAND, Math.min(l.x2 - RAND, x)); }
@@ -109,14 +109,59 @@ window.KatzeWelt = (function(){
   };
 
   /* Wie weit sie einem Bild folgen darf, ohne dass es nach Versetzen aussieht.
-     24 px je Bild sind bei 60 Bildern rund 1400 px in der Sekunde: schnell
-     genug, um beim Scrollen auf ihrer Kante zu bleiben, langsam genug, dass
-     man den Weg noch sieht. Vorher stand ueberall `Z.fy = Z.kante.y` — ein
-     harter Griff, der sie bei jeder Neumessung an die neue Kante riss. */
-  var FOLGE = 24;
+     Hier standen einmal 24 px je Bild — bei 60 Bildern 1441 px in der Sekunde.
+     Das war als Scroll-Nachfuehrung gedacht, wurde aber auf jede Hoehendifferenz
+     angewandt: im Browser gemessen ein senkrechter Schuss von y=251 auf y=155
+     in vier Bildern, in Duckpose, lange nachdem das Scrollen aufgehoert hatte.
+     Genau das sah aus, als wuerde sie sich viel zu schnell bewegen.
+
+     Das Scrollen ist jetzt anderswo geloest (scrollMitnehmen), und was hier
+     bleibt, sind kleine Korrekturen nach einem Umbau der Seite. Sechs Pixel
+     je Bild sind 360 px/s — sichtbar als Bewegung, nicht als Ruck. */
+  var FOLGE = 6;
   function folgeY(zy){
     var d = zy - Z.fy;
     Z.fy += Math.abs(d) <= FOLGE ? d : (d < 0 ? -FOLGE : FOLGE);
+  }
+
+  /* Scrollt die Seite, wandert die Kante unter ihr weg — um genau die
+     Scrollstrecke. Diese Strecke geht deshalb direkt auf ihren Fusspunkt:
+     relativ zur Karte steht sie still, und genau so soll es aussehen.
+
+     Vorher blieb sie beim Scrollen liegen und wurde hinterher von folgeY
+     eingeholt, mit voller Kappung. Der Rueckstand entstand bei jedem Wisch
+     neu, weil frisch() erst ab 4 px Scrollweg neu vermisst.
+
+     Ein Satz ueber mehr als eine Bildschirmhoehe ist kein Scrollen, sondern
+     eine Sprungmarke oder ein Tab, der lange geschlafen hat. Da wird nicht
+     mitgenommen, sondern nur neu angesetzt — den Rest macht die Wache in
+     tick(), die sie zu Fuss oder im Sprung heimschickt. */
+  var scrollVorher = null;
+  function scrollMitnehmen(){
+    var s = window.scrollY;
+    if(scrollVorher === null){ scrollVorher = s; return; }
+    var d = s - scrollVorher;
+    scrollVorher = s;
+    if(!d || Math.abs(d) > innerHeight) return;
+    /* Mitgenommen wird beides — die Katze und der Boden unter ihr. Die Seite
+       scrollt starr, alles wandert um dieselbe Strecke; das laesst sich
+       rechnen, und messen() waere ein Layout je Bild.
+
+       Nur die Katze zu verschieben genuegte nicht: die Kanten blieben bis zur
+       naechsten Messung liegen (frisch() misst erst ab 4 px Scrollweg), und
+       folgeY zog sie im selben Bild wieder zurueck. Gemessen blieben davon
+       100 px/s Eigenbewegung — ein Zappeln gegen die Seite.
+
+       Der Fensterboden bleibt, wo er ist: er haengt am Fenster, nicht an der
+       Seite. */
+    for(var i=0;i<kanten.length;i++) if(kanten[i].el) kanten[i].y -= d;
+    for(var j=0;j<waende.length;j++){ waende[j].y1 -= d; waende[j].y2 -= d; }
+    /* Sie selbst wandert nur mit, wenn sie auf der Seite steht. Auf dem
+       Fensterboden bleibt sie, wo sie ist — der haengt am Fenster und scrollt
+       nicht weg. Wer das uebersieht, schiebt sie beim Scrollen vom Boden und
+       laesst sie von folgeY zurueckrutschen: gemessen 360 px/s Zappeln
+       gegen die Seite. */
+    if(Z.kante && Z.kante.el) Z.fy -= d;
   }
 
   /* ---- Nummern -------------------------------------------------- */
@@ -243,7 +288,8 @@ window.KatzeWelt = (function(){
   /* ---- Schritt fuer Schritt ------------------------------------- */
   function tick(dt){
     Z.t += dt;
-    if(Z.manuell) return null;
+    if(Z.manuell){ scrollVorher = window.scrollY; return null; }
+    scrollMitnehmen();
     frisch();
 
     if(!Z.kante){ Z.kante = kanteNah(Z.fx, Z.fy); if(!Z.kante) return null; }
@@ -256,15 +302,22 @@ window.KatzeWelt = (function(){
        Ist es dieselbe Kante wie im Bild davor, ist es die Seite, die scrollt:
        dann folgt sie ihr (folgeY), statt jedes Mal neu zu springen. */
     var wache = Z.plan[0];
-    if(!wache || wache.t === "ruhe"){
-      var andere = Z.kante.el !== Z.kanteEl;
-      var zx0 = aufKante(Z.kante, Z.fx);
-      if(andere && Math.abs(Z.kante.y - Z.fy) > 60){
+    var zx0 = aufKante(Z.kante, Z.fx);
+    /* Auch mitten in einem Gehschritt: steht sie in der Hoehe ganz woanders
+       als ihre Kante, gehoert dorthin ein Sprung. Vorher galt die Wache nur
+       bei leerem Plan oder in Ruhe — waehrend eines "geh" glitt sie die
+       Differenz mit folgeY ab, senkrecht und in Laufpose. */
+    if(!wache || wache.t === "ruhe" || wache.t === "geh"){
+      if(Z.kante.el !== Z.kanteEl && Math.abs(Z.kante.y - Z.fy) > 60){
         Z.kanteEl = Z.kante.el;
         Z.plan.unshift({t:"sammeln", dauer: 0.18, halten: true},
                        {t:"sprung", kante: Z.kante, x: zx0});
         return tick(0);
       }
+    }
+    /* Die Korrektur zur Seite dagegen nur, wenn nichts laeuft: ein "geh"
+       traegt sein eigenes Ziel und wuerde sich hier endlos selbst voranstellen. */
+    if(!wache || wache.t === "ruhe"){
       if(Math.abs(zx0 - Z.fx) > FOLGE){
         Z.kanteEl = Z.kante.el;
         Z.plan.unshift({t:"geh", x: zx0});
@@ -351,7 +404,11 @@ window.KatzeWelt = (function(){
           x0: Z.fx, y0: Z.fy, x1: schritt.x, y1: schritt.kante.y, k: 0,
           /* Auch der Fall braucht Zeit: ein Satz ueber eine halbe Seite nach
              unten dauerte 0.28 s — das war ein Strich, kein Sprung. */
-          dauer: Math.max(0.28, Math.min(0.85, 0.26 + weit / 460
+          /* Die Obergrenze stand auf 0.85 s. Ein Satz ueber die volle
+             Bildschirmhoehe — der kommt vor, wenn ihre Karte unter ihr
+             weggescrollt ist — wurde damit zu 1090 px/s und sah aus wie ein
+             Strich. Wer weit springt, darf laenger fliegen. */
+          dauer: Math.max(0.28, Math.min(1.15, 0.26 + weit / 460
                           + Math.max(0, hoch) / 420 + Math.max(0, -hoch) / 700)),
           bogen: 16 + weit * 0.13 + Math.max(0, hoch) * 0.5
         };
@@ -390,7 +447,7 @@ window.KatzeWelt = (function(){
   }
 
   /* ---- Aussenwelt ----------------------------------------------- */
-  function setzen(fx, fy){ Z.fx = fx; Z.fy = fy; Z.plan = []; }
+  function setzen(fx, fy){ Z.fx = fx; Z.fy = fy; Z.plan = []; scrollVorher = window.scrollY; }
   /* Uebergabe zurueck an die Welt. Sie darf dabei nirgendwohin versetzt
      werden: bisher zog das erste Bild sie auf die naechste Kartenkante — von
      draussen (gemessen: -33 auf 584) und in der Hoehe genauso, weil "geh" und
