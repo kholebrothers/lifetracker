@@ -9,6 +9,20 @@
   :root{
     --grund:#f7f6f2; --flaeche:#fff; --linie:#e2ded4; --text:#22201c;
     --matt:#7c7566; --warn:#b4472c; --gut:#4a6b45; --merk:#a97c1e;
+
+    /* Die Katze holt sich ihre Farben mit getComputedStyle aus diesen
+       Variablen. Fehlen sie, ueberspringt cat-pixel.js jedes Pixel und malt
+       eine vollkommen unsichtbare Katze — genau das ist hier passiert.
+       Die Werte stehen so in style.css; sie stehen hier noch einmal, statt
+       die ganze Datei zu laden, deren Layout dieses Pult zerlegen wuerde. */
+    --ink:#191C16; --surface:#FDFDFA; --blush:#DE8AA2; --yolk:#B9761A;
+    --cat-o:var(--ink);
+    --cat-k:var(--ink);
+    --cat-s:color-mix(in oklab, var(--ink) 62%, var(--surface));
+    --cat-f:color-mix(in oklab, var(--ink) 34%, var(--surface));
+    --cat-b:var(--blush);
+    --cat-c:var(--yolk);
+    --cat-c2:color-mix(in oklab, var(--yolk) 64%, var(--ink));
   }
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -17,33 +31,16 @@
     padding-bottom:340px;
   }
 
-  /* ---- Die Buehne: eine Seite wie die echte, damit die Welt echte
-         Fensterkoordinaten vermisst. Klassennamen bewusst wie in der App. ---- */
-  .buehne{max-width:430px;margin:0 auto;padding:16px 16px 60vh}
-  .card{
-    background:var(--flaeche);border:1px solid var(--linie);border-radius:16px;
-    padding:16px;margin:0 0 16px;
+  /* ---- Der Rahmen ist das Fenster, in dem sie lebt -------------------
+     Sie wohnt am unteren Rand des Fensters, und die Welt rechnet mit
+     innerHeight. Stand die Seite direkt im Dokument, sass die Katze also
+     genau dort, wo hier das Pult liegt — unsichtbar dahinter. Im eigenen
+     Rahmen ist das Fenster wieder das, was man sieht. ------------------ */
+  .platz{padding:10px 10px 0;display:flex;justify-content:center}
+  #buehne{
+    width:100%;max-width:430px;border:1px solid var(--linie);border-radius:14px;
+    background:var(--flaeche);display:block;
   }
-  .card h3{margin:0 0 8px;font-size:15px}
-  .card p{margin:0;color:var(--matt);font-size:13px}
-  .row{
-    background:var(--flaeche);border:1px solid var(--linie);border-radius:12px;
-    padding:12px 14px;margin:0 0 10px;font-size:14px;
-  }
-  .hero{background:#efece3;border-radius:18px;padding:22px 16px;margin:0 0 16px}
-  .chip{display:inline-block;background:var(--flaeche);border:1px solid var(--linie);
-    border-radius:999px;padding:7px 14px;margin:0 6px 8px 0;font-size:13px}
-
-  /* ---- Die Katze: genau wie in der App, fixed und mit dem echten Bild ---- */
-  #cat{position:fixed;left:0;top:0;width:72px;height:56px;z-index:40;
-       will-change:transform;pointer-events:none}
-  #cat canvas{width:100%;height:100%;image-rendering:pixelated}
-  #cat.flip{scale:-1 1}
-  body.katz-verdeckt #cat{z-index:0}
-  body.katz-verdeckt .card{position:relative;z-index:1}
-
-  /* ---- Was die Welt sieht: Kanten, Waende, Plan ---- */
-  #sicht{position:fixed;inset:0;z-index:35;pointer-events:none}
 
   /* ---- Das Pult. Kein Klassenname daraus steht in BLOCK_SEL. ---- */
   .dbg{
@@ -95,9 +92,7 @@
 </head>
 <body>
 
-<div class="buehne" id="seite"></div>
-<div id="cat"><canvas width="216" height="168"></canvas></div>
-<svg id="sicht"></svg>
+<div class="platz"><iframe id="buehne" title="Die Seite, auf der sie lebt"></iframe></div>
 
 <div class="dbg">
   <div class="dbg-in">
@@ -202,8 +197,65 @@ function rng(){
 }
 Math.random = rng;
 
-/* ---- Die Buehne ------------------------------------------------------ */
-var seite = document.getElementById("seite");
+/* ---- Der Rahmen ------------------------------------------------------ */
+/* Alles, was die Welt sieht, lebt hier drin: die Karten, die Katze, das
+   Overlay. So ist innerHeight wirklich die Hoehe des Bildes, scrollY wirklich
+   der Scrollstand der Seite — und das Pult steht daneben statt davor. */
+var rahmen = document.getElementById("buehne"), bf = null, bd = null;
+var RAHMEN_HTML =
+  '<!doctype html><html lang="de"><head><meta charset="utf-8">' +
+  '<style>' +
+  ':root{--ink:#191C16;--surface:#FDFDFA;--blush:#DE8AA2;--yolk:#B9761A;' +
+  /* Ohne diese sieben Variablen ueberspringt cat-pixel.js jedes Pixel und
+     malt eine vollkommen unsichtbare Katze. Werte wie in style.css. */
+  '--cat-o:var(--ink);--cat-k:var(--ink);' +
+  '--cat-s:color-mix(in oklab, var(--ink) 62%, var(--surface));' +
+  '--cat-f:color-mix(in oklab, var(--ink) 34%, var(--surface));' +
+  '--cat-b:var(--blush);--cat-c:var(--yolk);' +
+  '--cat-c2:color-mix(in oklab, var(--yolk) 64%, var(--ink));' +
+  '--linie:#e2ded4;--flaeche:#fff;--matt:#7c7566}' +
+  '*{box-sizing:border-box}html,body{margin:0}' +
+  'body{background:#f7f6f2;color:#22201c;font:14px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}' +
+  '.buehne{padding:14px 14px 70vh}' +
+  '.card{background:#fff;border:1px solid var(--linie);border-radius:16px;padding:14px;margin:0 0 14px}' +
+  '.card h3{margin:0 0 6px;font-size:15px}.card p{margin:0;color:var(--matt);font-size:13px}' +
+  '.row{background:#fff;border:1px solid var(--linie);border-radius:12px;padding:11px 13px;margin:0 0 9px}' +
+  '.hero{background:#efece3;border-radius:18px;padding:20px 14px;margin:0 0 14px}' +
+  '#cat{position:fixed;left:0;top:0;width:72px;height:56px;z-index:40;pointer-events:none;' +
+  'display:flex;align-items:flex-end;justify-content:center}' +
+  '#cat canvas{width:72px;height:auto;image-rendering:pixelated}' +
+  '#cat.flip{scale:-1 1}' +
+  'body.katz-verdeckt #cat{z-index:0}body.katz-verdeckt .card{position:relative;z-index:1}' +
+  '#sicht{position:fixed;inset:0;width:100%;height:100%;z-index:35;pointer-events:none}' +
+  '</style></head><body>' +
+  '<div class="buehne" id="seite"></div>' +
+  '<div id="cat"><canvas></canvas></div>' +
+  '<svg id="sicht" xmlns="http://www.w3.org/2000/svg"></svg>' +
+  '<' + 'script src="/cat-pixel.js"><' + '/script></body></html>';
+
+var seite = null, catEl = null, leinwand = null, sicht = null;
+function rahmenBauen(){
+  return new Promise(function(fertig){
+    bd = rahmen.contentDocument;
+    bd.open(); bd.write(RAHMEN_HTML); bd.close();
+    bf = rahmen.contentWindow;
+    seite = bd.getElementById("seite");
+    catEl = bd.getElementById("cat");
+    leinwand = catEl.querySelector("canvas");
+    sicht = bd.getElementById("sicht");
+    /* Auf cat-pixel.js im Rahmen warten — von aussen genommen laese es die
+       Farben aus dem falschen Dokument. */
+    (function warte(n){
+      if(bf.KatzeBild || n > 100) return fertig();
+      setTimeout(function(){ warte(n + 1); }, 20);
+    })(0);
+  });
+}
+function rahmenHoehe(){
+  var pult = document.querySelector(".dbg").getBoundingClientRect().height;
+  rahmen.style.height = Math.max(320, innerHeight - pult - 22) + "px";
+}
+
 var KARTEN = [
   {art:"hero",  h:120, t:"Tag 6 von 28",       p:"Alles freiwillig."},
   {art:"card",  h:96,  t:"Warmes Wasser",      p:"Nach dem Aufstehen."},
@@ -217,7 +269,7 @@ var KARTEN = [
 function seiteBauen(liste){
   seite.innerHTML = "";
   (liste || KARTEN).forEach(function(k){
-    var el = document.createElement("div");
+    var el = bd.createElement("div");
     el.className = k.art;
     if(k.h) el.style.minHeight = k.h + "px";
     el.innerHTML = "<h3>" + k.t + "</h3>" + (k.p ? "<p>" + k.p + "</p>" : "");
@@ -234,14 +286,14 @@ function weltQuelleHolen(){
 /* Ein eigenes Fenster: scrollY fuehrt der Debugger, alles andere ist echt.
    So sieht die Welt genau das, was sie im Browser auch saehe. */
 function neueWelt(){
-  var fensterErsatz = {
-    get scrollY(){ return window.scrollY; },
-    get innerWidth(){ return window.innerWidth; },
-    get innerHeight(){ return window.innerHeight; }
-  };
+  /* Das Fenster ist der Rahmen. scrollY muss ein Getter sein — die Welt fragt
+     bei jedem Bild neu. innerWidth und innerHeight sind feste Parameter, wie
+     die Datei sie erwartet; nach einer Groessenaenderung wird deshalb neu
+     gestartet. */
+  var fensterErsatz = { get scrollY(){ return bf.scrollY; } };
   var bauen = new Function("window", "document", "innerWidth", "innerHeight", "scrollY",
     weltQuelle + "\n;return window.KatzeWelt;");
-  return bauen(fensterErsatz, document, window.innerWidth, window.innerHeight, window.scrollY);
+  return bauen(fensterErsatz, bd, bf.innerWidth, bf.innerHeight, bf.scrollY);
 }
 
 /* ---- Die App-Seite: nur das, was die Katze bewegt -------------------- */
@@ -251,9 +303,6 @@ function neueWelt(){
 var GEFUEHRT = {"peek-l":1, "peek-r":1, abgang:1};
 var HALTEN = {roll:1, purr:1, knead:1, belly:1, loaf:1, sleep:1,
               tailplay:1, pounce:1, duck:1, chase:1, hop:1};
-var catEl = document.getElementById("cat");
-var leinwand = catEl.querySelector("canvas");
-
 var App = {
   pose: "sit", pos: {x:24, y:0}, fahrt: null, fahrtBis: 0,
   versteck: null, verdeckt: false, abgangBis: 0, abgangZiel: null,
@@ -304,12 +353,12 @@ function anwenden(was, wert){
   else if(was === "pose-sit") poseSetzen(W, "sit");
   else if(was === "pose-loaf") poseSetzen(W, "loaf");
   else if(was === "abgang-links")  abgang(W, -110, band(), 1100, "sit", frame);
-  else if(was === "abgang-rechts") abgang(W, innerWidth + 40, band(), 1100, "sit", frame);
+  else if(was === "abgang-rechts") abgang(W, bf.innerWidth + 40, band(), 1100, "sit", frame);
   else if(was === "verstecken") verstecken(W);
-  else if(was === "scroll") window.scrollTo(0, wert);
+  else if(was === "scroll") bf.scrollTo(0, wert);
   else if(was === "karte-weg"){ if(seite.lastElementChild) seite.removeChild(seite.lastElementChild); }
   else if(was === "karte-dazu"){
-    var el = document.createElement("div");
+    var el = bd.createElement("div");
     el.className = "card"; el.style.minHeight = "120px";
     el.innerHTML = "<h3>Neue Karte</h3><p>Gerade dazugekommen.</p>";
     seite.appendChild(el);
@@ -317,7 +366,7 @@ function anwenden(was, wert){
   else if(was === "umbau") seiteBauen();
   else if(was === "merk") funde.push({f: frame, art: "hand", text: "von Hand markiert"});
 }
-function band(){ return Math.max(70, innerHeight - 132) + rng() * 42; }
+function band(){ return Math.max(70, bf.innerHeight - 132) + rng() * 42; }
 
 /* Das Verstecken aus app.js — hier ohne die Wartezeiten, damit man es sieht. */
 function verstecken(W){
@@ -327,7 +376,7 @@ function verstecken(W){
   var r = k.getBoundingClientRect();
   App.versteck = {karte: k};
   App.verdeckt = true;
-  document.body.classList.add("katz-verdeckt");
+  bd.body.classList.add("katz-verdeckt");
   abgang(W, r.left + r.width/2 - 36, r.top + r.height/2 - 24, 1100, "sit", frame);
 }
 
@@ -364,12 +413,12 @@ function schritt(){
     f: frame, x: x, y: y,
     pose: (b && b.pose) || App.pose,
     dir: b ? b.dir : 1,
-    scroll: window.scrollY,
+    scroll: bf.scrollY,
     kante: z.kante ? Math.round(z.kante.y) : null,
     plan: z.plan.map(function(s){ return s.t; }).join(">") || "–",
     manuell: z.manuell, fahrt: !!App.fahrt, verdeckt: App.verdeckt,
     /* Am Rand haelt die Welt sie fest, statt sie mitfahren zu lassen. */
-    amRand: y <= 70 - 56 + 4 || y >= innerHeight - 20 - 56 - 4,
+    amRand: y <= 70 - 56 + 4 || y >= bf.innerHeight - 20 - 56 - 4,
     theta: b && b.theta, wackel: (b && b.wackel) || 0, kantePh: (b && b.kante) || 0
   };
   /* Ruck und Tempo immer gegen das Bild davor. */
@@ -377,10 +426,10 @@ function schritt(){
     var dx = x - letzteSicht.x, dy = y - letzteSicht.y;
     eintrag.ruck = Math.hypot(dx, dy);
     eintrag.v = eintrag.ruck * FPS;
-    eintrag.eigen = Math.abs(dy + (window.scrollY - vorherScroll)) * FPS;
+    eintrag.eigen = Math.abs(dy + (bf.scrollY - vorherScroll)) * FPS;
   } else { eintrag.ruck = 0; eintrag.v = 0; eintrag.eigen = 0; }
   letzteSicht = {x: x, y: y};
-  vorherScroll = window.scrollY;
+  vorherScroll = bf.scrollY;
 
   pruefen(eintrag);
   spur.push(eintrag);
@@ -414,7 +463,7 @@ function pruefen(e){
     fund("weg", "Ueberblendung schiebt mit " + Math.round(e.ruck * FPS) + " px/s");
   if(e.verdeckt && !App.versteckAngekommen)
     fund("weg", "verdeckt, aber noch unterwegs");
-  if(e.x + 72 < 0 || e.x > innerWidth || e.y + 56 < 0 || e.y > innerHeight)
+  if(e.x + 72 < 0 || e.x > bf.innerWidth || e.y + 56 < 0 || e.y > bf.innerHeight)
     fund("weg", "ausser Sicht bei " + Math.round(e.x) + "/" + Math.round(e.y));
 }
 
@@ -423,13 +472,13 @@ function neustart(bis){
   Math.random = rng;
   seedSetzen(+document.getElementById("seed").value || 1);
   seiteBauen();
-  window.scrollTo(0, 0);
+  bf.scrollTo(0, 0);
   App = {pose:"sit", pos:{x:24, y:0}, fahrt:null, fahrtBis:0, versteck:null,
          verdeckt:false, abgangBis:0, abgangZiel:null, sicht:null};
-  document.body.classList.remove("katz-verdeckt");
+  bd.body.classList.remove("katz-verdeckt");
   welt = neueWelt();
   welt.messen();
-  welt.setzen(200, innerHeight - 200);
+  welt.setzen(bf.innerWidth / 2, bf.innerHeight - 160);
   welt.manuell(false);
   frame = 0; spur = []; funde = []; letzteSicht = null; vorherScroll = 0;
 
@@ -450,14 +499,13 @@ function neustart(bis){
 }
 
 /* ---- Anzeige --------------------------------------------------------- */
-var sicht = document.getElementById("sicht");
 function zeichnen(){
   var e = spur[spur.length - 1];
   if(!e) return;
   catEl.style.transform = "translate(" + Math.round(e.x) + "px," + Math.round(e.y) + "px)";
   catEl.classList.toggle("flip", e.dir < 0);
-  if(window.KatzeBild){
-    window.KatzeBild.zeichne(leinwand, {
+  if(bf.KatzeBild){
+    bf.KatzeBild.zeichne(leinwand, {
       pose: e.pose, spiel: 3, schwung: .5, schleife: false, blick: 0,
       theta: (e.pose === "walk" || e.pose === "chase") ? e.theta : null,
       wackel: e.wackel, kante: e.kantePh, pixel: 3
@@ -509,7 +557,7 @@ function werteZeigen(e){
   s("wRuck", e.ruck.toFixed(1) + " px", e.ruck > SCHWELLE.ruck ? "warn" : "");
   s("wKante", e.kante === null ? "keine" : e.kante + " px");
   s("wPlan", e.plan);
-  var weg = e.verdeckt || e.x + 72 < 0 || e.x > innerWidth;
+  var weg = e.verdeckt || e.x + 72 < 0 || e.x > bf.innerWidth;
   s("wSicht", weg ? "nein" : "ja", weg ? "warn" : "gut");
 }
 
@@ -586,7 +634,7 @@ document.querySelectorAll("[data-tu]").forEach(function(b){
     if(b.dataset.tu === "wisch"){
       /* 720 px in einer Sekunde, wie ein Daumen auf dem Handy. */
       for(var i = 0; i < 60; i++){
-        tunSpaeter("scroll", Math.min(document.body.scrollHeight, window.scrollY + 12));
+        tunSpaeter("scroll", Math.min(bd.body.scrollHeight, bf.scrollY + 12));
         schritt();
       }
       zeichnen(); bandZeichnen(); fundeZeigen();
@@ -618,19 +666,38 @@ window.addEventListener("keydown", function(ev){
   if(ev.key === "ArrowLeft") document.getElementById("bZurueck").click();
   if(ev.key === "m") document.getElementById("bMerk").click();
 });
-window.addEventListener("scroll", function(){
-  document.getElementById("scroll").value = window.scrollY;
-}, {passive:true});
+/* Scrollt jemand im Rahmen selbst, zieht der Regler mit — und andersherum. */
+function scrollHorchen(){
+  bf.addEventListener("scroll", function(){
+    document.getElementById("scroll").value = bf.scrollY;
+  }, {passive:true});
+}
 
 /* ---- Los -------------------------------------------------------------- */
-seiteBauen();
-weltQuelleHolen().then(function(){
-  document.getElementById("scroll").max = Math.max(400, document.body.scrollHeight - innerHeight);
+rahmenHoehe();
+Promise.all([rahmenBauen(), weltQuelleHolen()]).then(function(){
+  if(!bf.KatzeBild) throw new Error("cat-pixel.js kam im Rahmen nicht an");
+  seiteBauen();
+  scrollHorchen();
+  document.getElementById("scroll").max =
+    Math.max(400, bd.body.scrollHeight - bf.innerHeight);
   neustart(0);
   requestAnimationFrame(schleife);
 }).catch(function(e){
   document.getElementById("funde").innerHTML =
-    '<div class="leer">cat-welt.js liess sich nicht laden: ' + e + '</div>';
+    '<div class="leer">Start misslungen: ' + e + '</div>';
+});
+
+/* Aendert sich die Fenstergroesse, stimmen innerWidth und innerHeight der Welt
+   nicht mehr — sie bekommt sie als feste Werte. Also neu bauen. */
+var groesseTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(groesseTimer);
+  groesseTimer = setTimeout(function(){
+    laeuft = false;
+    rahmenHoehe();
+    neustart(frame);
+  }, 200);
 });
 
 })();
