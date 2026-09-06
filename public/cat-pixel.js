@@ -252,9 +252,6 @@ window.KatzeBild = (function(){
     return stempel(kontur(schwanz), kern, 0, 0);
   }
 
-  function nurSchwanz(winkel){
-    return kontur(schwanzMaske(FELD[0], FELD[1], SCHWANZ_SITZ, winkel));
-  }
 
   /* Gebaute Bilder merken — sonst rechnet der Browser jedes Bild neu. */
   var lager = {}, lagerZahl = 0;
@@ -288,7 +285,6 @@ window.KatzeBild = (function(){
     duck:       {art:"duck"},
     kante:      {art:"kante"},
     abgang:     {art:"lauf"},          /* unterwegs nach draussen */
-    tailonly:   {art:"schwanz"},
     "peek-l":   {art:"sitz", dreh:-2},
     "peek-r":   {art:"sitz", dreh:2}
   };
@@ -303,10 +299,6 @@ window.KatzeBild = (function(){
     hals = null;
     var schwung = Math.max(0, Math.min(1, zu.schwung || 0));
     if(p.art === "nichts") return null;
-    if(p.art === "schwanz"){
-      var w0 = 150 + Math.sin(t * 5.0) * 30;
-      return gemerkt("s|" + Math.round(w0), function(){ return nurSchwanz(w0); });
-    }
     if(p.art === "luft") return LUFT;
     if(p.art === "duck"){
       /* Vor dem Sprung sammelt sie sich: geduckt, und das Hinterteil

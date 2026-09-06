@@ -30,26 +30,26 @@ test("Unterwegs nach draussen bleibt sie ganz", async () => {
   const a = app();
   await ruhe();
 
-  a.cat.abgang(-46, 120, 1100, "tailonly");
+  a.cat.abgang(-34, 120, 1100, "peek-l");
   assert.strictEqual(a.cat.poseJetzt(), "abgang",
-    "waehrend der 1100 ms ist sie noch zu sehen — also mit Koerper");
+    "waehrend der 1100 ms ist sie noch zu sehen — also ganz");
 
   a.uhrVor(1099);
   assert.strictEqual(a.cat.poseJetzt(), "abgang", "kurz vor dem Rand immer noch");
 
   a.uhrVor(2);
-  assert.strictEqual(a.cat.poseJetzt(), "tailonly", "draussen angekommen, jetzt der Schwanz");
+  assert.strictEqual(a.cat.poseJetzt(), "peek-l", "am Rand angekommen, jetzt linst sie");
 });
 
 test("Ein Abgang haelt eine neue Pose nicht mehr auf", async () => {
   const a = app();
   await ruhe();
 
-  a.cat.abgang(-46, 120, 1100, "tailonly");
+  a.cat.abgang(-34, 120, 1100, "peek-l");
   a.cat.komm();                       // dazwischen ruft jemand die Katze
   const zwischen = a.cat.poseJetzt();
   a.uhrVor(5000);
-  assert.notStrictEqual(a.cat.poseJetzt(), "tailonly",
+  assert.notStrictEqual(a.cat.poseJetzt(), "peek-l",
     "der abgelaufene Abgang darf die neue Pose nicht ueberschreiben (war: " + zwischen + ")");
 });
 

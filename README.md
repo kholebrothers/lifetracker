@@ -356,15 +356,41 @@ hinbringen soll sie der Sprung, nicht das Ducken davor. Und weil ein Fall über
 eine halbe Seite in 0,28 s ein Strich war, geht die Fallhöhe jetzt auch in die
 Sprungdauer ein.
 
+### Nur ein Fahrer zur Zeit
+
+Zwei Dinge bewegen dieselbe Katze: die App schiebt sie mit einer
+CSS-Überblendung (`place()`, 1100 ms), die Welt setzt sie Bild für Bild. Die
+Naht dazwischen war eine Lüge — `place()` setzte `pos` und die Weltposition
+**sofort** auf das Ziel, sichtbar war sie dort erst 1100 ms später.
+
+Übernahm die Welt in dieser Lücke, setzte das nächste Bild in `malen()`
+`transitionDuration` auf 0 und stellte die Katze an ihre eigene Zahl: sie
+verschwand mitten auf der Seite und kam am Rand wieder herein. Ausgelöst hat
+das jeder `pose("sit")` während eines Abgangs — ein gesetztes Häkchen genügt.
+
+Solange eine Fahrt läuft, führt deshalb die App. Erst an deren Ende erfährt
+die Welt, wo die Katze wirklich steht, und darf weitermachen. Das ist auch
+der Grund, warum die beiden Wächter unten den Fall nie sahen: sie messen
+`pos`, und `pos` war während einer Fahrt das Ziel, nicht die Stelle, an der
+etwas zu sehen war. Sie schweigen jetzt, solange eine Fahrt läuft.
+
+`test/naht-app-welt.test.js`.
+
 ### Zwei Wächter gegen falsche Bilder
 
 Viermal in der Sekunde, in `malen()`:
 
-- **Eine Randpose gehört an den Rand.** `peek-l`, `peek-r` und `tailonly`
-  zeigen absichtlich nur ein Stück von ihr. Am Bildrand liest sich das als
-  „sie steckt dahinter"; mitten auf der Seite ist ein einzelner, wedelnder
-  Schwanz ohne Katze schlicht falsch. Steht sie dabei nicht über einem Rand,
-  übernimmt die Welt und sie geht weiter.
+- **Eine Randpose gehört an den Rand.** `peek-l` und `peek-r` zeigen
+  absichtlich nur ein Stück von ihr. Am Bildrand liest sich das als „sie
+  steckt dahinter"; mitten auf der Seite ist es falsch. Steht sie dabei nicht
+  über einem Rand, übernimmt die Welt und sie geht weiter.
+
+  Eine dritte Randpose gab es einmal: `tailonly`, nur der wedelnde Schwanz
+  ohne Körper. Sie ist ersatzlos weg. Damit sie stimmte, mussten Timer,
+  Überblendung und Weltposition auf das Bild genau zusammenpassen; ging eines
+  daneben, stand ein Schwanz ohne Katze mitten auf der Seite. Zweimal
+  nachgebessert, zweimal wiedergekommen — für neun Sekunden Schwanz am
+  Bildrand zu teuer.
 - **Verdeckt heißt ganz verdeckt.** Beim Verstecken liegen alle Karten vor
   ihr. Scrollt die Seite, während sie wartet, wandert die Karte unter ihr weg
   und sie liegt in der Lücke zwischen zwei Karten — sichtbar blieb genau die

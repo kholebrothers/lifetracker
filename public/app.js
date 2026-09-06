@@ -1472,17 +1472,47 @@
       el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)" +
                            " scale(" + leben().gr.toFixed(3) + ")";
     }
+    /* Eine Fahrt ist die CSS-Ueberblendung von place(). Sie dauert, pos ist
+       aber sofort am Ziel — 1100 ms lang steht die Katze also woanders, als
+       jede Zahl in dieser Datei behauptet.
+
+       In dieser Luecke darf die Welt nicht uebernehmen. Tut sie es, setzt das
+       naechste Bild in malen() transitionDuration auf 0 und stellt die Katze
+       an ihre eigene Zahl: sie verschwindet mitten auf der Seite und kommt am
+       Rand wieder herein. Das war der gemeldete Sprung von A nach B, und er
+       traf jedes Mal, wenn waehrend eines Abgangs irgendetwas pose("sit")
+       rief — ein gesetztes Haekchen genuegt.
+
+       Also: waehrend einer Fahrt fuehrt die App. Erst an deren Ende erfaehrt
+       die Welt, wo die Katze steht, und darf weitermachen. */
+    var fahrt = null, fahrtTimer = null;
+    function weltFuehren(){
+      if(!window.KatzeWelt) return;
+      window.KatzeWelt.manuell(!!GEFUEHRT[aktPose] || !!versteck || !!fahrt);
+    }
+    function fahrtEnde(){
+      fahrt = null;
+      clearTimeout(fahrtTimer);
+      if(!window.KatzeWelt) return;
+      window.KatzeWelt.setzen(pos.x + 36, pos.y + 56);
+      weltFuehren();
+    }
     function place(x, y, ms){
       pos.x = x; pos.y = y;
-      el.style.transitionDuration = (ms || 900) + "ms";
+      ms = ms === undefined ? 900 : ms;
+      el.style.transitionDuration = ms + "ms";
       stellen(x, y);
-      if(window.KatzeWelt) window.KatzeWelt.setzen(x + 36, y + 56);
+      clearTimeout(fahrtTimer);
+      if(!ms){ fahrtEnde(); return; }
+      fahrt = true;
+      weltFuehren();
+      fahrtTimer = setTimeout(fahrtEnde, ms);
     }
     /* Ausser Sicht heisst jetzt: ueber den Rand hinaus. Frueher gab es dafuer
        "is-hide" mit opacity:0 — sie loeste sich auf der Stelle auf. */
     function draussen(){ return pos.x + 72 < 0 || pos.x > innerWidth; }
     /* Bei diesen Posen fuehrt die App, sonst die Welt. */
-    var GEFUEHRT = {"peek-l":1, "peek-r":1, tailonly:1, abgang:1};
+    var GEFUEHRT = {"peek-l":1, "peek-r":1, abgang:1};
     /* Und bei diesen tut sie etwas an Ort und Stelle. Die Welt muss dafuer
        stillhalten, sonst gewinnt ihre Pose beim Zeichnen (weltPose || aktPose)
        und die Ruhepose ist nur noch eine CSS-Animation auf einer laufenden
@@ -1493,17 +1523,25 @@
        anhalten() bricht keinen Sprung ab, siehe cat-welt.js. */
     var HALTEN = {roll:1, purr:1, knead:1, belly:1, loaf:1, sleep:1,
                   tailplay:1, pounce:1, duck:1, chase:1, hop:1};
-    /* Diese drei zeigen absichtlich nur einen Teil von ihr — und ergeben nur
-       am Bildrand einen Sinn. Mitten auf der Seite ist ein einzelner Schwanz
-       kein Versteck, sondern ein Fehler. */
-    var RANDPOSEN = {"peek-l":1, "peek-r":1, tailonly:1};
+    /* Diese beiden zeigen absichtlich nur einen Teil von ihr — und ergeben nur
+       am Bildrand einen Sinn. Sie zeigen aber immerhin eine Katze.
+
+       "tailonly" — nur der wedelnde Schwanz, ohne Koerper — ist ersatzlos
+       weg. Die Pose war darauf angewiesen, dass Timer, CSS-Ueberblendung und
+       Weltposition auf den Frame genau zusammenpassen; ging eines davon
+       daneben, stand ein Schwanz ohne Katze mitten auf der Seite. Zweimal
+       nachgebessert, zweimal wiedergekommen. Fuer neun Sekunden Schwanz am
+       Bildrand ist das zu teuer. */
+    var RANDPOSEN = {"peek-l":1, "peek-r":1};
     function pose(name, ms){
       aktPose = name;
       if(window.KatzeWelt){
         /* Wer hinter einer Karte wartet, wird auch von der Welt nicht
            herausgeholt: sonst spaziert sie unsichtbar weiter und taucht in
-           der naechsten Luecke scheibchenweise wieder auf. */
-        window.KatzeWelt.manuell(!!GEFUEHRT[name] || !!versteck);
+           der naechsten Luecke scheibchenweise wieder auf. Dasselbe gilt fuer
+           eine laufende Fahrt — darum entscheidet weltFuehren(), nicht der
+           Posenname allein. */
+        weltFuehren();
         if(HALTEN[name]) window.KatzeWelt.anhalten();
       }
       el.className = el.className.replace(/\bis-\S+/g, "").trim() + " is-" + name;
@@ -1550,6 +1588,10 @@
       if(window.KatzeWelt) window.KatzeWelt.streunen();
     }
     function wachen(){
+      /* Waehrend einer Fahrt ist pos das Ziel, nicht die Stelle, an der sie
+         zu sehen ist. Darueber laesst sich nicht urteilen — und der Waechter,
+         der genau diesen Fall abfangen sollte, war fuer ihn blind. */
+      if(fahrt) return;
       if(RANDPOSEN[aktPose] && pos.x > -12 && pos.x + 72 < innerWidth + 12){
         pose("sit");
         if(window.KatzeWelt) window.KatzeWelt.streunen();
@@ -1805,10 +1847,6 @@
         var links = Math.random() < 0.5;
         abgang(links ? -34 : innerWidth - 40, band(), 1100, links ? "peek-l" : "peek-r");
         return next(8000, 15000);
-      }
-      if(r < 0.4){                             // nur der Schwanz schaut raus
-        abgang(-46, band(), 1100, "tailonly");
-        return next(9000, 16000);
       }
       if(r < 0.52 && n >= 4){                  // Zoomies, wenn was los ist
         zoomies();

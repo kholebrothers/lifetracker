@@ -1,10 +1,15 @@
 /**
- * Ein Schwanz ohne Katze ergibt nur am Rand einen Sinn.
+ * Eine halbe Katze ergibt nur am Rand einen Sinn.
  *
  * Die Randposen zeigen absichtlich nur ein Stueck von ihr: um die Ecke
- * linsen, nur den Schwanz zeigen. Am Bildrand liest sich das als "sie steckt
- * dahinter". Mitten auf der Seite liest es sich als Fehler — beobachtet: ein
- * einzelner, wedelnder Schwanz zwischen zwei Karten, ohne Katze daran.
+ * linsen. Am Bildrand liest sich das als "sie steckt dahinter". Mitten auf
+ * der Seite liest es sich als Fehler.
+ *
+ * Die dritte Randpose — "tailonly", nur der wedelnde Schwanz — gibt es nicht
+ * mehr. Sie stand und fiel damit, dass Timer, Ueberblendung und Weltposition
+ * auf den Frame genau zusammenpassen, und war zweimal nachgebessert und
+ * zweimal wiedergekommen. Siehe test/naht-app-welt.test.js fuer die Luecke,
+ * aus der solche Bilder stammen.
  *
  * Dieselbe Scheibe entsteht hinter einer Karte: sie wartet dort, die Seite
  * scrollt, die Karte wandert unter ihr weg — und weil beim Verstecken alle
@@ -32,14 +37,14 @@ function app(knoten) {
   });
 }
 
-test("Am Bildrand darf der Schwanz allein stehen", async () => {
+test("Am Bildrand darf sie halb verdeckt stehen", async () => {
   const a = app();
   await ruhe();
 
-  a.cat.abgang(-46, 300, 1100, "tailonly");   // hinaus nach links
+  a.cat.abgang(-34, 300, 1100, "peek-l");    // an den linken Rand
   a.uhrVor(1101);
   a.cat.wachen();
-  assert.strictEqual(a.cat.poseJetzt(), "tailonly",
+  assert.strictEqual(a.cat.poseJetzt(), "peek-l",
     "draussen ist die Randpose richtig — dort steckt sie wirklich dahinter");
 });
 
@@ -47,13 +52,13 @@ test("Mitten auf der Seite nicht — da geht sie weiter", async () => {
   const a = app();
   await ruhe();
 
-  a.cat.abgang(200, 300, 1100, "tailonly");   // mitten im Bild stehengeblieben
+  a.cat.abgang(200, 300, 1100, "peek-l");    // mitten im Bild stehengeblieben
   a.uhrVor(1101);
-  assert.strictEqual(a.cat.poseJetzt(), "tailonly", "so faengt der Fehler an");
+  assert.strictEqual(a.cat.poseJetzt(), "peek-l", "so faengt der Fehler an");
 
   a.cat.wachen();
-  assert.notStrictEqual(a.cat.poseJetzt(), "tailonly",
-    "ein Schwanz ohne Katze mitten im Bild");
+  assert.notStrictEqual(a.cat.poseJetzt(), "peek-l",
+    "eine halbe Katze mitten im Bild");
 });
 
 test("Verdeckt heisst ganz verdeckt", async () => {
