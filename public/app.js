@@ -66,7 +66,7 @@
       {id:"chia",       name:"Chia + Flohsamen + Ballaststoffe", hint:"für morgen früh einlegen", when:"abend"},
       {id:"pause",      name:"10–12 Stunden Verdauungspause", hint:"jetzt nichts mehr essen", when:"abend"}
     ]},
-    {id:"woche", title:"Diese Woche", habits:[
+    {id:"woche", title:"Diese neun Tage", habits:[
       {id:"sport",      name:"Sport", type:"weekly", target:2},
       {id:"hiit",       name:"HIIT-Training", type:"weekly", target:2, hint:"kurz und knackig"},
       {id:"kreativ",    name:"Etwas Kreatives, 1+ Stunde", type:"weekly", target:2}
@@ -175,10 +175,15 @@
   function parse(s){ var a=s.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
   function shift(s, days){ var d=parse(s); d.setDate(d.getDate()+days); return iso(d); }
   function today(){ return iso(new Date()); }
-  function weekDates(s){
-    var d = parse(s), off = (d.getDay()+6)%7;
-    d.setDate(d.getDate()-off);
-    var out=[]; for(var i=0;i<7;i++){ out.push(iso(d)); d.setDate(d.getDate()+1); }
+  /* Das Fenster der Wochenziele: die letzten neun Tage, den betrachteten
+     mitgezaehlt. Rollend statt Montag-bis-Sonntag — so faellt am Montag
+     nicht alles auf null zurueck, und was am Sonntag geschafft war, zaehlt
+     noch ein paar Tage weiter. Neun statt sieben, damit ein Ziel von zwei
+     auch dann erreichbar bleibt, wenn eine Einheit knapp ans Ende der
+     einen und die naechste an den Anfang der uebernaechsten Woche rutscht. */
+  var FENSTER = 9;
+  function fensterDates(s){
+    var out=[]; for(var i=FENSTER-1;i>=0;i--) out.push(shift(s,-i));
     return out;
   }
   function longDate(s){ var d = parse(s); return d.getDate()+". "+MON[d.getMonth()]; }
@@ -263,7 +268,7 @@
     return n;
   }
   function weeklyDone(date, pid, hid){
-    return weekDates(date).filter(function(d){ return !!get(d,pid,hid); }).length;
+    return fensterDates(date).filter(function(d){ return !!get(d,pid,hid); }).length;
   }
   function groupDone(g, date, pid){
     var n = 0;

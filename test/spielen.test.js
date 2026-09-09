@@ -109,7 +109,7 @@ test("Verstecken legt die Karten vor sie — und nimmt das wieder zurueck", asyn
 test("Die Reihenfolge der Abschnitte steht fest", () => {
   const app = require("node:fs").readFileSync(
     require("node:path").join(__dirname, "..", "public", "app.js"), "utf8");
-  // "Diese Woche" direkt unter "Gemeinsam", das Selbst-Rad hinter "Abends".
+  // "Diese neun Tage" direkt unter "Gemeinsam", das Selbst-Rad hinter "Abends".
   const i = app.indexOf('h.push(gruppeHtml(gruppe("woche")));');
   const j = app.indexOf('["morgen", "tag", "abend"].forEach');
   const k = app.indexOf("h.push(selbstHtml());");

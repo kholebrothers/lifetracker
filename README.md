@@ -556,6 +556,9 @@ Wahrheit mehr los ist — genau das ist beim Nachmessen einmal passiert.
 Alles steht oben in `public/app.js` in `GROUPS` und `SELBST`. Ein Eintrag ist
 entweder ein Häkchen (nichts weiter angeben), ein Zähler
 (`type:"count", target:2`) oder ein Wochenziel (`type:"weekly", target:2`).
+Wochenziele zählen in einem **rollenden Fenster der letzten neun Tage** —
+nicht Montag bis Sonntag, damit am Montag nichts auf null zurückfällt
+(`FENSTER` in `public/app.js`).
 Die API nimmt außerdem kleine Mess-Objekte an — die braucht der Tracker.
 Nach dem Ändern `npm run deploy` — alte Häkchen bleiben erhalten, solange die
 `id` gleich bleibt.
