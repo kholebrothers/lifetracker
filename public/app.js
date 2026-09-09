@@ -36,7 +36,7 @@
      alte Häkchen, Pläne und das Minimum weiter passen. */
   var GROUPS = [
     {id:"morgen", title:"Morgens", when:"morgen", habits:[
-      {id:"wasser",     name:"Warmes Wasser nach dem Aufstehen", when:"morgen"},
+      {id:"wasser",     name:"Warmes Wasser nach dem Aufstehen", when:"morgen", ziel:2, fenster:3},
       {id:"eier",       name:"Zwei Eier", type:"count", target:2, when:"morgen"},
       {id:"aepfel",     name:"Geköchelte Äpfel mit Zimt", hint:"weckt den Verdauungstrakt", when:"morgen"},
       {id:"meditation", name:"Meditation", when:"morgen"},
@@ -66,10 +66,15 @@
       {id:"chia",       name:"Chia + Flohsamen + Ballaststoffe", hint:"für morgen früh einlegen", when:"abend"},
       {id:"pause",      name:"10–12 Stunden Verdauungspause", hint:"jetzt nichts mehr essen", when:"abend"}
     ]},
-    {id:"woche", title:"Diese neun Tage", habits:[
-      {id:"sport",      name:"Sport", type:"weekly", target:2},
-      {id:"hiit",       name:"HIIT-Training", type:"weekly", target:2, hint:"kurz und knackig"},
-      {id:"kreativ",    name:"Etwas Kreatives, 1+ Stunde", type:"weekly", target:2}
+    /* type:"weekly" heisst nur: gehoert nicht zum einzelnen Tag, zaehlt also
+       nicht in dailyHabits(). Das Fensterziel selbst haengt an "ziel" +
+       "fenster" und kann an jedem Haekchen stehen — auch an einem
+       Tagesvorsatz wie dem warmen Wasser oben, das ein Tageshaekchen bleibt
+       und trotzdem seinen Takt zeigt. */
+    {id:"woche", title:"Immer wieder", habits:[
+      {id:"sport",      name:"Sport", type:"weekly", ziel:2, fenster:6},
+      {id:"hiit",       name:"HIIT-Training", type:"weekly", ziel:2, fenster:9, hint:"kurz und knackig"},
+      {id:"kreativ",    name:"Etwas Kreatives, 1+ Stunde", type:"weekly", ziel:2, fenster:9}
     ]}
   ];
 
@@ -175,15 +180,27 @@
   function parse(s){ var a=s.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
   function shift(s, days){ var d=parse(s); d.setDate(d.getDate()+days); return iso(d); }
   function today(){ return iso(new Date()); }
-  /* Das Fenster der Wochenziele: die letzten neun Tage, den betrachteten
-     mitgezaehlt. Rollend statt Montag-bis-Sonntag — so faellt am Montag
-     nicht alles auf null zurueck, und was am Sonntag geschafft war, zaehlt
-     noch ein paar Tage weiter. Neun statt sieben, damit ein Ziel von zwei
-     auch dann erreichbar bleibt, wenn eine Einheit knapp ans Ende der
-     einen und die naechste an den Anfang der uebernaechsten Woche rutscht. */
+  /* Das Fenster der wiederkehrenden Ziele: die letzten n Tage, den
+     betrachteten mitgezaehlt. Rollend statt Montag-bis-Sonntag — so faellt am
+     Montag nicht alles auf null zurueck, und was am Sonntag geschafft war,
+     zaehlt noch ein paar Tage weiter.
+
+     Die Laenge steht am Ziel selbst (3, 6 oder 9), denn sie ist die eigentliche
+     Taktangabe: 2 in 6 Tagen verlangt einen engeren Rhythmus als 2 in 9, ohne
+     dass sich die Zahl 2 aendert. Kurze Fenster mahnen frueher und schwanken
+     staerker, lange stehen ruhiger. Neun ist der lockere Fall — dort bleibt ein
+     Ziel von zwei auch dann erreichbar, wenn eine Einheit knapp ans Ende der
+     einen und die naechste an den Anfang der uebernaechsten Woche rutscht.
+     Drei ist der enge Fall: zwei von drei Tagen, also hoechstens ein
+     Aussetzer am Stueck. */
   var FENSTER = 9;
-  function fensterDates(s){
-    var out=[]; for(var i=FENSTER-1;i>=0;i--) out.push(shift(s,-i));
+  function fensterVon(hb){
+    var n = hb && hb.fenster;
+    return (typeof n === "number" && n > 0) ? n : FENSTER;
+  }
+  function fensterDates(s, tage){
+    var n = tage || FENSTER, out=[];
+    for(var i=n-1;i>=0;i--) out.push(shift(s,-i));
     return out;
   }
   function longDate(s){ var d = parse(s); return d.getDate()+". "+MON[d.getMonth()]; }
@@ -268,7 +285,8 @@
     return n;
   }
   function weeklyDone(date, pid, hid){
-    return fensterDates(date).filter(function(d){ return !!get(d,pid,hid); }).length;
+    return fensterDates(date, fensterVon(habitById(hid)))
+      .filter(function(d){ return !!get(d,pid,hid); }).length;
   }
   function groupDone(g, date, pid){
     var n = 0;
@@ -2495,6 +2513,20 @@
                  : wort.charAt(0).toUpperCase() + wort.slice(1) + " an dem Tag.";
   }
 
+  /* Der Takt hinter einem Haekchen: ein Strich je erledigtem Tag im Fenster,
+     daneben "2/2 in 3 T". Die Laenge steht dabei, weil 2/2 sonst ueberall
+     gleich aussieht, obwohl zwei in drei Tagen etwas anderes verlangt als zwei
+     in neun. Wer kein ziel hat, bekommt nichts — der Grossteil der Zeilen. */
+  function fensterHtml(hb){
+    if(!hb.ziel) return "";
+    var w = weeklyDone(viewDate, me, hb.id), fn = fensterVon(hb), marks = [];
+    for(var j=0;j<Math.max(hb.ziel,w);j++) marks.push('<span class="mk' + (j<w?" on":"") + '"></span>');
+    return '<span class="weekly' + (w>=hb.ziel?" voll":"") + '">' +
+      '<span class="marks">' + marks.join("") + '</span>' +
+      '<span class="wk">' + w + '/' + hb.ziel +
+      '<span class="fw">in ' + fn + ' T</span></span></span>';
+  }
+
   function rowHtml(hb){
     var v = get(viewDate, me, hb.id);
     var pl = plan(hb.id);
@@ -2519,20 +2551,11 @@
         '<button class="step" data-act="inc" data-h="' + hb.id + '" data-max="' + hb.target + '" aria-label="mehr">+</button>' +
         '</span></div>';
     }
-    if(hb.type === "weekly"){
-      var w = weeklyDone(viewDate, me, hb.id), marks = [];
-      for(var j=0;j<Math.max(hb.target,w);j++) marks.push('<span class="mk' + (j<w?" on":"") + '"></span>');
-      return '<div class="row' + (v?" done":"") + '" data-row="' + hb.id + '">' +
-        '<button class="row-main" data-act="bool" data-h="' + hb.id +
-        '" aria-pressed="' + (!!v) + '">' +
-        '<span class="check">' + CHECK + '</span>' + name + '</button>' + griff +
-        '<span class="weekly"><span class="marks">' + marks.join("") + '</span>' +
-        '<span class="wk">' + w + '/' + hb.target + '</span></span></div>';
-    }
     return '<div class="row' + (v?" done":"") + '" data-row="' + hb.id + '">' +
       '<button class="row-main" data-act="bool" data-h="' + hb.id +
       '" aria-pressed="' + (!!v) + '">' +
-      '<span class="check">' + CHECK + '</span>' + name + '</button>' + griff + '</div>';
+      '<span class="check">' + CHECK + '</span>' + name + '</button>' + griff +
+      fensterHtml(hb) + '</div>';
   }
 
   /* Ein Kästchen pro Tag, Farbe = wie voll der Tag bei allen zusammen war */

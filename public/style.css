@@ -384,13 +384,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .count{font-variant-numeric:tabular-nums;font-weight:700;min-width:30px;text-align:center;font-size:14.5px}
 .count .of{color:var(--muted);font-weight:400}
 
-/* Wochenziel */
+/* Wiederkehrendes Ziel: n mal in einem rollenden Fenster von 3, 6 oder 9 Tagen.
+   Die Fensterlaenge steht klein hinter der Zahl — ohne sie liest sich 2/2
+   ueberall gleich, obwohl der Takt ein anderer ist. */
 .weekly{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .weekly .marks{display:flex;gap:3px}
 .weekly .mk{width:7px;height:15px;border-radius:3px;background:var(--line);
   transition:background .2s ease}
 .weekly .mk.on{background:var(--yolk)}
-.weekly .wk{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.weekly .wk{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;
+  display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.weekly .wk .fw{font-size:9.5px;opacity:.72;white-space:nowrap;font-variant-numeric:normal}
+/* Ziel erreicht: die Zahl nimmt die Farbe der Striche an. Kein Haken, kein
+   Ausrufezeichen — die Zeile drueber sagt schon, ob heute etwas stand. */
+.weekly.voll .wk{color:var(--ink)}
+.weekly.voll .wk .fw{opacity:.55}
 
 /* ---------------------------------------------------------------
    Selbst-Rad

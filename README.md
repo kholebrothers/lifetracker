@@ -555,10 +555,26 @@ Wahrheit mehr los ist — genau das ist beim Nachmessen einmal passiert.
 
 Alles steht oben in `public/app.js` in `GROUPS` und `SELBST`. Ein Eintrag ist
 entweder ein Häkchen (nichts weiter angeben), ein Zähler
-(`type:"count", target:2`) oder ein Wochenziel (`type:"weekly", target:2`).
-Wochenziele zählen in einem **rollenden Fenster der letzten neun Tage** —
-nicht Montag bis Sonntag, damit am Montag nichts auf null zurückfällt
-(`FENSTER` in `public/app.js`).
+(`type:"count", target:2`) oder ein Häkchen mit Takt.
+
+**Der Takt** hängt an `ziel` + `fenster`: `ziel:2, fenster:3` heißt „zwei von
+drei Tagen". Gezählt wird in einem **rollenden Fenster**, das am betrachteten
+Tag endet — nicht Montag bis Sonntag, damit am Montag nichts auf null
+zurückfällt. Die Länge ist die eigentliche Taktangabe, denn `2/2` sieht überall
+gleich aus, obwohl zwei in drei Tagen etwas anderes verlangt als zwei in neun.
+Es gibt drei Stufen, und dabei soll es bleiben:
+
+| `fenster` | verlangt | größte Lücke |
+|---|---|---|
+| 3 | eng — 2 von 3 Tagen | ein Aussetzer |
+| 6 | regelmäßig — 2 in 6 Tagen | fünf Tage |
+| 9 | locker — 2 in 9 Tagen | acht Tage |
+
+Ein Takt darf an **jedem** Häkchen stehen, auch an einem Tagesvorsatz: das
+warme Wasser steht weiter unter „Morgens", zählt weiter für den Tag und zeigt
+trotzdem sein `2/2 in 3 T`. `type:"weekly"` ist etwas anderes — es heißt nur,
+dass die Zeile nicht zum einzelnen Tag gehört (also nicht in `dailyHabits()`
+zählt) und unter „Immer wieder" steht.
 Die API nimmt außerdem kleine Mess-Objekte an — die braucht der Tracker.
 Nach dem Ändern `npm run deploy` — alte Häkchen bleiben erhalten, solange die
 `id` gleich bleibt.
