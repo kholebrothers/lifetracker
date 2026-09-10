@@ -72,7 +72,7 @@
        Tagesvorsatz wie dem warmen Wasser oben, das ein Tageshaekchen bleibt
        und trotzdem seinen Takt zeigt. */
     {id:"woche", title:"Immer wieder", habits:[
-      {id:"sport",      name:"Sport", type:"weekly", ziel:2, fenster:6},
+      {id:"sport",      name:"Sport", type:"weekly", ziel:2, fenster:3},
       {id:"hiit",       name:"HIIT-Training", type:"weekly", ziel:2, fenster:9, hint:"kurz und knackig"},
       {id:"kreativ",    name:"Etwas Kreatives, 1+ Stunde", type:"weekly", ziel:2, fenster:9}
     ]}

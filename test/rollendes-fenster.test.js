@@ -33,7 +33,7 @@ test("Jede Zeile bringt ihr eigenes Fenster mit", async () => {
   const a = app({});
   await ruhe();
   assert.strictEqual(a.fensterVon(a.habitById("wasser")), 3);
-  assert.strictEqual(a.fensterVon(a.habitById("sport")), 6);
+  assert.strictEqual(a.fensterVon(a.habitById("sport")), 3);
   assert.strictEqual(a.fensterVon(a.habitById("hiit")), 9);
   // Wer keins nennt, bekommt die Voreinstellung — und keine Anzeige.
   assert.strictEqual(a.fensterVon(a.habitById("lesen")), 9);
@@ -65,12 +65,12 @@ test("Ein Fensterziel nimmt den Vorsatz nicht aus dem Tag", async () => {
 test("Der Montag loescht nichts — das Fenster reicht ueber den Wochenwechsel", async () => {
   // 2026-09-06 ist ein Sonntag, 2026-09-07 der Montag danach.
   const a = app({
-    "2026-09-05": { p1: { sport: true } },
-    "2026-09-06": { p1: { sport: true } },
+    "2026-09-02": { p1: { hiit: true } },
+    "2026-09-06": { p1: { hiit: true } },
   });
   await ruhe();
-  assert.strictEqual(a.weeklyDone("2026-09-06", "p1", "sport"), 2, "am Sonntag zwei");
-  assert.strictEqual(a.weeklyDone("2026-09-07", "p1", "sport"), 2, "am Montag immer noch zwei");
+  assert.strictEqual(a.weeklyDone("2026-09-06", "p1", "hiit"), 2, "am Sonntag zwei");
+  assert.strictEqual(a.weeklyDone("2026-09-07", "p1", "hiit"), 2, "am Montag immer noch zwei");
 });
 
 test("Die Fensterlaengen bleiben bei 3, 6 oder 9", async () => {
