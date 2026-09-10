@@ -160,14 +160,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 /* ---------------------------------------------------------------
    Heldenkarte: Ring, Streak, Team
    --------------------------------------------------------------- */
+/* Zahl und Text nebeneinander, die Kette darunter über die ganze Karte —
+   deshalb Raster und nicht Flex. Die Kette darf nicht in die Textspalte:
+   34 Punkte passen dort auf keinem Handy in eine Zeile. */
 .hero{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  box-shadow:var(--shadow);padding:18px;display:flex;align-items:center;gap:16px;
+  box-shadow:var(--shadow);padding:18px;
+  display:grid;grid-template-columns:auto 1fr;align-items:center;
+  column-gap:16px;row-gap:12px;
   position:relative;overflow:hidden;
 }
 /* Nicht wie viel heute steht, sondern wie viele Tage am Stück. */
 .hero .streak{
-  flex:0 0 auto;width:76px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  width:76px;display:flex;flex-direction:column;align-items:center;gap:2px;
   color:var(--muted);
 }
 .hero .streak .n{
@@ -177,18 +182,38 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .hero .streak.an .n{color:var(--flame)}
 .hero .streak .u{font-size:10.5px;line-height:1.2;text-align:center;letter-spacing:.03em}
 
-/* Die letzten sieben Tage: dabei oder nicht. */
-.hero .chain{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+/* Die Tage des laufenden Laufs: dabei oder nicht. Heute steht links, die
+   Kette läuft von dort in die Vergangenheit.
+
+   Sie bricht nie um. Statt in eine zerrupfte zweite Zeile zu fallen, wenn der
+   Lauf auf die nächste Leitersprosse rückt, schrumpfen die Punkte mit: sie
+   teilen sich die Breite (flex:1 1 0) und der Abstand ist ein Anteil davon,
+   nicht ein fester Wert — sonst fräßen bei 34 Punkten die Lücken die Punkte
+   auf. Nach oben sind sie bei 9px gedeckelt, damit eine kurze Kette nicht zu
+   Klötzen aufgeblasen wird; sie bleibt dann links stehen und wächst mit dem
+   Lauf nach rechts. */
+.hero .chain{
+  grid-column:1 / -1;
+  display:flex;flex-wrap:nowrap;align-items:center;
+  gap:4px;gap:1.1%;
+}
 .hero .dot{
-  width:9px;height:9px;border-radius:50%;background:var(--surface-2);
+  flex:1 1 0;min-width:0;max-width:9px;aspect-ratio:1;
+  border-radius:50%;background:var(--surface-2);
   border:1.5px solid transparent;
 }
 .hero .dot.heute{border-color:var(--muted)}
-.hero .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hero .txt{min-width:0;display:flex;flex-direction:column;gap:3px}
 .hero .line{font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:600;
   line-height:1.15;text-wrap:balance}
-.hero .sub{font-size:13.5px;color:var(--muted)}
-.hero .sub .sieben{white-space:nowrap}
+/* Die beiden Angaben trennt der Abstand, kein Zeichen. Beim Umbruch stehen
+   sie deshalb einfach untereinander, statt einen Trennpunkt als Rest am
+   Zeilenende zurückzulassen. */
+.hero .sub{
+  font-size:13.5px;color:var(--muted);
+  display:flex;flex-wrap:wrap;column-gap:14px;row-gap:1px;
+}
+.hero .sub > span{white-space:nowrap}
 .hero .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
 .hero .chip-s{
   font-size:12px;padding:4px 9px;border-radius:999px;background:var(--surface-2);

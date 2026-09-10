@@ -2405,19 +2405,24 @@
     h.push('<div class="streak' + (st ? " an" : "") + '">' +
       '<span class="n">' + st + '</span>' +
       '<span class="u">' + (st === 1 ? "Tag<br>dabei" : "Tage<br>dabei") + '</span></div>');
+    // Zwei Angaben, kein Trennzeichen: der Mittelpunkt war nur da, um die
+    // Luecke zu fuellen, und stand beim Umbruch als Rest am Zeilenende. Die
+    // Luecke macht jetzt der Abstand — beim Umbruch stehen beide Angaben
+    // sauber untereinander, ohne dass ein Zeichen uebrig bleibt.
     h.push('<div class="txt"><span class="line">' + tagLine(done, st, viewDate === t) + '</span>' +
-      '<span class="sub">' + tagSub(done, viewDate === t) +
-      // Der Trenner darf nicht als erstes Zeichen einer Zeile stehen: beim
-      // Umbruch sah der Punkt aus wie ein Aufzaehlungszeichen vor dem Nichts.
-      // Geschuetztes Leerzeichen davor, der Rest wandert als Ganzes mit.
-      (viewDate === t ? '<span class="sieben">\u00a0· ' + dabeiTage +
+      '<span class="sub"><span>' + tagSub(done, viewDate === t) + '</span>' +
+      (viewDate === t ? '<span class="sieben">' + dabeiTage +
         ' von ' + fenster + ' Tagen</span>' : '') + '</span>');
 
     // Die Tage des laufenden Laufs als Kette: dabei gewesen oder nicht. title
     // allein reicht nicht — auf dem Handy gibt es kein Hovern. Die Kette sagt
     // deshalb als Ganzes, was sie zeigt; die Punkte darin sind nur noch Farbe.
+    //
+    // Heute steht vorn und die Kette laeuft von dort rueckwaerts. Andersherum
+    // wanderte der Punkt, der sich heute fuellt, ans andere Ende — man musste
+    // ihn jedes Mal suchen, und beim Umbruch stand er in der letzten Zeile.
     var kette = [], ketteText = [];
-    for(var ci=fenster-1; ci>=0; ci--){
+    for(var ci=0; ci<fenster; ci++){
       var cd = shift(t,-ci), da = dabei(cd,me);
       kette.push('<span class="dot' + (da ? " voll" : "") + (cd===t ? " heute" : "") +
         '" style="' + (da ? "background:" + colorOf(me) : "") + '" ' +
@@ -2425,15 +2430,20 @@
         'aria-hidden="true"></span>');
       ketteText.push(DOW[parse(cd).getDay()] + " " + (da ? "dabei" : "nicht"));
     }
-    h.push('<div class="chain" role="img" aria-label="' +
-      esc("Letzte " + fenster + " Tage: " + ketteText.join(", ")) + '">' + kette.join("") + '</div>');
-
     h.push('<div class="chips">');
     var ts = teamStreak();
     if(ts > 0) h.push('<span class="chip-s">🤝 <b>' + ts + '</b> gemeinsam</span>');
     var sel = (get(viewDate,me,"selbst")||[]).length;
     if(sel) h.push('<span class="chip-s">✨ <b>' + sel + '</b> Selbst</span>');
-    h.push('</div></div></section>');
+    h.push('</div></div>');
+
+    // Die Kette steht hinter dem Text und nicht mehr darin: sie braucht die
+    // ganze Breite der Karte. Auf 34 Punkte gerechnet ist das der Unterschied
+    // zwischen einer Zeile und zwei — siehe .hero .chain im Stylesheet.
+    h.push('<div class="chain" role="img" aria-label="' +
+      esc("Letzte " + fenster + " Tage, heute zuerst: " + ketteText.join(", ")) + '">' +
+      kette.join("") + '</div>');
+    h.push('</section>');
 
     h.push(vorsatzHtml());
 

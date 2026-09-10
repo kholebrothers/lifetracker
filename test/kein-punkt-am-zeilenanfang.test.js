@@ -5,8 +5,13 @@
  * "· 7 von 7 Tagen" faengt die zweite Zeile mit dem Trennpunkt an. Das liest
  * sich wie ein Aufzaehlungszeichen vor dem Nichts.
  *
- * Der Punkt haengt deshalb mit einem geschuetzten Leerzeichen am Satz davor,
- * und der Nachsatz bricht als Ganzes um.
+ * Der erste Versuch hing den Punkt mit einem geschuetzten Leerzeichen an den
+ * Satz davor. Damit stand er beim Umbruch nicht mehr am Anfang der zweiten,
+ * sondern als Rest am Ende der ersten Zeile — verschoben, nicht geloest.
+ *
+ * Jetzt gibt es gar kein Trennzeichen mehr. Die Unterzeile ist eine Flex-Reihe
+ * aus zwei Stuecken, die Luecke dazwischen macht der Abstand. Beim Umbruch
+ * stehen die beiden Angaben sauber untereinander, und es bleibt nichts uebrig.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -36,21 +41,34 @@ function gerendert() {
 
 const ruhe = () => new Promise((r) => setTimeout(r, 5));
 
-test("Der Trenner klebt am Satz davor", async () => {
+async function unterzeile() {
   const a = gerendert();
   await ruhe();
   a.render();
 
   const html = a.dom.elemente.get("root").innerHTML;
-  const sub = /<span class="sub">([\s\S]*?)<\/span><\/div>/.exec(html);
+  const sub = /<span class="sub">([\s\S]*?)<\/span><div class="chips">/.exec(html);
   assert.ok(sub, "die Unterzeile steht");
+  return sub[1];
+}
 
-  const roh = sub[1];
+test("Die Unterzeile trennt mit Abstand, nicht mit einem Zeichen", async () => {
+  const roh = await unterzeile();
+
   assert.ok(/\d+ von \d+ Tagen/.test(roh), "der Nachsatz ist da");
   assert.ok(/<span class="sieben">/.test(roh),
     "der Nachsatz ist ein eigenes Stueck und bricht als Ganzes um");
-  assert.ok(/\u00a0\u00b7 /.test(roh),
-    "geschuetztes Leerzeichen haelt den Trenner am Satz davor");
-  assert.ok(!/ \u00b7/.test(roh),
-    "ein gewoehnliches Leerzeichen davor liesse den Punkt eine Zeile anfangen");
+  assert.ok(!/·/.test(roh),
+    "kein Trennpunkt — der konnte an keinem Zeilenrand mehr stranden");
+  assert.ok(!/ /.test(roh),
+    "und kein geschuetztes Leerzeichen, das ihn dort festhalten muesste");
+});
+
+test("Beide Angaben sind eigene Stuecke", async () => {
+  const roh = await unterzeile();
+
+  const stuecke = roh.match(/<span[^>]*>/g) || [];
+  assert.strictEqual(stuecke.length, 2,
+    "genau zwei — nur zwischen zweien kann der Abstand trennen");
+  assert.ok(/^<span>/.test(roh), "der Vordersatz steht in einem eigenen span");
 });

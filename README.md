@@ -139,8 +139,9 @@ ohne.
 
 ## Die Kette
 
-Unter der Tageszeile liegt eine Reihe Punkte: ein Punkt je Tag, voll für
-„dabei gewesen". Sie zeigte einmal die letzten sieben Tage — eine Gewohnheit
+Unter der Karte liegt eine Reihe Punkte über deren ganze Breite: ein Punkt je
+Tag, voll für „dabei gewesen". **Heute steht vorn**, dahinter geht es zurück in
+die Vergangenheit. Sie zeigte einmal die letzten sieben Tage — eine Gewohnheit
 aus dem Kalender, kein Argument. Daneben stand die Strähne („8 Tage dabei")
 und zählte weiter, als die Kette schon aufhörte: zwei Zahlen zum selben Lauf,
 die sich widersprachen.
@@ -148,9 +149,23 @@ die sich widersprachen.
 Die Kette deckt den Lauf jetzt immer ganz ab und rastet dabei auf der
 Fibonacci-Leiter ein: **5, 8, 13, 21, 34**. Sie wächst nicht Tag für Tag,
 sondern springt eine Stufe, sobald der Lauf die alte sprengt. Die leeren
-Punkte am Anfang sind kein Versäumnis, sondern der Weg bis zur nächsten Stufe
+Punkte am Ende sind kein Versäumnis, sondern der Weg bis zur nächsten Stufe
 — am Tag nach einem Sprung ist fast ein Drittel der Reihe leer, und das ist
 Absicht.
+
+Die Richtung war lange andersherum: heute ganz rechts, am anderen Ende von
+allem, was sonst über heute spricht — der Zahl links, der Zeile daneben. Wer
+nachsehen wollte, ob der Haken von eben angekommen ist, musste erst ans Ende
+der Reihe schauen. Und weil die Reihe bei 21 oder 34 Punkten umbrach, rutschte
+heute in die zweite Zeile, an eine Stelle, die nach Anfang aussah.
+
+**Die Kette bricht nicht mehr um.** Sie hat eine eigene Zeile über die ganze
+Karte, und statt in eine zerrupfte zweite Zeile zu fallen, schrumpfen die
+Punkte mit: sie teilen sich die Breite, und der Abstand dazwischen ist ein
+Anteil davon statt eines festen Werts — sonst fräßen bei 34 Punkten die Lücken
+die Punkte auf. Nach oben sind sie gedeckelt, damit eine kurze Kette nicht zu
+Klötzen aufgeblasen wird; sie bleibt dann links stehen und wächst mit dem Lauf
+nach rechts. `test/kette-faengt-bei-heute-an.test.js` hält die Richtung fest.
 
 **34 ist eine Stufe über den 28 Tagen der Kur.** Die Kur passt damit ganz
 hinein, und die letzte Stufe überlebt ihr Ende. Darüber hinaus übernimmt die
