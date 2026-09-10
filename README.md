@@ -570,6 +570,19 @@ Es gibt drei Stufen, und dabei soll es bleiben:
 | 6 | regelmäßig — 2 in 6 Tagen | fünf Tage |
 | 9 | locker — 2 in 9 Tagen | acht Tage |
 
+**Der Mond als zweites Maß.** Steht `takt:"mond"` dabei, zählt `fenster` nicht
+Tage, sondern Mondphasen — Blöcke von gut sieben Tagen, die nicht am Montag
+anfangen, sondern wenn der Mond weiterrückt. `ziel:2, fenster:3, takt:"mond"`
+heißt „in mindestens 2 der letzten 3 Mondphasen". Gezählt wird dabei, in wie
+vielen Phasen überhaupt etwas stand, **nicht wie oft**: zwei Einheiten am
+selben Wochenende füllen eine Phase, nicht zwei. So verlangt der Takt Abstand,
+ohne einen Mindestabstand vorschreiben zu müssen. Angezeigt wird `2/2 in 3 🌙`.
+
+Gerechnet wird mit dem *mittleren* Neumond (Meeus, k=0 am 6.1.2000 14:20 UT,
+Periode 29,530588861 d). Der wahre Neumond weicht bis zu einem halben Tag ab,
+weil der Mond auf einer Ellipse läuft — für Blöcke von sieben Tagen egal, für
+Mondaufgangszeiten zu grob.
+
 Ein Takt darf an **jedem** Häkchen stehen, auch an einem Tagesvorsatz: das
 warme Wasser steht weiter unter „Morgens", zählt weiter für den Tag und zeigt
 trotzdem sein `2/2 in 3 T`. `type:"weekly"` ist etwas anderes — es heißt nur,

@@ -72,7 +72,7 @@
        Tagesvorsatz wie dem warmen Wasser oben, das ein Tageshaekchen bleibt
        und trotzdem seinen Takt zeigt. */
     {id:"woche", title:"Immer wieder", habits:[
-      {id:"sport",      name:"Sport", type:"weekly", ziel:2, fenster:3},
+      {id:"sport",      name:"Sport", type:"weekly", ziel:2, fenster:3, takt:"mond"},
       {id:"hiit",       name:"HIIT-Training", type:"weekly", ziel:2, fenster:9, hint:"kurz und knackig"},
       {id:"kreativ",    name:"Etwas Kreatives, 1+ Stunde", type:"weekly", ziel:2, fenster:9}
     ]}
@@ -180,6 +180,55 @@
   function parse(s){ var a=s.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
   function shift(s, days){ var d=parse(s); d.setDate(d.getDate()+days); return iso(d); }
   function today(){ return iso(new Date()); }
+  /* ==================================================================
+     Mond
+
+     Ein zweiter Takt neben dem Tag. Der synodische Monat dauert 29,53 Tage
+     und zerfaellt in vier Phasen zu je gut sieben — Neumond, zunehmend,
+     Vollmond, abnehmend. Wer sein Fenster in Mondphasen misst, zaehlt in
+     Bloecken von rund einer Woche, die aber nicht am Montag anfangen,
+     sondern dann, wenn der Mond weiterrueckt.
+
+     Gerechnet wird mit dem *mittleren* Neumond (Meeus, k=0 am 6.1.2000
+     14:20 UT, Periode 29,530588861 d). Der wahre Neumond weicht davon bis
+     zu einem halben Tag ab, weil der Mond auf einer Ellipse laeuft. Fuer
+     Bloecke von sieben Tagen ist das egal; wer hier je Mondaufgangszeiten
+     anzeigen will, braucht etwas Besseres.
+     ================================================================== */
+  var MOND = 29.530588861;
+  var MOND0 = Date.UTC(2000,0,6,14,20);
+
+  /* Fortlaufende Nummer der Mondphase, in der dieser Tag liegt. Fortlaufend
+     und nicht 0–3, damit sich zwei Tage direkt vergleichen lassen, ohne dass
+     der Zaehler beim Neumond umspringt und die Rechnung kippt. Gemessen wird
+     zur Tagesmitte — an einem Phasenwechsel entscheidet so der groessere
+     Teil des Tages, nicht die Zeitzone. */
+  function mondPhase(s){
+    var t = parse(s).getTime() + 12*3600000;
+    return Math.floor((t - MOND0) / 86400000 / (MOND/4));
+  }
+  /* Die Phasen als Bilder, in der Reihenfolge des Monats. Der Rest von vier:
+     0 Neumond, 1 zunehmend, 2 Vollmond, 3 abnehmend. */
+  var MONDBILD = ["🌑","🌓","🌕","🌗"];
+  var MONDNAME = ["Neumond","zunehmend","Vollmond","abnehmend"];
+  function mondBild(s){ var i = ((mondPhase(s) % 4) + 4) % 4; return MONDBILD[i]; }
+  function mondName(s){ var i = ((mondPhase(s) % 4) + 4) % 4; return MONDNAME[i]; }
+
+  /* In wie vielen der letzten n Mondphasen stand dieser Eintrag mindestens
+     einmal da? Nicht wie oft — in wie vielen. Das ist der Unterschied zum
+     Tagesfenster und der eigentliche Sinn: zwei Einheiten am selben
+     Wochenende fuellen eine Phase, nicht zwei. Der Takt verlangt Abstand,
+     ohne einen Mindestabstand vorschreiben zu muessen. */
+  function mondDone(date, pid, hid, phasen){
+    var jetzt = mondPhase(date), aeltest = jetzt - phasen + 1, treffer = {};
+    for(var i=0; i<Math.ceil(MOND/4*phasen)+3; i++){
+      var d = shift(date,-i), ph = mondPhase(d);
+      if(ph < aeltest) break;
+      if(get(d,pid,hid)) treffer[ph] = 1;
+    }
+    return Object.keys(treffer).length;
+  }
+
   /* Das Fenster der wiederkehrenden Ziele: die letzten n Tage, den
      betrachteten mitgezaehlt. Rollend statt Montag-bis-Sonntag — so faellt am
      Montag nicht alles auf null zurueck, und was am Sonntag geschafft war,
@@ -192,7 +241,11 @@
      Ziel von zwei auch dann erreichbar, wenn eine Einheit knapp ans Ende der
      einen und die naechste an den Anfang der uebernaechsten Woche rutscht.
      Drei ist der enge Fall: zwei von drei Tagen, also hoechstens ein
-     Aussetzer am Stueck. */
+     Aussetzer am Stueck.
+
+     Dieselben drei Zahlen gelten in Mondphasen, wenn takt:"mond" dabeisteht —
+     dann sind es drei, sechs oder neun Phasen zu je gut sieben Tagen, und
+     gezaehlt wird, in wie vielen davon ueberhaupt etwas stand. */
   var FENSTER = 9;
   function fensterVon(hb){
     var n = hb && hb.fenster;
@@ -2513,18 +2566,34 @@
                  : wort.charAt(0).toUpperCase() + wort.slice(1) + " an dem Tag.";
   }
 
-  /* Der Takt hinter einem Haekchen: ein Strich je erledigtem Tag im Fenster,
-     daneben "2/2 in 3 T". Die Laenge steht dabei, weil 2/2 sonst ueberall
-     gleich aussieht, obwohl zwei in drei Tagen etwas anderes verlangt als zwei
-     in neun. Wer kein ziel hat, bekommt nichts — der Grossteil der Zeilen. */
+  /* Wie steht dieses Ziel gerade? n = was im Fenster zusammenkam, ziel = was
+     reichen soll, mass = wie das Fenster heisst. Ein Aufruf fuer beide Takte,
+     damit die Anzeige nicht zweimal dasselbe entscheiden muss. */
+  function taktStand(date, pid, hb){
+    if(!hb || !hb.ziel) return null;
+    var fn = fensterVon(hb);
+    if(hb.takt === "mond"){
+      return {n: mondDone(date, pid, hb.id, fn), ziel: hb.ziel,
+              mass: "in " + fn + " 🌙", titel: fn + " Mondphasen, " + mondName(date) + " gerade"};
+    }
+    return {n: weeklyDone(date, pid, hb.id), ziel: hb.ziel,
+            mass: "in " + fn + " T", titel: "in den letzten " + fn + " Tagen"};
+  }
+
+  /* Der Takt hinter einem Haekchen: ein Strich je Treffer im Fenster, daneben
+     "2/2 in 3 T" bzw. "2/2 in 3 🌙". Das Mass steht dabei, weil 2/2 sonst
+     ueberall gleich aussieht, obwohl zwei in drei Tagen etwas anderes
+     verlangt als zwei in drei Mondphasen. Wer kein ziel hat, bekommt nichts —
+     der Grossteil der Zeilen. */
   function fensterHtml(hb){
-    if(!hb.ziel) return "";
-    var w = weeklyDone(viewDate, me, hb.id), fn = fensterVon(hb), marks = [];
-    for(var j=0;j<Math.max(hb.ziel,w);j++) marks.push('<span class="mk' + (j<w?" on":"") + '"></span>');
-    return '<span class="weekly' + (w>=hb.ziel?" voll":"") + '">' +
+    var st = taktStand(viewDate, me, hb);
+    if(!st) return "";
+    var marks = [];
+    for(var j=0;j<Math.max(st.ziel,st.n);j++) marks.push('<span class="mk' + (j<st.n?" on":"") + '"></span>');
+    return '<span class="weekly' + (st.n>=st.ziel?" voll":"") + '" title="' + esc(st.titel) + '">' +
       '<span class="marks">' + marks.join("") + '</span>' +
-      '<span class="wk">' + w + '/' + hb.ziel +
-      '<span class="fw">in ' + fn + ' T</span></span></span>';
+      '<span class="wk">' + st.n + '/' + st.ziel +
+      '<span class="fw">' + st.mass + '</span></span></span>';
   }
 
   function rowHtml(hb){
