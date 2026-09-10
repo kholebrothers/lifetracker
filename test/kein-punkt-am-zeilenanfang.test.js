@@ -60,8 +60,17 @@ test("Die Unterzeile trennt mit Abstand, nicht mit einem Zeichen", async () => {
     "der Nachsatz ist ein eigenes Stueck und bricht als Ganzes um");
   assert.ok(!/·/.test(roh),
     "kein Trennpunkt — der konnte an keinem Zeilenrand mehr stranden");
-  assert.ok(!/ /.test(roh),
-    "und kein geschuetztes Leerzeichen, das ihn dort festhalten muesste");
+});
+
+test("Der Gedankenstrich faengt keine Zeile an", async () => {
+  const roh = await unterzeile();
+  // "Heute zwei Kleinigkeiten — alles weitere ist Zugabe." Auf 320px brach
+  // der Satz vor dem Strich um, und die zweite Zeile begann mit "—". Ein
+  // Gedankenstrich gehoert an das Wort davor; hier ist das geschuetzte
+  // Leerzeichen kein Pflaster, sondern die Regel.
+  assert.ok(/—/.test(roh), "der Satz mit dem Strich steht");
+  assert.ok(/\u00a0—/.test(roh), "der Strich haengt am Wort davor");
+  assert.ok(!/ —/.test(roh), "ein gewoehnliches Leerzeichen liesse ihn wandern");
 });
 
 test("Beide Angaben sind eigene Stuecke", async () => {

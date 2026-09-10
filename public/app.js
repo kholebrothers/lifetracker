@@ -2572,7 +2572,8 @@
   function tagSub(done, heute){
     if(!done) return heute ? "Alles freiwillig. Nichts muss." : "Ein leerer Tag ist auch ein Tag.";
     var wort = done === 1 ? "eine Kleinigkeit" : done + " Kleinigkeiten";
-    return heute ? "Heute " + wort + " — alles weitere ist Zugabe."
+    // Der Gedankenstrich haengt am Wort davor und faengt nie eine Zeile an.
+    return heute ? "Heute " + wort + "\u00a0— alles weitere ist Zugabe."
                  : wort.charAt(0).toUpperCase() + wort.slice(1) + " an dem Tag.";
   }
 

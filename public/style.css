@@ -166,7 +166,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .hero{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
   box-shadow:var(--shadow);padding:18px;
-  display:grid;grid-template-columns:auto 1fr;align-items:center;
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
   column-gap:16px;row-gap:12px;
   position:relative;overflow:hidden;
 }
@@ -208,12 +208,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   line-height:1.15;text-wrap:balance}
 /* Die beiden Angaben trennt der Abstand, kein Zeichen. Beim Umbruch stehen
    sie deshalb einfach untereinander, statt einen Trennpunkt als Rest am
-   Zeilenende zurückzulassen. */
+   Zeilenende zurückzulassen.
+
+   Zusammenhalten muss nur die Zählung („14 von 21 Tagen"). Der Satz davor
+   ist mitunter lang und muss selbst umbrechen dürfen — mit nowrap auf beiden
+   schob er die Spalte über die Karte hinaus, und der Rand schnitt ihn ab. */
 .hero .sub{
-  font-size:13.5px;color:var(--muted);
-  display:flex;flex-wrap:wrap;column-gap:14px;row-gap:1px;
+  font-size:13.5px;line-height:1.4;color:var(--muted);
+  display:flex;flex-wrap:wrap;column-gap:14px;row-gap:3px;
 }
-.hero .sub > span{white-space:nowrap}
+.hero .sub > span:first-child{text-wrap:pretty}
+.hero .sub .sieben{white-space:nowrap}
 .hero .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
 .hero .chip-s{
   font-size:12px;padding:4px 9px;border-radius:999px;background:var(--surface-2);
