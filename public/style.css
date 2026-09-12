@@ -119,7 +119,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    las sich dadurch wie eine zweite Karte im Kopf — jetzt trennt ihn ein
    Haarstrich, und der Kopf bleibt eine Fläche. */
 .top-vor{margin:0 -14px;padding:0 14px;border-top:1px solid var(--line)}
-.top-vor .vorsatz{
+.top-vor .kopf-teil{
   max-width:640px;margin:0 auto;
   border:0;border-radius:0;background:none;
   padding:11px 0 12px;gap:9px;
@@ -383,14 +383,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    Haken. Gesteuert wird das ueber eine einzige Variable, damit die
    Regeln darunter von der Stufe nichts wissen muessen.
    --------------------------------------------------------------- */
-.vorsatz{
+.kopf-teil{
   --v:var(--sage);
   border:1.5px solid color-mix(in oklab,var(--v) 45%,var(--line));
   background:color-mix(in oklab,var(--v) 8%,var(--surface));
   border-radius:var(--r-lg);padding:14px 17px 12px;
   display:flex;flex-direction:column;gap:8px;
 }
-.vorsatz.stufe-0{--v:var(--berry)}
+.kopf-teil.teil-da{--v:var(--berry)}
 .v-eyebrow{
   display:flex;align-items:center;gap:8px;
   font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
@@ -428,6 +428,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @media (min-width:360px){ .v-frei > span{display:inline} }
 .v-frei.on{border-color:var(--feier);color:var(--feier);font-weight:700;
   background:color-mix(in oklab,var(--feier) 12%,transparent)}
+
+/* Die Reiter im Kopf zeigen abwechselnd den Check-in, die Favoriten und was
+   noch nicht eingelebt ist. Zeilen im Kopf tragen keinen Kartenrand — die
+   Fläche ist schon eine Karte. */
+.kopf-liste{margin:0 -2px}
+.kopf-liste .row{padding-left:0;padding-right:0;min-height:46px}
+.kopf-liste .row:first-child{border-top:0}
+.kopf-liste .row .name .n{font-size:15px}
+.kopf-teil .mehr{margin:0 -14px -12px;padding-left:14px;padding-right:14px;
+  border-top:1px solid var(--line)}
+.kopf-leer{padding:2px 0 4px;font-size:13px}
+
+/* Die Selbst-Markierungen: aus elf täglichen Fragen wird eine freiwillige
+   Geste unter dem Satz. */
+.marken{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:-2px}
+.marken .chip{font-size:12px;padding:5px 11px}
+.mark-auf{font-size:12px;color:var(--muted);text-decoration:underline;
+  text-underline-offset:3px;padding:5px 2px}
 
 /* Das Befinden hängt am Check-in, nicht in einer eigenen Karte weit unten. */
 .befinden textarea{
@@ -469,7 +487,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 /* Die Zeile ist dieselbe wie ueberall — nur ohne Kartenrand und ohne die
    seitliche Polsterung, die hier die Karte schon mitbringt. */
-.vorsatz .row{border-top:0;padding-left:0;padding-right:0}
+.kopf-teil .row{border-top:0;padding-left:0;padding-right:0}
 .v-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .v-go{
   background:var(--ink);color:var(--bg);border-radius:11px;
@@ -487,7 +505,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 /* Der Regler steht unter der Kopfzeile und trennt sich von ihr mit einer
    Linie, nicht mit Abstand — er gehört zur Karte, nicht zwischen sie und
    die nächste. */
-.vorsatz .wahl.fein{
+.kopf-teil .wahl.fein{
   padding-bottom:9px;margin-bottom:2px;
   border-bottom:1px solid color-mix(in oklab,var(--v) 22%,var(--line));
 }

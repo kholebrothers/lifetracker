@@ -67,10 +67,9 @@ test("Am Anfang liegt alles in „Noch nie dran“ — das ist der Vorrat, kein 
 
   a.render();
   const h = a.dom.elemente.get("root").innerHTML;
-  assert.ok(/Noch nichts eingespielt/.test(h),
-    "Heute sagt, dass noch nichts läuft");
-  assert.ok(/data-act="ort" data-v="vorrat"/.test(h),
-    "und schickt einen in den Vorrat, wo alles liegt");
+  assert.ok(/<h2>Noch nie dran/.test(h), "der Vorrat steht offen im Tag");
+  assert.ok(/data-act="kopfteil" data-v="fav"/.test(h),
+    "und der Kopf hat einen Reiter dafür, sobald etwas läuft");
 });
 
 test("Drei Mal in vierzehn Tagen macht etwas täglich", async () => {
@@ -120,7 +119,7 @@ test("Jede Kleinigkeit liegt in genau einem Korb", async () => {
 });
 
 test("Eine eigene Kleinigkeit zählt wie jede andere", async () => {
-  const a = app(20, () => ({ beeren: true }), { speicher: { "kur.ansicht": "vorrat" } });
+  const a = app(20, () => ({ beeren: true }), { speicher: {} });
   await ruhe();
   const neu = a.eigeneAnlegen("Gitarre, zehn Minuten", "abend");
   assert.ok(neu && /^e/.test(neu.id), "sie bekommt eine eigene id: " + (neu && neu.id));
@@ -162,25 +161,51 @@ test("Kaputte eigene Einträge werfen die App nicht um", async () => {
 });
 
 test("Die App merkt sich, an welchem Ort man war", async () => {
-  const a = app(20, () => ({ beeren: true }), { speicher: { "kur.ansicht": "vorrat" } });
+  const a = app(20, () => ({ beeren: true }), { speicher: { "kur.ansicht": "rueck" } });
   await ruhe();
   a.render();
   const h = a.dom.elemente.get("root").innerHTML;
-  assert.ok(/Alles, was es gibt/.test(h), "der Vorrat steht offen da");
-  assert.ok(!/Das Selbst-Rad/.test(h), "Heute steht solange nicht im Weg");
-  assert.ok(/class="wahl-b on" data-act="ort" data-v="vorrat"/.test(h),
+  assert.ok(/<h2>Der Bogen/.test(h), "der Bogen steht offen da");
+  assert.ok(!/<h2>Immer wieder/.test(h), "der Tag steht solange nicht im Weg");
+  assert.ok(/class="wahl-b on" data-act="ort" data-v="rueck"/.test(h),
     "die Wahlzeile zeigt, wo man ist");
 });
 
-test("Ein Tipp wechselt den Ort", async () => {
+test("Es sind nur noch zwei Orte, und ein Tipp wechselt sie", async () => {
   const a = app(20, () => ({ beeren: true }));
   await ruhe();
   a.render();
-  const el = (v) => ({ getAttribute: (k) => ({ "data-act": "ort", "data-v": v })[k] ?? null });
-  const tippen = (v) => {
-    a.dom.elemente.get("root").feuere("click", { target: { closest: () => el(v) } });
+  const leiste = /<div class="wahl haupt"[\s\S]*?<\/div>/.exec(
+    a.dom.elemente.get("root").innerHTML);
+  assert.deepStrictEqual([...leiste[0].matchAll(/data-v="(\w+)"/g)].map((m) => m[1]),
+    ["heute", "rueck"], "Der Tag und Der Bogen");
+
+  const el = (act, v) => ({ getAttribute: (k) => ({ "data-act": act, "data-v": v })[k] ?? null });
+  const tippen = (act, v) => {
+    a.dom.elemente.get("root").feuere("click", { target: { closest: () => el(act, v) } });
     return a.dom.elemente.get("root").innerHTML;
   };
-  assert.ok(/Alles, was es gibt/.test(tippen("vorrat")), "in den Vorrat");
-  assert.ok(/Das Selbst-Rad/.test(tippen("heute")), "und zurück");
+  assert.ok(/<h2>Der Bogen/.test(tippen("ort", "rueck")), "zum Bogen");
+  assert.ok(/<h2>Immer wieder/.test(tippen("ort", "heute")), "und zurück");
+});
+
+test("Der Kopf hat drei Reiter: da sein, Favoriten, Gern", async () => {
+  const a = app(20, (i) => (i >= 18 ? { beeren: true } : { wasser: true }),
+    { favoriten: "wasser" });
+  await ruhe();
+  a.render();
+  const h = a.dom.elemente.get("root").innerHTML;
+  const kopf = h.slice(0, h.indexOf("</header>"));
+  assert.deepStrictEqual([...kopf.matchAll(/data-act="kopfteil" data-v="(\w+)"/g)]
+    .map((m) => m[1]), ["da", "fav", "gern"]);
+  assert.ok(/Ich bin da/.test(kopf), "der Check-in steht vorgabemäßig da");
+
+  const el = (v) => ({ getAttribute: (k) => ({ "data-act": "kopfteil", "data-v": v })[k] ?? null });
+  const tippen = (v) => {
+    a.dom.elemente.get("root").feuere("click", { target: { closest: () => el(v) } });
+    const x = a.dom.elemente.get("root").innerHTML;
+    return x.slice(0, x.indexOf("</header>"));
+  };
+  assert.ok(/Warmes Wasser/.test(tippen("fav")), "die Favoriten stehen im Kopf");
+  assert.ok(/Beeren/.test(tippen("gern")), "und was angefangen, aber nicht eingelebt ist");
 });

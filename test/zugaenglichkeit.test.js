@@ -34,7 +34,7 @@ function gerendert() {
   const a = ladeApp(["render", "state", "minSheetHtml", "planSheetHtml", "dom"], {
     // Alles aufgeklappt: die Reiter, die gekuerzten Tagesgruppen und das
     // Selbst-Rad. Sonst prueft der Test das halbe Markup.
-    speicher: { "kur.me": "p1" },
+    speicher: { "kur.me": "p1", "kur.marken": "auf" },
     fetch: () => Promise.resolve(antwort({ people, log, settings: {} })),
   });
   return a;
@@ -47,11 +47,12 @@ const ruhe = () => new Promise((r) => setTimeout(r, 5));
 async function markupAllerOrte(a) {
   await ruhe();
   const raus = [];
-  ["heute", "vorrat", "rueck"].forEach((ort) => {
+  ["heute", "rueck"].forEach((ort) => {
     a.dom.speicher.set("kur.ansicht", ort);
     // Der Rückblick zeigt ein Stück nach dem anderen — hier alle vier.
-    (ort === "rueck" ? ["kur", "woche", "team", "nacht"] : [null]).forEach((teil) => {
-      if (teil) a.dom.speicher.set("kur.rueckteil", teil);
+    // Im Kopf steht je nach Reiter anderes — hier alle drei.
+    (ort === "heute" ? ["da", "fav", "gern"] : [null]).forEach((teil) => {
+      if (teil) a.dom.speicher.set("kur.kopf", teil);
       a.render();
       raus.push(a.dom.elemente.get("root").innerHTML);
     });

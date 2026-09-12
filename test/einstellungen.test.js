@@ -58,12 +58,14 @@ test("Ohne Einstellung bleibt der eingebaute Termin", async () => {
   assert.match(a.startDatum(), /^\d{4}-\d{2}-\d{2}$/);
 });
 
-test("Minimum, Plan und Unterschrift kommen aus den Einstellungen", async () => {
+test("Minimum und Unterschrift kommen aus den Einstellungen", async () => {
   const ab = "2025-03-03";
   const a = app({
     settings: {
       p1: {
         minimum: { wert: "wasser,lesen", ab: ab },
+        // Ein Wenn-dann-Plan von damals: gelesen wird er nicht mehr, er darf
+        // aber auch nichts umwerfen.
         "plan-wasser": { wert: "Wenn ich aufstehe, dann ein Glas.", ab: ab },
         pledge: { wert: true, ab: ab },
       },
@@ -73,7 +75,6 @@ test("Minimum, Plan und Unterschrift kommen aus den Einstellungen", async () => 
   await ruhe();
   assert.deepStrictEqual(a.minimum("p1"), ["wasser", "lesen"]);
   assert.strictEqual(a.minimumAb("p1").ab, ab, "das ab-Datum bleibt erhalten");
-  assert.strictEqual(a.plan("wasser", "p1"), "Wenn ich aufstehe, dann ein Glas.");
   assert.strictEqual(a.hasPledged("p1"), true);
 });
 

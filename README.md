@@ -67,76 +67,18 @@ Dinge tat, bekam trotzdem „Gestern war frei" zu lesen. Heute zählt jedes
 Häkchen, und die Auswahl sortiert nur noch nach oben. Der Schlüssel heißt
 weiter `minimum`, damit die vorhandenen Zeilen ohne Wanderung passen.
 
-## Der Vorsatz
+## Der Vorsatz — ausgebaut
 
-Eine Karte, drei Stufen, ein Wähler darunter. Er steht **immer** da — in jeder
-Tageszeit, ab dem ersten Tag. Das ist kein Widerspruch zur Grundhaltung dieser
-App: ein Regler, der auf Stufe 0 steht, fragt nichts.
+Es gab drei Stufen (nichts muss · ein Tag · mehrere Tage), einen
+Wenn-dann-Plan je Kleinigkeit, einen Rückmeldebogen mit vier Fragen und ein
+Häkchen „Hingeschaut, statt es zu schaffen". Zwei Begriffe meinten dasselbe:
+*Vorsatz* und *Favorit* waren beide „das, was ich mir vorgenommen habe".
 
-| Stufe | heißt | was gilt |
-| --- | --- | --- |
-| 0 | Nichts muss | ein Häkchen, irgendeins, und der Tag zählt |
-| 1 | Ein Tag | eine Sache, ab heute oder ab morgen |
-| 2 | Mehrere Tage | **verschlossen**, bis ein Eintagesvorsatz wirklich stand |
-
-Stufe 0 hieß bis zum 04.09.2026 **Zwangsverbot**. Der Scherz stand in
-Kapitälchen über einem Satz, der genau das Gegenteil ausstrahlt — „Kein
-Anspruch. Kein Erwartungsdruck." Die `id` des Eintrags bleibt `kein-druck`:
-der Name hat sich geändert, die Daten nicht.
-
-Die Farbe folgt der Stufe. Stufe 0 ist beerenfarben — sie ist das Herz dieser
-App, nicht ihre Vorstufe; ab Stufe 1 wird es salbeigrün, die Farbe der
-gesetzten Haken. Gesteuert wird das über eine einzige CSS-Variable `--v`,
-damit die Regeln darunter von der Stufe nichts wissen müssen.
-
-### Zwei Wege, ihn einzulösen
-
-- **machen** — das Häkchen setzen, wie überall sonst
-- **aufschreiben** — vier Fragen: Was ist dazwischengekommen? Was hast du
-  stattdessen gemacht oder vorgezogen? Wie fühlst du dich damit? Und: wie
-  möchtest du morgen an die Sache gehen?
-
-Beides zählt den Tag. **Bereitschaft genügt** — das ist keine Formulierung,
-sondern die Regel, an der alles hier hängt. Die vierte Antwort steht am
-nächsten Tag als Anlauf oben auf der Karte, und weil der Vorsatz nach einer
-Rückmeldung weiterläuft, trägt er sich damit selbst in den nächsten Anlauf.
-
-Zum Auslaufen bringt ihn nur das Schweigen: ein Tag ohne Haken **und** ohne
-Zeile. Nicht das Nichtschaffen.
-
-### Freigespielt wird am Haken, nicht am Kalender
-
-Stufe 2 geht erst auf, wenn ein Vorsatz wirklich gestanden hat. Gemerkt wird
-das als eine Zahl in `settings` unter `vorsatz-best`: die höchste je
-geschaffte Länge. Erlaubt ist dann immer genau ein Schritt mehr —
-`vorsatzMaxN()` ist `best + 1`. Geschrieben wird sie in `change()`, beim
-Setzen des Hakens, nicht beim Rendern: ein Blick auf die Karte schaltet
-nichts frei.
-
-### Warum das nicht das alte Minimum ist
-
-Der Vorsatz kann **keinen einzigen Tag entwerten**. `dabei()` bleibt
-unangetastet; die Rückmeldung ist ein ganz normales Häkchen (`bereit`) und
-steht in `dailyHabits()` wie „nichts muss" auch. Damit zählt der Tag über den
-vorhandenen Weg, ohne Sonderregel — es kommt etwas dazu, es geht nichts weg.
-Genau daran ist das `minimum` gescheitert: es lag als unbefristete,
-unsichtbare Bedingung über allen Tagen und ließ volle Tage leer aussehen.
-
-Eine Falle liegt dicht daneben und ist bewusst umgangen: `kein-druck` bleibt
-**immer** in `dailyHabits()`, auch während ein Vorsatz läuft, und alte Tage
-zeigen ihr Häkchen weiter. Nähme man es heraus, hörten Tage, an denen nur es
-stand, rückwirkend auf zu zählen — derselbe Fehler in neuem Gewand.
-
-Gespeichert ist der Vorsatz als Einstellung `vorsatz` mit dem Wert
-`"<habit>,<tage>"`; das vorhandene `ab` trägt den ersten Tag, für den er gilt.
-Ein Tageseintrag ginge nicht — die API verbietet Einträge in der Zukunft, und
-ein Vorsatz für morgen ist genau das. Die vier Antworten liegen als
-Tageseinträge `v-was`, `v-statt`, `v-wie` und `v-plan` unter ihrem Tag;
-gezählt wird von ihnen keine, das tut allein das eine `bereit`.
-
-`test/vorsatz.test.js` hält das alles fest, angefangen bei dem, worauf es
-ankommt: fünf volle Tage werden mit laufendem Vorsatz genauso bewertet wie
-ohne.
+Geblieben ist einer. „Bewusst fokussiert" heißt jetzt schlicht **Favorit**, und
+die Pillenzeile im Kopf steuert nicht mehr, wie weit man sich festlegt, sondern
+was darunter steht. Alte Einträge (`vorsatz`, `plan-*`, `bereit`, `v-*`) bleiben
+im Log stehen und zählen weiter für ihre Tage — sie tauchen nur nirgends mehr
+auf. `test/alte-daten.test.js` hält das fest.
 
 ## Die Kette
 
@@ -233,6 +175,20 @@ Der Kopf **klebt dafür nicht mehr oben** — dazu ist er zu hoch geworden. Beim
 Scrollen bleibt stattdessen die Ortsleiste stehen, und die ist auch das
 Einzige, was man unterwegs braucht.
 
+### Drei Reiter im Kopf
+
+Unter dem Lauf stehen drei Pillen, und sie steuern, was darunter steht:
+
+| Reiter | Inhalt |
+| --- | --- |
+| **Ich bin da** | der kleinste Eintrag: der Knopf, der Satz des Tages, die Markierung |
+| **Favoriten** | was du dir vorgenommen hast und was ohnehin läuft (Fokus + Täglich) |
+| **Gern** | was du tun wolltest und worin du noch nicht drin bist |
+
+Damit steht das, was man täglich anfasst, an der einen Stelle, an der man
+ohnehin ankommt — und „Heute" und „Vorrat" sind darunter zusammengefallen.
+An alten Tagen gibt es die Pillen nicht: dort steht, was war.
+
 ### Was nachgemessen dabei herauskam
 
 Er wirkte mächtig, und das war er: **431 px, 52 % eines Telefonschirms**, bevor
@@ -289,22 +245,21 @@ Der Stufenregler steht dafür jetzt **oben** in der Vorsatzkarte, direkt unter
 der Kopfzeile: am Fuß stieß er an die Ortsleiste und las sich als zweite
 Navigation. Oben gehört er auch hin — er sagt, was die Karte darunter zeigt.
 
-## Die drei Orte
+## Die zwei Orte
 
 Die App hatte eine Weile neun Klappbereiche untereinander — Rückblick, Zahlen,
 die vier Körbe, „Immer wieder", das Selbst-Rad, „Etwas Neues", die anderen.
 Jeder einzelne war richtig; zusammen waren sie eine Ziehharmonika, in der man
 erst aufmachen muss, um zu sehen, ob etwas drin ist.
 
-Es gibt deshalb **eine Umschaltleiste mit drei Orten**, direkt über dem Inhalt
+Es gibt deshalb **eine Umschaltleiste mit zwei Orten**, direkt über dem Inhalt
 und klebend, damit der Wechsel immer einen Daumen weit weg ist. Innerhalb eines
 Ortes klappt nichts mehr: alles steht offen da, in denselben Karten wie im Rest
 der App.
 
 | Ort | was dort steht | Zahl in der Leiste |
 | --- | --- | --- |
-| **Heute** | was läuft, „Immer wieder", das Selbst-Rad, der Satz zum Tag, die anderen | erledigt / gesamt |
-| **Vorrat** | „Wäre schön", „Noch nie dran", „Etwas Neues" | wie viel noch daliegt |
+| **Der Tag** | „Immer wieder", „Noch nie dran", „Etwas Neues", die anderen | wie viel noch daliegt |
 | **Rückblick** | eine Seite mit Gefälle: Der Bogen · Was trägt · Abstriche & Kraft · Deine Sätze · Gemeinsam | — |
 
 Die Kette und der Vorsatz stehen **über** der Leiste: sie gelten an jedem Ort.
@@ -385,8 +340,20 @@ Am ersten Tag ist „Heute" leer und alles liegt im Vorrat. Das ist kein Mangel,
 das ist der Vorrat: „Was läuft" sagt es und schickt einen mit einem Knopf
 hinüber. Deshalb braucht der Anfang keine zweite Oberfläche.
 
-„Immer wieder" steht daneben in Heute: seine drei Zeilen haben einen Takt und
+„Immer wieder" steht daneben im Tag: seine drei Zeilen haben einen Takt und
 ein Fenster, und das gehört nicht in eine Sortierung nach Täglichkeit.
+
+### Das Selbst-Rad wurde eine Markierung
+
+Elf Knöpfe standen als eigene Karte im Tag und fragten jeden Abend „Was hast du
+heute berührt?". Elf Fragen täglich beantwortet niemand.
+
+Sie sind jetzt die **Einordnung des Tagessatzes**: höchstens zwei Felder, direkt
+unter der Zeile, in der steht, was getragen hat. Zugeklappt ist das ein stilles
+Wort („einordnen"), aufgeklappt die Liste. Und im Bogen steht unter **„Berührt"**,
+was die Kur wirklich genährt hat — eine Markierung allein ist eine Laune,
+sechzig ergeben ein Bild. Gespeichert wird weiter unter `selbst`: dieselben
+Daten, ein anderer Ort und eine andere Frage.
 
 ## Etwas Neues
 
@@ -427,8 +394,9 @@ leiser:
 | --- | --- |
 | **Der Bogen** | Wo stehst du? Die vier Viertel, die Woche darin, die Zahlen, dein Satz der Woche |
 | **Was trägt** | Was ist die Ernte? Eine Rangliste des laufenden Viertels mit dem Takt daneben |
-| **Abstriche & Kraft** | Was darf gehen, was braucht einen Schubs? Höchstens eine Zeile je Seite, je ein Knopf |
+| **Was kommt** | Der Takt fürs nächste Viertel, was gehen darf, was einen Schubs braucht |
 | **Deine Sätze** | Der Verlauf in eigenen Worten |
+| **Berührt** | Was die Kur genährt hat — die Markierungen, über die Kur gezählt |
 | **Gemeinsam** | Die anderen, ganz unten und ruhig |
 
 Was gemessen wird und niemanden zu einer Entscheidung bringt, steht gar nicht

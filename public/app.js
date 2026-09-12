@@ -30,19 +30,6 @@
   var FEIER = {id:"feier", name:"Feiertag", kurz:"Feiertag",
     hint:"bewusst frei — nicht vergessen"};
 
-  /* Die vier Fragen des Rueckmeldebogens. Die letzte schaut nach vorn — ihre
-     Antwort steht am naechsten Tag als Anlauf oben auf der Karte. */
-  var RUECK = [
-    {id:"v-was",   frage:"Was ist dazwischengekommen?",
-                   platz:"Ein Termin, keine Zeit, schlicht vergessen …"},
-    {id:"v-statt", frage:"Was hast du stattdessen gemacht oder vorgezogen?",
-                   platz:"Was hat den Platz bekommen?"},
-    {id:"v-wie",   frage:"Wie fühlst du dich damit?",
-                   platz:"Ehrlich, nicht richtig."},
-    {id:"v-plan",  frage:"Wie möchtest du morgen an die Sache gehen?",
-                   platz:"Der nächste Anlauf …"}
-  ];
-
   /* Sortiert nach dem Tag, nicht nach Thema: was morgens dran ist, steht
      oben; was abends passt, unten. Die ids bleiben wie sie waren, damit
      alte Häkchen, Pläne und das Minimum weiter passen. */
@@ -176,8 +163,7 @@
     viewDate = d;
     folgtHeute = d === today();
   }
-  var sheetOpen = false, catStarted = false, minOpen = false, planFor = null;
-  var vorSheet = null, rueckFor = null;
+  var sheetOpen = false, catStarted = false, minOpen = false;
   var flashOnce = {};
 
   try { me = localStorage.getItem("kur.me"); } catch(e){}
@@ -637,102 +623,6 @@
     minimumSpeicher[pid] = fund;
     return fund;
   }
-  /* Ein selbst geschriebener Wenn-dann-Satz je Eintrag:
-     "Nach dem Kaffee trinke ich warmes Wasser." Konkrete Vorsaetze dieser
-     Form werden nachweislich deutlich haeufiger umgesetzt als Vorsaetze
-     ohne Ankerpunkt. */
-  function plan(hid, pid){
-    var v = setting(pid || me, "plan-" + hid);
-    return typeof v === "string" ? v : "";
-  }
-
-  /* ---- Der Vorsatz ------------------------------------------------
-     Stufe 1 und 2 des Vorsatzes. Stufe 0 heisst "nichts muss" und bleibt, wo
-     sie ist — sie ist das Herz dieser App, nicht ihre Vorstufe. Ab Stufe 1
-     nimmt man sich eine Sache vor, fuer heute oder fuer morgen. Einloesen
-     laesst sie sich auf zwei Wegen: machen, oder aufschreiben, was
-     dazwischenkam. Beides zaehlt den Tag.
-
-     Keiner dieser Wege kann einen Tag entwerten. dabei() wird hier nicht
-     angefasst, es kommt nur ein Haekchen dazu (BEREIT). Das ist der ganze
-     Unterschied zum verworfenen "Minimum", das als unbefristete, unsichtbare
-     Bedingung ueber allen Tagen lag und volle Tage leer aussehen liess.
-
-     Gespeichert als Einstellung "vorsatz" mit dem Wert "<habit>,<tage>"; das
-     vorhandene "ab" traegt den ersten Tag, fuer den er gilt. Ein Tageseintrag
-     koennte das nicht — die API verbietet Eintraege in der Zukunft, und ein
-     Vorsatz fuer morgen ist genau das. */
-  function vorsatz(pid){
-    var s = settingAb(pid || me, "vorsatz");
-    if(!s || typeof s.wert !== "string") return null;
-    var teil = s.wert.split(","), hb = habitById(teil[0]);
-    if(!hb || hb.id === NICHTS.id || hb.id === BEREIT.id) return null;
-    var n = parseInt(teil[1], 10);
-    return {hb:hb, hid:hb.id, n:(n >= 1 && n <= 7) ? n : 1, ab:s.ab};
-  }
-  function vorsatzGetan(v, d, pid){
-    var val = get(d, pid || me, v.hid);
-    return v.hb.type === "count" ? val >= v.hb.target : !!val;
-  }
-  /* Wie steht es um ihn? Gerechnet wird bei jedem Render aus dem Log;
-     gespeichert ist nur die Verabredung.
-
-       morgen    — gesetzt, gilt ab morgen
-       laeuft    — heute ist er dran
-       erfuellt  — die vorgenommenen Tage stehen, er wartet auf eine Antwort
-       verfallen — ein Tag verging ohne Haken und ohne Zeile
-
-     Auslaufen laesst ihn das Schweigen, nicht das Nichtschaffen: wer schreibt,
-     nimmt ihn mit in den naechsten Tag. Das ist die ganze Idee — Bereitschaft
-     genuegt. */
-  function vorsatzStand(pid){
-    pid = pid || me;
-    var v = vorsatz(pid);
-    if(!v) return null;
-    var t = today();
-    if(v.ab > t) return {v:v, zustand:"morgen", getan:0};
-
-    var d = v.ab, getan = 0;
-    while(d < t){
-      if(vorsatzGetan(v, d, pid)){
-        getan++;
-        if(getan >= v.n) return {v:v, zustand:"erfuellt", getan:getan};
-      } else if(!get(d, pid, BEREIT.id)){
-        return {v:v, zustand:"verfallen", getan:getan, offen:d};
-      }
-      d = shift(d, 1);
-    }
-    if(vorsatzGetan(v, t, pid)){
-      getan++;
-      return {v:v, zustand:(getan >= v.n ? "erfuellt" : "laeuft"),
-              getan:getan, heuteGetan:true};
-    }
-    return {v:v, zustand:"laeuft", getan:getan, heuteGetan:false,
-            heuteGeschrieben:!!get(t, pid, BEREIT.id)};
-  }
-  /* Die letzte Antwort auf "wie gehst du morgen an die Sache" steht am
-     naechsten Tag oben auf der Karte — sonst waere sie nur abgelegt. */
-  function vorsatzAnlauf(pid){
-    var s = get(shift(today(),-1), pid || me, "v-plan");
-    return typeof s === "string" ? s : "";
-  }
-  function setzeVorsatz(hid, n, ab){
-    var wert = hid + "," + Math.max(1, Math.min(7, n || 1));
-    applyEinstellung(me, "vorsatz", wert, ab);
-    saveSetting(me, "vorsatz", wert, ab);
-    try { localStorage.removeItem("kur.vor.weg"); } catch(e){}
-  }
-  /* Tagsueber nimmt man sich etwas fuer heute vor, abends fuer morgen. Beides
-     ist einen Tipp weit entfernt; das ist nur die wahrscheinlichere Wahl. */
-  function vorsatzWannVor(){
-    var p = phase();
-    return (p === "abend" || p === "nacht") ? "morgen" : "heute";
-  }
-  function loescheVorsatz(){
-    applyEinstellung(me, "vorsatz", undefined, today());
-    saveSetting(me, "vorsatz", undefined, today());
-  }
-
   /* War jemand an dem Tag dabei? Genau eine Stelle entscheidet das.
      Ein einziges Haekchen reicht — egal welches. Frueher entschieden das die
      drei gewaehlten Kleinigkeiten allein: wer an einem Tag acht andere Dinge
@@ -1990,7 +1880,8 @@
       if(!me) return null;
       var jetzt = phase(), t = today();
       var offen = dailyHabits().filter(function(h){
-        return h.id !== NICHTS.id && h.id !== BEREIT.id && !get(t, me, h.id);
+        return h.id !== NICHTS.id && h.id !== BEREIT.id && h.id !== FEIER.id &&
+               !get(t, me, h.id);
       });
       if(!offen.length) return null;
       var passend = offen.filter(function(h){
@@ -2000,8 +1891,6 @@
     }
     function angebot(h){
       if(!h) return "";
-      var pl = plan(h.id);
-      if(pl && Math.random() < 0.6) return " Du wolltest: „" + pl + "“";
       return pick([
         " Wie wär's mit „" + h.name + "“?",
         " " + h.name + " wäre so eine.",
@@ -2601,9 +2490,10 @@
        und unterschrieben hat. Auf der Personenwahl und vor der Unterschrift
        bleibt der Kopf die Titelzeile. */
     var imKopf = me && (hasPledged(me) || hasAnything(me));
+    var k = imKopf ? koerbe() : null;
     if(imKopf){
       h.push(heroHtml(t));
-      h.push('<div class="top-vor">' + vorsatzHtml() + '</div>');
+      h.push('<div class="top-vor">' + kopfKoerperHtml(k) + '</div>');
     }
     h.push('</header>');
 
@@ -2640,10 +2530,9 @@
     /* Ein Ort nach dem anderen. Die Kette und der Vorsatz stehen darüber:
        sie gelten überall. */
     rbAutoOffen();
-    var k = koerbe();
     h.push(ansichtHtml(k));
     var wo = ansicht();
-    h.push(wo === "vorrat" ? vorratHtml(k) : wo === "rueck" ? rueckAnsichtHtml(k) : heuteHtml(k));
+    h.push(wo === "rueck" ? rueckAnsichtHtml(k) : heuteHtml(k));
 
     if(wo === "heute")
       h.push('<p class="note">Alles freiwillig. Ein leerer Tag ist auch ein Tag.</p>');
@@ -2651,9 +2540,6 @@
 
     if(sheetOpen) h.push(sheetHtml());
     if(minOpen) h.push(minSheetHtml());
-    if(vorSheet) h.push(vorSheetHtml());
-    if(rueckFor) h.push(rueckSheetHtml());
-    if(planFor) h.push(planSheetHtml());
 
     root.innerHTML = h.join("");
   }
@@ -2713,22 +2599,14 @@
 
   function rowHtml(hb){
     var v = get(viewDate, me, hb.id);
-    var pl = plan(hb.id);
     var name = '<span class="name"><span class="n">' + esc(hb.name) + '</span>' +
-      (pl ? '<span class="hint plan">' + esc(pl) + '</span>'
-          : hb.hint ? '<span class="hint">' + esc(hb.hint) + '</span>' : '') + '</span>';
-    // Ein echter Knopf, kein span mit role. Er steht neben dem Haken, nicht
-    // darin — vorher lag ein Bedienelement im anderen, was Screenreader
-    // durcheinanderbringt.
-    var griff = '<button class="planbtn" data-act="plan" data-h="' + hb.id +
-      '" title="Wenn-dann-Plan" aria-label="' + esc("Wenn-dann-Plan für " + hb.name) + '">' +
-      (pl ? "✎" : "+") + '</button>';
+      (hb.hint ? '<span class="hint">' + esc(hb.hint) + '</span>' : '') + '</span>';
 
     if(hb.type === "count"){
       var n = v || 0, pips = [];
       for(var i=0;i<hb.target;i++) pips.push('<span class="pip' + (i<n?" on":"") + '"></span>');
       return '<div class="row' + (n>=hb.target?" done":"") + '" data-row="' + hb.id + '">' +
-        '<span class="check ghost"></span>' + name + griff +
+        '<span class="check ghost"></span>' + name +
         '<span class="stepper"><span class="pips">' + pips.join("") + '</span>' +
         '<button class="step" data-act="dec" data-h="' + hb.id + '" aria-label="weniger">−</button>' +
         '<span class="count">' + n + '<span class="of">/' + hb.target + '</span></span>' +
@@ -2738,7 +2616,7 @@
     return '<div class="row' + (v?" done":"") + '" data-row="' + hb.id + '">' +
       '<button class="row-main" data-act="bool" data-h="' + hb.id +
       '" aria-pressed="' + (!!v) + '">' +
-      '<span class="check">' + CHECK + '</span>' + name + '</button>' + griff +
+      '<span class="check">' + CHECK + '</span>' + name + '</button>' +
       fensterHtml(hb) + '</div>';
   }
 
@@ -2809,252 +2687,14 @@
   }
 
 
-  /* Wenn-dann-Plan schreiben. */
-  function planSheetHtml(){
-    var hb = habitById(planFor);
-    if(!hb) return "";
-    var cur = plan(hb.id);
-    return '<div class="sheet-bg" data-act="close-plan"></div><div class="sheet plansheet">' +
-      '<h2>' + esc(hb.name) + '</h2>' +
-      '<p class="min-lead">Wann genau? Ein Satz mit Ankerpunkt hilft mehr als ein guter ' +
-      'Vorsatz: <i>„Nach dem Zähneputzen …“</i>, <i>„Sobald der Kaffee durch ist …“</i></p>' +
-      '<textarea id="planText" maxlength="140" rows="3" placeholder="Nach dem Aufstehen …">' +
-        esc(cur) + '</textarea>' +
-      '<div class="plan-btns">' +
-        (cur ? '<button class="plan-del" data-act="plan-del">Löschen</button>' : '') +
-        '<button class="min-done" data-act="plan-save">Merken</button>' +
-      '</div></div>';
-  }
-
-  /* ---- Der Vorsatz in der Oberflaeche ------------------------------
-     Eine Karte, drei Stufen, ein Waehler darunter. Frueher waren es zwei
-     Karten in zwei Farben — "Zwangsverbot" und Vorsatz —, die dasselbe
-     entschieden: wie weit man sich heute festlegt. Das ist ein Regler, keine
-     zwei Knoepfe.
-
-       0  Nichts muss      ein Haekchen, irgendeins, und der Tag zaehlt
-       1  Ein Tag          eine Sache, fuer heute oder morgen
-       2  Mehrere Tage     verschlossen, bis ein Eintagesvorsatz wirklich steht
-
-     Der Waehler steht immer da, in jeder Tageszeit und ab dem ersten Tag. Er
-     ist keine Aufforderung: ein Regler auf Stufe 0 fragt nichts.
-
-     Die Farbe folgt der Stufe. Stufe 0 ist beerenfarben — sie ist das Herz
-     dieser App, nicht ihre Vorstufe. Erst ab Stufe 1 wird es salbeigruen. */
-  function vorsatzStufe(pid){
-    var v = vorsatz(pid);
-    return !v ? 0 : (v.n > 1 ? 2 : 1);
-  }
-  /* Die hoechste je geschaffte Laenge. Sie schaltet die naechste frei — man
-     kommt immer genau einen Schritt weiter als das, was schon stand. */
-  function vorsatzBest(pid){
-    var b = setting(pid || me, "vorsatz-best");
-    return (typeof b === "number" && b > 0) ? Math.min(7, b) : 0;
-  }
-  function vorsatzMaxN(pid){ return Math.min(7, vorsatzBest(pid) + 1); }
-
-  function vorsatzHtml(){
-    var heute = viewDate === today();
-    var s = heute ? vorsatzStand(me) : null;
-    var stufe = heute ? vorsatzStufe(me) : 0;
-    var h = ['<section class="vorsatz stufe-' + stufe + (heute ? '' : ' alt') + '">'];
-
-    /* Der Kopf sagt, was gerade gilt — und steht nur da, wenn es etwas zu
-       sagen gibt. Auf Stufe 0 stand dort jeden Tag das Wort "Vorsatz" ueber
-       drei Knoepfen, die schon selbst sagen, worum es geht: ein Etikett auf
-       einem beschrifteten Ding, und eine Zeile Hoehe im wichtigsten Teil der
-       Seite. */
-    if(s){
-      var rechts = "";
-      if(s.zustand === "laeuft" && s.v.n > 1)
-        rechts = '<span class="v-von">Tag ' + Math.min(s.v.n, s.getan + 1) + ' von ' + s.v.n + '</span>';
-      else if(s.zustand === "morgen") rechts = '<span class="v-von">ab morgen</span>';
-      else if(s.zustand === "erfuellt") rechts = '<span class="v-von">gehalten</span>';
-      h.push('<div class="v-eyebrow">Vorsatz' + rechts + '</div>');
-    }
-
-    /* Der Regler steht direkt unter der Kopfzeile, nicht am Fuss: unten
-       stiess er an die Ortsleiste und las sich als zweite Navigation. Oben
-       gehoert er auch hin — er sagt, was die Karte darunter ueberhaupt
-       zeigt. */
-    if(heute) h.push(vorsatzWahlHtml(stufe));
-    h.push(vorsatzKoerper(s, heute));
-    h.push(befindenHtml());
-    h.push('</section>');
-    return h.join("");
-  }
-
-  /* Was in der Karte steht — je nachdem, wo der Regler gerade sitzt. */
-  function vorsatzKoerper(s, heute){
-    /* Stufe 0, und alte Tage: das Haekchen, das sagt, dass nichts muss. Es
-       bleibt ein ganz gewoehnlicher Eintrag mit der id "kein-druck" — der
-       Name hat sich geaendert, die Daten nicht. */
-    if(!s){
-      /* Der kleinste moegliche Eintrag: da gewesen. Ein Knopf, kein
-         Haekchen in einer Liste — er ist die Sache, die man hier tut.
-         Der Eintrag dahinter bleibt derselbe ("kein-druck"), damit alte
-         Tage und die Zaehlung nichts merken. */
-      var an = !!get(viewDate, me, NICHTS.id);
-      var frei = !!get(viewDate, me, FEIER.id);
-      return '<div class="v-da">' +
-        '<button class="v-nichts' + (an ? " done" : "") + '" data-row="' + NICHTS.id +
-          '" data-act="bool" data-h="' + NICHTS.id + '" aria-pressed="' + an + '">' +
-          '<span class="check">' + CHECK + '</span>' +
-          /* Das Credo steht, solange es gebraucht wird. Wer eingecheckt hat,
-             hat es gelesen — danach steht dort nur noch, dass er da ist, und
-             der Kopf wird um zwei Zeilen kuerzer. */
-          '<span class="t"><b>' + (an ? "Du bist da." : "Ich bin da") + '</b>' +
-          (an ? '' : '<span>' + esc(NICHTS.name) + '</span>') + '</span></button>' +
-        '<button class="v-frei' + (frei ? " on" : "") + '" data-act="bool" data-h="' +
-          FEIER.id + '" aria-pressed="' + frei + '" title="Bewusst frei">' +
-          '🕯<span>' + (frei ? "frei" : "Feiertag") + '</span></button>' +
-        '</div>';
-    }
-    var v = s.v, h;
-
-    if(s.zustand === "morgen"){
-      return '<div class="v-name">' + esc(v.hb.name) + '</div>' +
-        (plan(v.hid) ? '<div class="v-plan">„' + esc(plan(v.hid)) + '“</div>' : '') +
-        '<div class="v-btns">' +
-          '<button class="v-lnk" data-act="plan" data-h="' + v.hid + '">' +
-            (plan(v.hid) ? "Satz ändern" : "Wenn-dann-Satz") + '</button>' +
-          '<button class="v-lnk" data-act="vor-open" data-n="' + v.n + '">etwas anderes</button>' +
-        '</div>';
-    }
-
-    if(s.zustand === "erfuellt"){
-      var wort = v.n === 1 ? "Geschafft." : v.n + " Tage in Folge. Geschafft.";
-      h = ['<div class="v-name">' + esc(v.hb.name) + '</div>',
-        '<p class="v-sub">' + wort + ' Wie soll es weitergehen?</p>',
-        '<div class="v-btns weiter">'];
-      h.push('<button class="v-go" data-act="vor-nochmal" data-n="' + v.n + '">' +
-        (v.n === 1 ? "Nochmal einen Tag" : "Nochmal " + v.n + " Tage") + '</button>');
-      if(v.n < vorsatzMaxN(me)) h.push('<button class="v-go mehr" data-act="vor-nochmal" data-n="' +
-        (v.n + 1) + '">' + (v.n + 1) + ' Tage in Folge</button>');
-      h.push('<button class="v-lnk" data-act="vor-open" data-n="' + v.n + '">etwas anderes</button>');
-      h.push('</div>');
-      return h.join("");
-    }
-
-    if(s.zustand === "verfallen"){
-      h = ['<div class="v-name">' + esc(v.hb.name) + '</div>',
-        '<p class="v-sub">Am ' + esc(longDate(s.offen)) + ' ist er offen geblieben — ' +
-          'ohne Haken und ohne Zeile. Das ist in Ordnung.</p>',
-        '<div class="v-btns weiter">'];
-      if(s.offen === shift(today(), -1))
-        h.push('<button class="v-go" data-act="rueck-open" data-d="' + s.offen +
-          '">Noch kurz aufschreiben</button>');
-      h.push('<button class="v-lnk" data-act="vor-nochmal" data-n="' + v.n +
-        '">nochmal morgen</button>');
-      h.push('</div>');
-      return h.join("");
-    }
-
-    // laeuft: heute ist er dran.
-    h = [];
-    var anlauf = vorsatzAnlauf(me);
-    if(anlauf && !s.heuteGetan)
-      h.push('<div class="v-anlauf">Gestern notiert: „' + esc(anlauf) + '“</div>');
-    h.push(rowHtml(v.hb));
-
-    if(s.heuteGetan){
-      h.push('<p class="v-sub">Eingelöst.</p>');
-    } else if(s.heuteGeschrieben){
-      var zeilen = RUECK.map(function(f){ return get(viewDate, me, f.id); })
-        .filter(function(x){ return typeof x === "string" && x; });
-      h.push('<div class="v-notiz">' + esc(zeilen[0] || "Aufgeschrieben.") + '</div>');
-      h.push('<div class="v-btns"><button class="v-lnk" data-act="rueck-open">ändern</button></div>');
-    } else {
-      h.push('<div class="v-frag"><b>Bereitschaft genügt.</b> Wenn es heute nicht ' +
-        'geht, schreib kurz auf, was dazwischenkam — der Tag zählt genauso.</div>');
-      h.push('<div class="v-btns"><button class="v-go" data-act="rueck-open">' +
-        'Aufschreiben</button></div>');
-    }
-    return h.join("");
-  }
-
-  /* Der Waehler. Stufe 2 bleibt zu, bis ein Eintagesvorsatz wirklich stand —
-     freigespielt wird am Haken, nicht am Kalender. */
-  function vorsatzWahlHtml(stufe){
-    var zu = vorsatzBest(me) < 1;
-    return wahlHtml("vor-stufe", [
-      {v:0, t:"Nichts muss"},
-      {v:1, t:"Ein Tag"},
-      {v:2, t:"Mehrere Tage", zu:zu, titel:zu ? "Erst einen Tag schaffen" : ""}
-    ], stufe, "leise", "Wie weit du dich festlegst");
-  }
-
-  /* Aussuchen: wann, wie lang, und welche Sache. Favoriten zuerst. */
-  function vorSheetHtml(){
-    var w = vorSheet, akt = vorsatz(me), fav = minimum(me);
-    var maxN = vorsatzMaxN(me);
-    var h = ['<div class="sheet-bg" data-act="close-vor"></div><div class="sheet vorsheet">'];
-    h.push('<h2>' + (w.n > 1 ? w.n + " Tage in Folge" : "Ein Vorsatz") + '</h2>');
-    h.push('<p class="min-lead">Eine Sache. Klein halten — es geht ums Hinschauen, ' +
-      'nicht ums Abhaken. Schaffst du sie nicht, reicht es, kurz aufzuschreiben, ' +
-      'was dazwischenkam.</p>');
-
-    h.push(wahlHtml("vor-wann", [{v:"heute", t:"Ab heute"}, {v:"morgen", t:"Ab morgen"}],
-      w.wann, "leise", "Ab wann"));
-
-    if(w.n > 1 || maxN > 1){
-      var tage = [];
-      for(var i = (w.n > 1 ? 2 : 1); i <= Math.max(maxN, w.n); i++)
-        tage.push({v:i, t:(i === 1 ? "Ein Tag" : i + " Tage")});
-      h.push(wahlHtml("vor-tage", tage, w.n, "leise", "Wie viele Tage"));
-    }
-
-    h.push('<div class="min-list">');
-    function chip(hb){
-      var an = akt && akt.hid === hb.id;
-      h.push('<button class="min-chip' + (an ? " on" : "") + '" data-act="vor-pick" data-h="' +
-        hb.id + '" aria-pressed="' + !!an + '">' + esc(hb.name) + '</button>');
-    }
-    if(fav.length){
-      h.push('<div class="min-g">Favoriten</div>');
-      fav.forEach(function(id){ var hb = habitById(id); if(hb) chip(hb); });
-    }
-    GROUPS.forEach(function(g){
-      var passend = g.habits.filter(function(hb){
-        return hb.type !== "weekly" && fav.indexOf(hb.id) < 0;
-      });
-      if(!passend.length) return;
-      h.push('<div class="min-g">' + esc(g.title) + '</div>');
-      passend.forEach(chip);
-    });
-    h.push('</div>');
-    h.push('<button class="min-done" data-act="close-vor">Später</button>');
-    h.push('</div>');
-    return h.join("");
-  }
-
-  /* Der Rueckmeldebogen. Vier Fragen, keine davon Pflicht — die letzte schaut
-     nach vorn und wird morgen wieder oben stehen. */
-  function rueckSheetHtml(){
-    var d = rueckFor, v = vorsatz(me);
-    var h = ['<div class="sheet-bg" data-act="close-rueck"></div>' +
-      '<div class="sheet rucksheet">'];
-    h.push('<h2>Bereitschaft genügt.</h2>');
-    h.push('<p class="min-lead">' + (v ? '<b>' + esc(v.hb.name) + '</b> — nicht geschafft. ' : '') +
-      'Hinzuschauen ist genauso viel wert wie das Abhaken; der Tag zählt danach. ' +
-      'Ein Satz reicht, und kein Feld muss.</p>');
-    RUECK.forEach(function(f){
-      var cur = get(d, me, f.id);
-      h.push('<label class="v-feld"><span>' + esc(f.frage) + '</span>' +
-        '<textarea id="' + f.id + '" maxlength="280" rows="2" placeholder="' +
-        esc(f.platz) + '">' + esc(typeof cur === "string" ? cur : "") + '</textarea></label>');
-    });
-    h.push('<button class="min-done" data-act="rueck-save">Merken</button>');
-    h.push('</div>');
-    return h.join("");
-  }
-
-  /* Der Auswahlbogen. */
+  /* Der Auswahlbogen für die Favoriten. Er lag zwischen dem Rückmeldebogen
+     und dem Abschluss; als der Vorsatz ausgebaut wurde, ist er mit
+     herausgefallen — obwohl er mit ihm nichts zu tun hat. */
   function minSheetHtml(){
     var min = minimum(me);
     var h = ['<div class="sheet-bg" data-act="close-min"></div><div class="sheet minsheet">'];
     h.push('<h2>Deine Favoriten</h2>');
-    h.push('<p class="min-lead">Bis zu drei. Sie rutschen nach ganz oben — ' +
+    h.push('<p class="min-lead">Bis zu drei. Sie stehen dann oben im Kopf — ' +
       'zählen tut ohnehin jedes Häkchen.</p>');
     h.push('<div class="min-list">');
     GROUPS.forEach(function(g){
@@ -3066,6 +2706,11 @@
         h.push('<button class="min-chip' + (an ? " on" : "") + '" data-act="min-pick" data-h="' +
           hb.id + '" aria-pressed="' + an + '">' + esc(hb.name) + '</button>');
       });
+    });
+    eigeneHabits().forEach(function(hb){
+      var an = min.indexOf(hb.id) >= 0;
+      h.push('<button class="min-chip' + (an ? " on" : "") + '" data-act="min-pick" data-h="' +
+        hb.id + '" aria-pressed="' + an + '">' + esc(hb.name) + '</button>');
     });
     h.push('</div>');
     h.push('<button class="min-done" data-act="close-min">' +
@@ -3289,8 +2934,6 @@
       }).join(", ")) + '.</p>');
     if(zurueck) h.push('<p class="tr-sub">Zurückgekommen nach langer Pause: ' +
       esc(kurzName(zurueck)) + '.</p>');
-    if(bereitTage) h.push('<p class="tr-sub">Hingeschaut, statt es zu schaffen: an ' +
-      (bereitTage === 1 ? "einem Tag" : bereitTage + " Tagen") + '.</p>');
     if(freiTage) h.push('<p class="tr-sub">Frei genommen: an ' +
       (freiTage === 1 ? "einem Tag" : freiTage + " Tagen") + ' — nicht vergessen, sondern genommen.</p>');
     if(naechte >= 3){
@@ -3384,8 +3027,6 @@
 
     var fokus = {}, neulich = {}, jemals = {};
     minimum(me).forEach(function(id){ fokus[id] = 1; });
-    var v = vorsatz(me);
-    if(v) fokus[v.hid] = 1;
 
     for(var i=0; i<ROUTINE_TAGE; i++){
       var d = shift(t, -i);
@@ -3468,15 +3109,16 @@
 
      Ein Tipp statt neun. Welcher Ort zuletzt offen war, merkt sich das
      Geraet — wer in den Vorrat geht, will meist noch etwas dort tun. */
+  /* Zwei Orte. "Vorrat" war ein dritter, solange die Kleinigkeiten, die
+     laufen, im Tag standen — jetzt stehen sie im Kopf, und was uebrig ist,
+     ist der Vorrat selbst: er ist der Tag geworden. */
   var ANSICHTEN = [
-    {id:"heute", t:"Heute"},
-    {id:"vorrat", t:"Vorrat"},
-    {id:"rueck", t:"Rückblick"}
+    {id:"heute", t:"Der Tag"},
+    {id:"rueck", t:"Der Bogen"}
   ];
   function ansicht(){
     try {
-      var v = localStorage.getItem("kur.ansicht");
-      if(v === "vorrat" || v === "rueck") return v;
+      if(localStorage.getItem("kur.ansicht") === "rueck") return "rueck";
     } catch(e){}
     return "heute";
   }
@@ -3484,8 +3126,7 @@
     try { localStorage.setItem("kur.ansicht", v); } catch(e){}
   }
   function ansichtHtml(k){
-    var offen = k.waere.length + k.nie.length;
-    var zahl = {heute:heuteZahl(k), vorrat:(offen ? String(offen) : ""), rueck:""};
+    var zahl = {heute:(k.nie.length ? String(k.nie.length) : ""), rueck:""};
     return wahlHtml("ort", ANSICHTEN.map(function(a){
       return {v:a.id, t:a.t, n:zahl[a.id]};
     }), ansicht(), "haupt", "Wo du hinschaust");
@@ -3534,50 +3175,132 @@
     } catch(e){}
   }
 
-  /* ---- Heute ------------------------------------------------------- */
-  function heuteHtml(k){
-    var h = [];
-    var liste = k.fokus.concat(k.taeglich);
+  /* ==================================================================
+     Der Kopf: drei Reiter, ein Inhalt
 
-    if(liste.length){
-      h.push(kartenHtml("Was läuft", liste,
-        '<button class="mehr" data-act="min-open">Favoriten ändern</button>'));
-    } else {
-      h.push('<section class="group"><h2>Was läuft</h2><div class="card">' +
-        '<p class="leise">Noch nichts eingespielt. Im Vorrat liegt alles, was es gibt — ' +
-        'nimm dir eine Kleinigkeit vor, und sie steht ab morgen hier.</p>' +
-        '<button class="mehr" data-act="ort" data-v="vorrat">In den Vorrat</button>' +
-        '</div></section>');
-    }
+     Unter dem Lauf stand einmal der Vorsatz mit seinem Stufenregler — nichts
+     muss, ein Tag, mehrere Tage. Die Zeile steuert jetzt nicht mehr, wie weit
+     man sich festlegt, sondern was darunter steht:
 
-    h.push(kartenHtml("Immer wieder", wochenZiele()));
-    h.push(selbstHtml());
-    h.push(andereHtml());
+       Ich bin da   der kleinste Eintrag: ein Knopf, ein Satz, eine Markierung
+       Favoriten    was du dir vorgenommen hast und was ohnehin laeuft
+       Gern         was du tun wolltest und worin du noch nicht drin bist
+
+     Damit steht das, was man taeglich anfasst, an der einen Stelle, an der
+     man ohnehin ankommt. Der alte Vorsatz ist ganz weggefallen: Stufen,
+     Wenn-dann-Plan, Rueckmeldebogen. "Bewusst fokussiert" heisst jetzt
+     schlicht: Favorit — ein Begriff statt zweier, die dasselbe meinten. Alte
+     Eintraege bleiben im Log stehen, sie tauchen nur nirgends mehr auf. */
+  var KOPFTEILE = [
+    {v:"da",   t:"Ich bin da"},
+    {v:"fav",  t:"Favoriten"},
+    {v:"gern", t:"Gern"}
+  ];
+  function kopfTeil(){
+    try {
+      var v = localStorage.getItem("kur.kopf");
+      if(v === "fav" || v === "gern") return v;
+    } catch(e){}
+    return "da";
+  }
+  function kopfTeilSetzen(v){
+    try { localStorage.setItem("kur.kopf", v); } catch(e){}
+  }
+
+  function kopfKoerperHtml(k){
+    var teil = kopfTeil(), heute = viewDate === today();
+    var lauf = k.fokus.concat(k.taeglich);
+    var zahl = {
+      da: "",
+      fav: lauf.length ? lauf.filter(getanHeute).length + "/" + lauf.length : "",
+      gern: k.waere.length ? String(k.waere.length) : ""
+    };
+
+    var h = ['<section class="kopf-teil teil-' + teil + (heute ? "" : " alt") + '">'];
+    /* An alten Tagen gibt es nichts einzustellen — dort steht, was war. */
+    if(heute) h.push(wahlHtml("kopfteil", KOPFTEILE.map(function(a){
+      return {v:a.v, t:a.t, n:zahl[a.v]};
+    }), teil, "fein", "Was hier steht"));
+
+    if(!heute || teil === "da") h.push(checkinHtml());
+    else if(teil === "fav") h.push(kopfListeHtml(lauf,
+      "Noch nichts vorgenommen. Such dir bis zu drei Kleinigkeiten aus — sie stehen dann hier.",
+      '<button class="mehr" data-act="min-open">Favoriten ändern</button>'));
+    else h.push(kopfListeHtml(k.waere,
+      "Nichts angefangen, was noch wartet. Im Tag liegt alles, was es gibt.", ""));
+
+    h.push('</section>');
     return h.join("");
   }
 
-  function selbstHtml(){
+  /* Zeilen im Kopf: dieselben wie in jeder Karte, nur ohne Kartenrand. */
+  function kopfListeHtml(liste, leer, fuss){
+    if(!liste.length) return '<p class="leise kopf-leer">' + esc(leer) + '</p>';
+    return '<div class="kopf-liste">' + liste.map(rowHtml).join("") + '</div>' + (fuss || "");
+  }
+
+  /* Der kleinste vollstaendige Eintrag des Tages: da gewesen, ein Satz dazu,
+     und wofuer er stand. */
+  function checkinHtml(){
+    var an = !!get(viewDate, me, NICHTS.id);
+    var frei = !!get(viewDate, me, FEIER.id);
+    return '<div class="v-da">' +
+      '<button class="v-nichts' + (an ? " done" : "") + '" data-row="' + NICHTS.id +
+        '" data-act="bool" data-h="' + NICHTS.id + '" aria-pressed="' + an + '">' +
+        '<span class="check">' + CHECK + '</span>' +
+        '<span class="t"><b>' + (an ? "Du bist da." : "Ich bin da") + '</b>' +
+        (an ? "" : '<span>' + esc(NICHTS.name) + '</span>') + '</span></button>' +
+      '<button class="v-frei' + (frei ? " on" : "") + '" data-act="bool" data-h="' +
+        FEIER.id + '" aria-pressed="' + frei + '" title="Bewusst frei">' +
+        '🕯<span>' + (frei ? "frei" : "Feiertag") + '</span></button>' +
+      '</div>' + befindenHtml() + markenHtml();
+  }
+
+  /* ---- Die Selbst-Markierungen -------------------------------------
+     Elf Knoepfe standen als eigene Karte im Tag und fragten jeden Abend
+     "Was hast du heute beruehrt?". Elf Fragen taeglich beantwortet niemand.
+
+     Sie sind jetzt die Einordnung des Tagessatzes: hoechstens zwei Felder,
+     direkt unter der Zeile, in der steht, was getragen hat. Zugeklappt ist
+     das ein stilles Wort ("einordnen"), aufgeklappt die Liste. Und im Bogen
+     steht am Ende, was die Kur wirklich genaehrt hat.
+
+     Gespeichert wird weiter unter "selbst" — dieselben Daten, ein anderer
+     Ort und eine andere Frage. */
+  var SELBST_MAX = 2;
+  function markenOffen(){
+    try { return localStorage.getItem("kur.marken") === "auf"; } catch(e){ return false; }
+  }
+  function markenSchalten(){
+    try { localStorage.setItem("kur.marken", markenOffen() ? "zu" : "auf"); } catch(e){}
+  }
+  function markenHtml(){
     var picked = get(viewDate, me, "selbst") || [];
-    var h = ['<section class="group"><h2>Das Selbst-Rad<span class="of">' +
-      picked.length + '/' + SELBST.length + '</span></h2><div class="card selbst">' +
-      '<div class="chips">'];
-    SELBST.forEach(function(x, i){
-      h.push('<button class="chip' + (picked.indexOf(i) >= 0 ? " on" : "") +
-        '" data-act="selbst" data-i="' + i +
-        '" aria-pressed="' + (picked.indexOf(i) >= 0) + '">' + esc(x) + '</button>');
+    var offen = markenOffen();
+    function chip(i, an){
+      return '<button class="chip' + (an ? " on" : "") + '" data-act="selbst" data-i="' + i +
+        '" aria-pressed="' + an + '">' + esc(SELBST[i]) + '</button>';
+    }
+    var h = ['<div class="marken">'];
+    picked.forEach(function(i){ h.push(chip(i, true)); });
+    if(offen) SELBST.forEach(function(x, i){
+      if(picked.indexOf(i) < 0) h.push(chip(i, false));
     });
-    h.push('</div></div></section>');
+    h.push('<button class="mark-auf" data-act="marken" aria-expanded="' + offen + '">' +
+      (offen ? "fertig" : picked.length ? "ändern" : "einordnen") + '</button>');
+    h.push('</div>');
     return h.join("");
   }
 
-  /* ---- Vorrat ------------------------------------------------------ */
-  function vorratHtml(k){
-    var h = [];
-    h.push('<p class="note vorrat-lead">Alles, was es gibt. Was du dreimal in ' +
-      'vierzehn Tagen tust, wandert nach „Heute“.</p>');
-    if(k.waere.length) h.push(kartenHtml("Wäre schön", k.waere));
+  /* ---- Heute ------------------------------------------------------- */
+  /* Der Tag: was einen eigenen Takt hat, der Vorrat, der Ort fuer Neues,
+     und die anderen. Was heute laeuft, steht im Kopf — hier steht, was es
+     ausserdem gibt. */
+  function heuteHtml(k){
+    var h = [kartenHtml("Immer wieder", wochenZiele())];
     if(k.nie.length) h.push(kartenHtml("Noch nie dran", k.nie));
     h.push(neuHtml());
+    h.push(andereHtml());
     return h.join("");
   }
 
@@ -3637,9 +3360,10 @@
     var h = [bogenHtml(t)];
     if(stand){
       h.push(traegtHtml(stand, ph, t));
-      h.push(abstricheHtml(stand, k, t));
+      h.push(kommtHtml(stand, k, ph, t));
     }
     h.push(saetzeHtml());
+    h.push(beruehrtHtml(t));
     h.push(gemeinsamHtml());
     return h.join("");
   }
@@ -3685,14 +3409,21 @@
      haben. Jede Zeile hat hoechstens einen Knopf, und beide Seiten hoechstens
      eine Zeile: drei Vorschlaege sind eine Maengelliste, einer ist eine
      Einladung. */
-  function abstricheHtml(stand, k, t){
+  function kommtHtml(stand, k, ph, t){
     var ein = minimum(me).length ? rbEinladung(stand, t) : null;
     var schub = (k.waere || []).filter(function(hb){
       return (k.neulich[hb.id] || 0) >= ROUTINE_MAL - 1;
     }).slice(0, 2);
 
-    var h = ['<section class="group"><h2>Abstriche &amp; Kraft</h2>' +
-      '<div class="card rot">'];
+    var h = ['<section class="group"><h2>Was kommt' +
+      (ph < PHASEN ? '<span class="of">' + esc(phaseSpanne(ph + 1)) + '</span>' : '') +
+      '</h2><div class="card rot">'];
+    if(ph < PHASEN) h.push('<p class="tr-sub">Mitnehmen: ' +
+      esc(wochenZiele().map(function(hb){
+        return kurzName(hb) + " " + (hb.ziel || 1) + "×";
+      }).join(", ")) + '.</p>');
+    else h.push('<p class="tr-sub">Die letzte Woche läuft. Was danach weiterträgt, ' +
+      'entscheidest du am Ende.</p>');
     h.push('<p class="tr-sub">Was am Anfang geholfen hat, darf jetzt gehen. ' +
       'Die Kraft gehört dem, was schon trägt.</p>');
 
@@ -3857,6 +3588,38 @@
         '">' + esc(typeof n === "string" ? n : "") + '</textarea></div>';
   }
 
+  /* Was die Kur genaehrt hat: die Selbst-Markierungen, ueber die ganze Kur
+     gezaehlt. Das ist die Gegenleistung fuer die zwei Knoepfe unter dem
+     Tagessatz — einer allein ist eine Laune, sechzig ergeben ein Bild. */
+  function beruehrtHtml(t){
+    var start = startDatum(), zahl = {}, gesamt = 0;
+    for(var d = start > t ? t : start; d <= t; d = shift(d, 1)){
+      (get(d, me, "selbst") || []).forEach(function(i){
+        if(SELBST[i]){ zahl[i] = (zahl[i] || 0) + 1; gesamt++; }
+      });
+    }
+    var liste = [];
+    for(var i in zahl) liste.push({i:+i, n:zahl[i]});
+    liste.sort(function(a, b){ return b.n - a.n || a.i - b.i; });
+
+    var h = ['<section class="group"><h2>Berührt<span class="of">' +
+      (gesamt || "") + '</span></h2><div class="card traegt">'];
+    if(!liste.length){
+      h.push('<p class="leise">Noch nichts eingeordnet. Unter dem Satz im Kopf ' +
+        'stehen elf Felder — höchstens zwei am Tag, und hier wächst daraus ein Bild.</p>');
+    } else {
+      var max = liste[0].n;
+      liste.slice(0, 6).forEach(function(x){
+        h.push('<div class="tw"><span class="k">' + esc(SELBST[x.i]) + '</span>' +
+          '<span class="tw-bar"><i style="width:' + Math.round(x.n / max * 100) +
+            '%;background:' + colorOf(me) + '"></i></span>' +
+          '<span class="tw-n">' + x.n + '×</span></div>');
+      });
+    }
+    h.push('</div></section>');
+    return h.join("");
+  }
+
   /* Alle Saetze der Kur, neu nach alt. Das ist die Gegenleistung fuer die
      Frage: eine Antwort allein ist eine Notiz, achtundzwanzig sind ein
      Verlauf. Ohne diese Seite waere die Frage an Tag 28 dasselbe wie an Tag
@@ -3980,6 +3743,8 @@
     }
     if(act === "min-open"){ minOpen = true; render(); return; }
     if(act === "ort"){ ansichtSetzen(el.getAttribute("data-v")); render(); return; }
+    if(act === "kopfteil"){ kopfTeilSetzen(el.getAttribute("data-v")); render(); return; }
+    if(act === "marken"){ markenSchalten(); render(); return; }
     /* Etwas Neues anlegen. Der getippte Name wird bei jedem Klick im Reiter
        mitgenommen, nicht erst beim Speichern — sonst waere er weg, sobald
        jemand die Tageszeit antippt und neu gerendert wird. */
@@ -4019,31 +3784,6 @@
       setSetting("minimum", dazu.concat([hid]).join(","));
       render();
       flash("Aufgenommen.", false, 1800);
-      return;
-    }
-    if(act === "plan"){
-      planFor = el.getAttribute("data-h");
-      render();
-      var ta = root.querySelector("#planText");
-      if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
-      return;
-    }
-    if(act === "close-plan"){ planFor = null; render(); return; }
-    if(act === "plan-save"){
-      var ta2 = root.querySelector("#planText");
-      var txt = ta2 ? ta2.value.trim().slice(0,140) : "";
-      var hid2 = planFor;
-      planFor = null;
-      if(txt){ setSetting("plan-" + hid2, txt); flash("Gemerkt.", false, 1800); }
-      else setSetting("plan-" + hid2, undefined);
-      render();
-      return;
-    }
-    if(act === "plan-del"){
-      var hid3 = planFor;
-      planFor = null;
-      setSetting("plan-" + hid3, undefined);
-      render();
       return;
     }
     if(act === "close-min"){ minOpen = false; render(); return; }
@@ -4097,69 +3837,6 @@
     }
     if(!me) return;
 
-    /* Der Waehler. Stufe 0 heisst: den Vorsatz weglegen — das ist kein
-       Scheitern und wird deshalb weder gefeiert noch vermerkt. */
-    if(act === "vor-stufe"){
-      var st = +el.getAttribute("data-v");
-      if(st === 0){
-        if(vorsatz(me)) loescheVorsatz();
-        render();
-        return;
-      }
-      if(st === 2 && vorsatzBest(me) < 1){
-        flash("Erst einen Tag schaffen — dann geht das auf.", false, 3200);
-        return;
-      }
-      vorSheet = {n: st === 2 ? Math.min(2, vorsatzMaxN(me)) : 1, wann: vorsatzWannVor()};
-      render();
-      return;
-    }
-    if(act === "vor-open"){
-      vorSheet = {n: +el.getAttribute("data-n") || 1, wann: vorsatzWannVor()};
-      render();
-      return;
-    }
-    if(act === "close-vor"){ vorSheet = null; render(); return; }
-    if(act === "vor-wann"){
-      if(vorSheet) vorSheet.wann = el.getAttribute("data-v");
-      render();
-      return;
-    }
-    if(act === "vor-tage"){
-      if(vorSheet) vorSheet.n = +el.getAttribute("data-v") || 1;
-      render();
-      return;
-    }
-    if(act === "vor-pick"){
-      var wann = (vorSheet && vorSheet.wann) === "heute" ? today() : shift(today(), 1);
-      setzeVorsatz(el.getAttribute("data-h"), (vorSheet && vorSheet.n) || 1, wann);
-      vorSheet = null;
-      render();
-      flash(wann === today() ? "Für heute vorgemerkt." : "Für morgen vorgemerkt.", false, 2600);
-      return;
-    }
-    if(act === "vor-nochmal"){
-      var vn = vorsatz(me);
-      if(!vn) return;
-      setzeVorsatz(vn.hid, +el.getAttribute("data-n") || 1, shift(today(), 1));
-      render();
-      flash("Für morgen vorgemerkt.", false, 2600);
-      return;
-    }
-    if(act === "rueck-open"){
-      rueckFor = el.getAttribute("data-d") || today();
-      render();
-      var rf = root.querySelector("#v-was");
-      if(rf) rf.focus();
-      return;
-    }
-    /* Auch das Tippen neben den Bogen speichert. Beim Wenn-dann-Plan ist ein
-       verworfenes Feld zu verschmerzen; hier waeren es vier, und wer gerade
-       aufgeschrieben hat, warum es nicht ging, soll das nicht ein zweites Mal
-       tun muessen. */
-    if(act === "close-rueck"){ rueckSpeichern(false); return; }
-    if(act === "rueck-save"){ rueckSpeichern(true); return; }
-
     if(act === "bool"){
       var was = !!get(viewDate,me,hid);
       change(hid, was ? undefined : true, !was);
@@ -4180,6 +3857,12 @@
       var cur = (get(viewDate,me,"selbst")||[]).slice();
       var at = cur.indexOf(i);
       var adding = at < 0;
+      /* Hoechstens zwei: die Markierung ordnet den Satz ein, sie
+         inventarisiert nicht den Tag. Wer mehr will, nimmt erst eine weg. */
+      if(adding && cur.length >= SELBST_MAX){
+        flash("Zwei genügen. Nimm erst eine weg.", false, 2600);
+        return;
+      }
       if(adding) cur.push(i); else cur.splice(at,1);
       cur.sort(function(a,b){ return a-b; });
 
@@ -4251,35 +3934,6 @@
   });
 
   /* Ein Haken: erst eintragen, dann feiern. */
-  /* Schreibt den Rueckmeldebogen weg. Leere Felder loeschen ihre Zeile. */
-  function rueckSpeichern(gefeiert){
-    var rd = rueckFor || today(), etwas = false;
-    RUECK.forEach(function(f){
-      var feld = root.querySelector("#" + f.id);
-      if(!feld) return;
-      var txt = String(feld.value || "").trim().slice(0,280);
-      if(txt) etwas = true;
-      if(txt === (get(rd, me, f.id) || "")) return;
-      applyLocal(rd, me, f.id, txt || undefined);
-      save(rd, me, f.id, txt || undefined);
-    });
-    /* Ein Haekchen, nicht vier: der Tag zaehlt einmal, egal wie viele Felder
-       stehen — sonst meldete die Anzeige vier Kleinigkeiten fuer eine einzige
-       Rueckmeldung. Bleibt alles leer, bleibt auch das Haekchen weg; ein bloss
-       geoeffneter Bogen ist noch keine Antwort. */
-    var vorher = !!get(rd, me, BEREIT.id);
-    if(etwas !== vorher){
-      applyLocal(rd, me, BEREIT.id, etwas ? true : undefined);
-      save(rd, me, BEREIT.id, etwas ? true : undefined);
-    }
-    rueckFor = null;
-    render();
-    if(etwas && gefeiert && !vorher){
-      flash("Notiert. Der Tag zählt.", false, 3000);
-      cat.cheer(doneCount(rd, me), root.querySelector(".vorsatz"));
-    }
-  }
-
   function change(hid, val, positive){
     tagPruefen();
     applyLocal(viewDate, me, hid, val);
@@ -4297,20 +3951,7 @@
       }
       cat.cheer(n, row);
       dayMilestone(n);
-      vorsatzFreispielen();
     }
-  }
-
-  /* Freigespielt wird am Haken, nicht am Kalender: erst wenn ein Vorsatz
-     wirklich steht, geht die naechste Laenge auf. Deshalb haengt das hier und
-     nicht am Rendern — ein Blick auf die Karte schaltet nichts frei. */
-  function vorsatzFreispielen(){
-    var s = vorsatzStand(me);
-    if(!s || s.zustand !== "erfuellt" || s.v.n <= vorsatzBest(me)) return;
-    setSetting("vorsatz-best", s.v.n);
-    render();
-    flash(s.v.n === 1 ? "Geschafft. „Mehrere Tage“ ist jetzt offen."
-                      : "Geschafft. " + (s.v.n + 1) + " Tage sind jetzt möglich.", false, 4200);
   }
 
   /* Meilensteine: einmal pro Tag und Schwelle, nicht bei jedem Klick. */

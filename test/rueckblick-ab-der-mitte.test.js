@@ -79,10 +79,11 @@ test("Der Rückblick hat kein eigenes Menü mehr", async () => {
     "genau eine Schiene auf der Seite");
 });
 
-test("Die Seite hat ein Gefälle: Bogen, Ernte, Entscheidung, Worte, die anderen", async () => {
+test("Die Seite hat ein Gefälle: wo du stehst, was trägt, was kommt, deine Worte", async () => {
   const h = await html(18, voll, { schonGesehen: true, favoriten: "wasser,meditation" });
   assert.deepStrictEqual(teile(h),
-    ["Der Bogen", "Was trägt", "Abstriche &amp; Kraft", "Deine Sätze", "Gemeinsam"]);
+    ["Der Bogen", "Was trägt", "Was kommt", "Deine Sätze", "Berührt", "Gemeinsam"],
+    "Rückblick und Vorschau in einem Gefälle");
 });
 
 test("Vor der Mitte zeigt der Bogen nur die Woche", async () => {
