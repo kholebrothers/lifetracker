@@ -112,8 +112,10 @@ test("Jede Kleinigkeit liegt in genau einem Korb", async () => {
   const k = a.koerbe();
   const alle = [...k.fokus, ...k.taeglich, ...k.waere, ...k.nie].map((hb) => hb.id);
   assert.strictEqual(new Set(alle).size, alle.length, "keine doppelt");
+  // Nichts-muss, Bereitschaft und der Feiertag sind keine Kleinigkeiten,
+  // die man sich vornimmt — sie liegen in keinem Korb.
   const erwartet = a.dailyHabits()
-    .filter((hb) => hb.id !== "kein-druck" && hb.id !== "bereit").length;
+    .filter((hb) => !["kein-druck", "bereit", "feier"].includes(hb.id)).length;
   assert.strictEqual(alle.length, erwartet, "und keine fehlt");
 });
 
@@ -165,9 +167,9 @@ test("Die App merkt sich, an welchem Ort man war", async () => {
   a.render();
   const h = a.dom.elemente.get("root").innerHTML;
   assert.ok(/Alles, was es gibt/.test(h), "der Vorrat steht offen da");
-  assert.ok(/class="ort on" data-act="ort" data-v="vorrat"/.test(h),
-    "und die Leiste zeigt, wo man ist");
   assert.ok(!/Das Selbst-Rad/.test(h), "Heute steht solange nicht im Weg");
+  assert.ok(/class="wahl-b on" data-act="ort" data-v="vorrat"/.test(h),
+    "die Wahlzeile zeigt, wo man ist");
 });
 
 test("Ein Tipp wechselt den Ort", async () => {

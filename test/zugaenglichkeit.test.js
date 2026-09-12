@@ -49,8 +49,12 @@ async function markupAllerOrte(a) {
   const raus = [];
   ["heute", "vorrat", "rueck"].forEach((ort) => {
     a.dom.speicher.set("kur.ansicht", ort);
-    a.render();
-    raus.push(a.dom.elemente.get("root").innerHTML);
+    // Der Rückblick zeigt ein Stück nach dem anderen — hier alle vier.
+    (ort === "rueck" ? ["kur", "woche", "team", "nacht"] : [null]).forEach((teil) => {
+      if (teil) a.dom.speicher.set("kur.rueckteil", teil);
+      a.render();
+      raus.push(a.dom.elemente.get("root").innerHTML);
+    });
   });
   return raus.join("\n");
 }

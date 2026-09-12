@@ -153,7 +153,7 @@ test("Mehrere Tage bleibt zu, bis ein Tag wirklich gestanden hat", async () => {
   await ruhe();
   assert.strictEqual(zu.vorsatzBest("p1"), 0);
   assert.strictEqual(zu.vorsatzMaxN("p1"), 1, "ohne Vorlauf geht nur ein Tag");
-  assert.match(zu.vorsatzWahlHtml(0), /v-stufe zu/, "die dritte Stufe traegt ein Schloss");
+  assert.match(zu.vorsatzWahlHtml(0), /wahl-b zu/, "die dritte Stufe traegt ein Schloss");
 
   const auf = ladeApp(NAMEN.concat(["vorsatzBest", "vorsatzMaxN", "vorsatzWahlHtml"]), {
     speicher: { "kur.me": "p1" },
@@ -165,7 +165,7 @@ test("Mehrere Tage bleibt zu, bis ein Tag wirklich gestanden hat", async () => {
   });
   await ruhe();
   assert.strictEqual(auf.vorsatzMaxN("p1"), 3, "immer genau einen Schritt weiter als das Geschaffte");
-  assert.ok(!/v-stufe zu/.test(auf.vorsatzWahlHtml(0)), "und kein Schloss mehr");
+  assert.ok(!/wahl-b zu/.test(auf.vorsatzWahlHtml(0)), "und kein Schloss mehr");
 });
 
 test("Alte Tage zeigen weiter ihr Haekchen, aber keinen Waehler", async () => {

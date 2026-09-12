@@ -16,6 +16,9 @@
   --yolk:#B9761A; --yolk-soft:#F5E7CC;
   --sage:#43724D; --sage-soft:#DCE8DC;
   --berry:#8E4A63;
+  /* Ein bewusst freier Tag — eigene Farbe, damit er nicht aussieht wie ein
+     Tag, der durchgerutscht ist. */
+  --feier:#3E6E86;
   --blush:#DE8AA2;              /* Naeschen, Ohrinneres, Wangen der Katze */
 
   /* Die Katze ist ein Pixelbild aus vier Toenen. Weil sie aus Tinte und
@@ -44,6 +47,7 @@
     --yolk:#E9A63F; --yolk-soft:#3B3018;
     --sage:#7FB58A; --sage-soft:#22301F;
     --berry:#D68CA6;
+    --feier:#7FB7D4;
     --blush:#F0A8BE;
     --flame:#FF7A45;
     --shadow:0 1px 2px rgba(0,0,0,.5), 0 12px 30px -18px rgba(0,0,0,.9);
@@ -57,6 +61,7 @@
   --yolk:#E9A63F; --yolk-soft:#3B3018;
   --sage:#7FB58A; --sage-soft:#22301F;
   --berry:#D68CA6;
+  --feier:#7FB7D4;
   --blush:#F0A8BE;
   --flame:#FF7A45;
   --shadow:0 1px 2px rgba(0,0,0,.5), 0 12px 30px -18px rgba(0,0,0,.9);
@@ -115,10 +120,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .top .mark{
   font-family:Fraunces,Georgia,serif;font-weight:600;font-size:19px;letter-spacing:-.01em;
-  display:flex;align-items:baseline;gap:8px;flex:1;min-width:0;
+  display:flex;align-items:baseline;gap:8px;flex:1;min-width:0;overflow:hidden;
 }
+/* Auf sehr schmalen Geräten (oder bei großer Schrift) schob der Tag sich
+   sonst über die Flamme: nowrap ohne Grenze läuft aus seinem Kasten heraus
+   und malt über den Nachbarn. Jetzt weicht er zuerst, dann kürzt er. */
 .top .mark .day{font-family:Karla,sans-serif;font-size:12px;font-weight:700;color:var(--muted);
-  letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+  letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;
+  min-width:0;overflow:hidden;text-overflow:ellipsis}
 .top .flame{
   display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;
   color:var(--flame);font-variant-numeric:tabular-nums;
@@ -132,29 +141,59 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 
 /* ---------------------------------------------------------------
-   Die drei Orte
+   Die Wahlzeile
 
-   Eine Leiste statt neun Klappbereichen. Sie klebt unter dem Kopf, damit
-   der Wechsel immer einen Daumen weit weg ist.
+   Eine Bauart, zwei Gewichte. Eine gefüllte Schiene heißt „hier wechselst
+   du den Ort" — davon gibt es genau eine auf der Seite, und sie klebt beim
+   Scrollen. Umrissknöpfe heißen „hier stellst du etwas ein"; davon darf es
+   beliebig viele geben, und sie dürfen umbrechen.
+
+   Sie sehen bewusst nicht gleich aus. Vorher standen zwei fast identische
+   Reihen übereinander — die Orte und der Stufenregler des Vorsatzes —, und
+   man musste raten, welche wofür zuständig ist.
    --------------------------------------------------------------- */
-.orte{
-  position:sticky;top:0;z-index:15;
-  display:flex;gap:4px;padding:6px;margin:-2px 0 0;
-  background:var(--surface-2);border-radius:999px;
-}
-.ort{
-  flex:1;min-width:0;padding:9px 6px;border-radius:999px;
-  font-size:14px;font-weight:600;color:var(--muted);
+.wahl{display:flex}
+.wahl-b{
   display:flex;align-items:center;justify-content:center;gap:6px;
-  transition:background .18s ease,color .18s ease;
+  font:inherit;line-height:1.2;cursor:pointer;
 }
-.ort.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
-.ort-n{
+.wahl-b.zu{opacity:.5}
+.wahl-b .schloss{font-size:10px}
+.wahl-n{
   font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;
-  color:var(--muted);background:var(--surface-3);
   padding:1px 6px;border-radius:999px;
 }
-.ort.on .ort-n{background:var(--surface-2)}
+
+/* Die Schiene: die Hauptnavigation. */
+.wahl.haupt{
+  position:sticky;top:0;z-index:15;
+  gap:4px;padding:5px;margin:-2px 0 0;
+  background:var(--surface-2);border-radius:999px;
+  box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--line) 60%,transparent);
+}
+.wahl.haupt .wahl-b{
+  flex:1;min-width:0;padding:10px 6px;border-radius:999px;
+  font-size:14.5px;font-weight:600;color:var(--muted);
+  white-space:nowrap;overflow:hidden;
+  transition:background .18s ease,color .18s ease;
+}
+.wahl.haupt .wahl-b.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.wahl.haupt .wahl-n{color:var(--muted);background:var(--surface-3)}
+.wahl.haupt .wahl-b.on .wahl-n{background:var(--surface-2)}
+@media (max-width:380px){ .wahl.haupt .wahl-n{display:none} }
+
+/* Umrisse: eine Entscheidung in einer Karte. */
+.wahl.leise{flex-wrap:wrap;gap:6px}
+.wahl.leise .wahl-b{
+  border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;
+  font-size:13.5px;background:var(--surface);color:var(--muted);
+}
+.wahl.leise .wahl-b.on{
+  border-color:var(--v,var(--sage));color:var(--ink);font-weight:700;
+  background:color-mix(in oklab,var(--v,var(--sage)) 14%,var(--surface));
+}
+.wahl.leise .wahl-n{background:var(--surface-2);color:var(--muted)}
+
 .vorrat-lead{margin:-6px 0 -6px;text-align:left;font-style:italic}
 
 /* Ein Knopf am Fuß einer Karte. Kein Häkchen, und er sieht auch nicht so aus. */
@@ -275,6 +314,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    dieselbe Farbe — daneben stand "15 am Stueck", und die Kette zeigte
    scheinbar sechs Luecken. */
 .hero .dot.kommt{background:none;border-color:var(--surface-2)}
+/* Frei genommen ist nicht leer geblieben. */
+.hero .dot.frei{background:var(--feier);border-color:var(--feier)}
 .hero .txt{min-width:0;display:flex;flex-direction:column;gap:3px}
 .hero .line{font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:600;
   line-height:1.15;text-wrap:balance}
@@ -338,6 +379,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   min-height:var(--tap);background:none;border:0;margin:0;padding:2px 0 4px;
   font:inherit;color:inherit;cursor:pointer;
 }
+.v-nichts .t b{display:block;font-family:Fraunces,Georgia,serif;font-size:17px;
+  font-weight:600;color:var(--ink);line-height:1.2}
+.v-nichts .t span{display:block;font-size:12.5px;line-height:1.4;margin-top:1px}
+.v-nichts.done .t b{color:var(--v)}
+/* Der freie Tag: ein zweiter, leiserer Knopf daneben. */
+.v-frei{
+  align-self:flex-start;font-size:13px;color:var(--muted);
+  border:1.5px solid var(--line);border-radius:999px;padding:6px 13px;
+}
+.v-frei.on{border-color:var(--feier);color:var(--feier);font-weight:700;
+  background:color-mix(in oklab,var(--feier) 12%,transparent)}
+
+/* Das Befinden hängt am Check-in, nicht in einer eigenen Karte weit unten. */
+.befinden textarea{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;
+  background:var(--surface);padding:9px 12px;font:inherit;font-size:14.5px;
+  color:var(--ink);resize:none;min-height:42px;
+}
+.befinden textarea:focus-visible{border-color:var(--v);outline:none}
+
 .v-nichts .t{
   flex:1;min-width:0;font-family:Fraunces,Georgia,serif;font-size:17px;
   font-weight:600;line-height:1.25;text-wrap:balance;
@@ -382,29 +443,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 
 /* Der Waehler. Er steht immer da, in jeder Tageszeit — deshalb muss er
    leise sein: eine Zeile Kleingedrucktes, kein Aufruf. */
-.v-wahl{
-  display:flex;gap:4px;margin-top:2px;padding-top:9px;
-  border-top:1px solid color-mix(in oklab,var(--v) 22%,var(--line));
-}
-.v-stufe{
-  flex:1;border:0;background:none;border-radius:9px;padding:7px 6px;
-  font:inherit;font-size:12px;font-weight:600;color:var(--muted);
-  cursor:pointer;line-height:1.2;
-}
-.v-stufe:hover{background:color-mix(in oklab,var(--v) 10%,transparent)}
-.v-stufe.on{background:var(--v);color:var(--surface);font-weight:700}
-.v-stufe.zu{opacity:.5}
-.v-stufe.zu .schloss{font-size:10px}
-
-/* Zwei kleine Schalterreihen im Bogen: ab wann, und wie lang. */
-.v-seg{display:flex;gap:6px;flex-wrap:wrap}
-.v-segb{
-  border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;
-  font:inherit;font-size:13.5px;background:var(--surface);cursor:pointer;
-}
-.v-segb.on{
-  border-color:var(--sage);background:color-mix(in oklab,var(--sage) 16%,var(--surface));
-  font-weight:700;
+/* Der Regler steht unter der Kopfzeile und trennt sich von ihr mit einer
+   Linie, nicht mit Abstand — er gehört zur Karte, nicht zwischen sie und
+   die nächste. */
+.vorsatz .wahl.leise{
+  padding-bottom:9px;margin-bottom:2px;
+  border-bottom:1px solid color-mix(in oklab,var(--v) 22%,var(--line));
 }
 
 .v-feld{display:flex;flex-direction:column;gap:5px}

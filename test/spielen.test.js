@@ -110,9 +110,10 @@ test("Die Reihenfolge der Abschnitte steht fest", () => {
   const app = require("node:fs").readFileSync(
     require("node:path").join(__dirname, "..", "public", "app.js"), "utf8");
   // In "Heute": erst was läuft (darüber), dann was einen eigenen Takt hat,
-  // das Selbst-Rad, der Satz zum Tag und die anderen.
+  // das Selbst-Rad und die anderen. Der Satz zum Tag hängt am Check-in im
+  // Kopf, nicht mehr hier unten.
   const reihe = ['h.push(kartenHtml("Immer wieder", wochenZiele()));',
-                 "h.push(selbstHtml());", "h.push(notizHtml());", "h.push(andereHtml());"];
+                 "h.push(selbstHtml());", "h.push(andereHtml());"];
   let vor = -1;
   reihe.forEach((zeile) => {
     const i = app.indexOf(zeile);

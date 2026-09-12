@@ -35,7 +35,7 @@ function gerendert(tage, bau) {
   return ladeApp(["render", "dom"], {
     // Die Wochenkarte steht im Ort "Rückblick".
     speicher: {
-      "kur.me": "p1", "kur.ansicht": "rueck",
+      "kur.me": "p1", "kur.ansicht": "rueck", "kur.rueckteil": "woche",
       ["kur.rb." + start + "." + Math.min(4, Math.ceil(tage / 7))]: "1",
     },
     fetch: () => Promise.resolve(antwort({ people, log, settings })),
@@ -102,9 +102,23 @@ test("Der eigene Satz kommt zurueck", async () => {
 });
 
 test("Lange Namen stehen kurz, wenn sie mitten im Satz stehen", async () => {
-  const k = await karte(20, () => ({ "kein-druck": true }));
-  assert.match(k, /Am häufigsten: Nichts muss \(7×\)/,
-    "der Satzname sprengt die Zeile, der kurze nicht");
+  const k = await karte(20, () => ({ wasser: true }));
+  assert.match(k, /Am häufigsten: Warmes Wasser \(7×\)/,
+    "der volle Name sprengt die Zeile, der kurze nicht");
+});
+
+test("Nichts-muss, Bereitschaft und der Feiertag besetzen die Zeilen nicht", async () => {
+  // Sie sind keine Kleinigkeiten, sondern haben ihre eigenen Zeilen — sonst
+  // hiesse es "Am häufigsten: Nichts muss" und "Zum ersten Mal dabei: Feiertag".
+  // i zählt Tage rückwärts: 0 ist heute. Die Karte sieht die letzten sieben.
+  const k = await karte(20, (i) => (i < 3
+    ? { "kein-druck": true, bereit: true, feier: true }
+    : { wasser: true }));
+  assert.ok(!/Am häufigsten: (Nichts muss|Feiertag|Hingeschaut)/.test(k),
+    "nicht in der Häufigkeit");
+  assert.ok(!/Zum ersten Mal dabei: [^<]*(Feiertag|Nichts muss)/.test(k),
+    "und nicht unter den Premieren");
+  assert.match(k, /Frei genommen: an \d+ Tagen/, "der freie Tag hat seine eigene Zeile");
 });
 
 test("Was zum ersten Mal dastand, sagt die Karte", async () => {

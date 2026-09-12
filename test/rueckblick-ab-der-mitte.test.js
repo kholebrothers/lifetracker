@@ -92,7 +92,7 @@ test("Vor der Mitte der Kur gibt es das Band noch nicht", async () => {
 test("Ab Tag 12 steht die Kur im Rückblick, und der Ort ist von überall erreichbar", async () => {
   const h = await html(12, voll);
   assert.ok(reiter(h), "an Tag 12 ist sie da");
-  const leiste = /<div class="orte"[\s\S]*?<\/div>/.exec(h);
+  const leiste = /<div class="wahl haupt"[\s\S]*?<\/div>/.exec(h);
   assert.ok(leiste, "die Leiste steht da");
   assert.deepStrictEqual([...leiste[0].matchAll(/data-v="(\w+)"/g)].map((m) => m[1]),
     ["heute", "vorrat", "rueck"], "drei Orte, Heute zuerst");

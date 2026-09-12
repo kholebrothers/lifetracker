@@ -1,0 +1,94 @@
+/**
+ * Der Check-in und der freie Tag.
+ *
+ * "Ich bin da" ist der kleinste moegliche Eintrag; die Zeile darunter — wie
+ * es einem damit geht — ist freiwillig und stand frueher als eigene Karte
+ * weit unten, wo sie kaum jemand geschrieben hat. Beides gehoert zusammen
+ * und in den Kopf.
+ *
+ * Und: ein bewusst freier Tag ist kein leerer Tag. Er zaehlt, die Kette
+ * laeuft weiter, und er sieht anders aus als ein Tag, der durchgerutscht ist.
+ */
+const test = require("node:test");
+const assert = require("node:assert");
+const { ladeApp } = require("./app-laden.js");
+const { antwort } = require("./attrappen.js");
+
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function tag(off) { const d = new Date(); d.setDate(d.getDate() + off); return iso(d); }
+const ruhe = () => new Promise((r) => setTimeout(r, 5));
+
+function app(log) {
+  return ladeApp(["render", "dabei", "doneCount", "personStreak", "dailyHabits",
+                  "habitById", "koerbe"], {
+    speicher: { "kur.me": "p1" },
+    fetch: () => Promise.resolve(antwort({
+      people: [{ id: "p1", name: "Kim", created_at: 0 }], log, settings: {},
+    })),
+  });
+}
+
+async function markup(log) {
+  const a = app(log);
+  await ruhe();
+  a.render();
+  return { a, html: a.dom.elemente.get("root").innerHTML };
+}
+
+test("Der Check-in ist ein Knopf, und die Zeile darunter hängt an ihm", async () => {
+  // Irgendein Tag im Log, sonst steht die Unterschriftsseite davor.
+  const { html } = await markup({ [tag(-1)]: { p1: { lesen: true } } });
+  const kopf = html.slice(0, html.indexOf("</header>"));
+  assert.ok(/Ich bin da/.test(kopf), "der kleinste Eintrag ist ein Satz, kein Kästchen");
+  assert.ok(/id="notiz"/.test(kopf), "und die Zeile zum Tag steht direkt dabei");
+  assert.ok(/Wie geht es dir gerade/.test(kopf), "freiwillig, nach dem Befinden gefragt");
+
+  // Nicht mehr als eigene Karte weiter unten.
+  const rest = html.slice(html.indexOf("</header>"));
+  assert.ok(!/Ein Satz zum Tag/.test(rest), "die alte Karte ist weg");
+  assert.ok(!/id="notiz"/.test(rest), "und das Feld steht nur einmal auf der Seite");
+});
+
+test("Angekommen heißt angekommen: der Knopf trägt den Tag", async () => {
+  const a = app({ [tag(0)]: { p1: { "kein-druck": true } } });
+  await ruhe();
+  assert.ok(a.dabei(tag(0), "p1"), "ein Check-in reicht");
+  assert.strictEqual(a.doneCount(tag(0), "p1"), 1);
+  a.render();
+  assert.ok(/Du bist da\./.test(a.dom.elemente.get("root").innerHTML),
+    "und der Knopf sagt es danach");
+});
+
+test("Ein freier Tag ist kein leerer Tag", async () => {
+  const log = {};
+  for (let i = 1; i <= 4; i++) log[tag(-i)] = { p1: { lesen: true } };
+  log[tag(0)] = { p1: { feier: true } };
+
+  const a = app(log);
+  await ruhe();
+  assert.ok(a.dabei(tag(0), "p1"), "er zählt");
+  assert.strictEqual(a.personStreak("p1"), 5, "und die Kette läuft weiter");
+
+  a.render();
+  const html = a.dom.elemente.get("root").innerHTML;
+  assert.ok(/Heute ist frei\./.test(html), "der Satz oben sagt es");
+  assert.ok(/Nicht vergessen, sondern genommen/.test(html), "und warum das etwas anderes ist");
+  assert.ok(/class="dot voll frei/.test(html), "der Punkt in der Kette hat seine eigene Farbe");
+});
+
+test("Der Feiertag liegt in keinem Korb — man nimmt ihn sich nicht vor", async () => {
+  const a = app({ [tag(0)]: { p1: { feier: true } } });
+  await ruhe();
+  const k = a.koerbe();
+  const alle = [...k.fokus, ...k.taeglich, ...k.waere, ...k.nie].map((hb) => hb.id);
+  assert.ok(!alle.includes("feier"), "er steht nicht zwischen den Kleinigkeiten");
+  assert.ok(a.dailyHabits().some((hb) => hb.id === "feier"), "gezählt wird er trotzdem");
+  assert.strictEqual(a.habitById("feier").name, "Feiertag");
+});
+
+test("Ohne Feiertag bleibt ein leerer Tag ein leerer Tag", async () => {
+  const { html } = await markup({ [tag(-1)]: { p1: { lesen: true } } });
+  assert.ok(!/dot voll frei/.test(html), "keine Farbe ohne Anlass");
+  assert.ok(/🕯 Feiertag/.test(html), "aber der Knopf steht bereit");
+});

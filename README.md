@@ -236,6 +236,30 @@ Einzige, was man unterwegs braucht.
 Auf der Personenwahl und vor der Unterschrift bleibt der Kopf die Titelzeile
 allein: Lauf und Vorsatz gibt es dort noch nicht.
 
+## Die Wahlzeile
+
+Eine Reihe Knöpfe, einer ist an. Davon gab es drei Bauarten, die dasselbe
+taten und sich in nichts einig waren: die Orte oben, der Stufenregler im
+Vorsatz, die Segmente im Vorsatzbogen und beim Anlegen. Wer zwei davon
+untereinander sah, sah zweimal dasselbe Ding und musste raten, welches wofür
+zuständig ist.
+
+Jetzt ist es ein Bauteil (`wahlHtml(act, opts, aktiv, art, label)`) mit zwei
+Gewichten:
+
+| `art` | Aussehen | Bedeutung | wo |
+| --- | --- | --- | --- |
+| `haupt` | gefüllte Schiene, breit, klebend | „hier wechselst du den Ort" | genau einmal auf der Seite |
+| `leise` | Umrissknöpfe, dürfen umbrechen | „hier stellst du etwas ein" | Vorsatzstufe, Ab-wann, Wie-lang, Tageszeit beim Anlegen, Rückblick-Wahl |
+
+Sie sehen bewusst **nicht** gleich aus. Eine Schiene ist Navigation, Umrisse
+sind eine Einstellung — vorher standen zwei fast identische Reihen
+übereinander, und der Unterschied war nur zu erraten.
+
+Der Stufenregler steht dafür jetzt **oben** in der Vorsatzkarte, direkt unter
+der Kopfzeile: am Fuß stieß er an die Ortsleiste und las sich als zweite
+Navigation. Oben gehört er auch hin — er sagt, was die Karte darunter zeigt.
+
 ## Die drei Orte
 
 Die App hatte eine Weile neun Klappbereiche untereinander — Rückblick, Zahlen,
@@ -252,12 +276,33 @@ der App.
 | --- | --- | --- |
 | **Heute** | was läuft, „Immer wieder", das Selbst-Rad, der Satz zum Tag, die anderen | erledigt / gesamt |
 | **Vorrat** | „Wäre schön", „Noch nie dran", „Etwas Neues" | wie viel noch daliegt |
-| **Rückblick** | die Kur, die Woche, Gemeinsam, Automatisch | — |
+| **Rückblick** | eine Wahlzeile und darunter ein Stück: die Kur, die Woche, Gemeinsam oder Nächte | — |
 
 Die Kette und der Vorsatz stehen **über** der Leiste: sie gelten an jedem Ort.
 Welcher Ort zuletzt offen war, merkt sich das Gerät (`kur.ansicht`) — wer in
 den Vorrat geht, will dort meist noch etwas tun. Beim Wechsel in ein neues
 Kurviertel steht die App beim ersten Aufmachen einmal im Rückblick.
+
+## Der Check-in und der freie Tag
+
+Der kleinste mögliche Eintrag ist ein Knopf: **„Ich bin da"** — dahinter steht
+weiter der Eintrag `kein-druck`, damit alte Tage und die Zählung nichts
+merken. Darunter, freiwillig, **eine Zeile zum Befinden**. Sie stand einmal
+als eigene Karte weit unten zwischen dem Selbst-Rad und den anderen Leuten und
+wurde entsprechend selten geschrieben; jetzt hängt sie am Check-in. Beides
+zusammen ist der kleinste vollständige Eintrag des Tages — und beides einzeln
+genügt auch.
+
+Daneben steht **🕯 Feiertag** (`feier`). Ein bewusst freier Tag zählt wie jeder
+andere Eintrag, die Kette läuft weiter — aber er sieht anders aus: in der
+Kette bekommt er seine eigene Farbe (`--feier`), oben steht „Heute ist frei."
+statt „Der Tag zählt.", und der Wochenrückblick zählt ihn eigens. Ein leerer
+Punkt heißt „da war nichts", und das ist etwas anderes als „da war frei".
+
+Wie `kein-druck` und `bereit` ist er ein ganz gewöhnlicher Tageseintrag, damit
+`dabei()` und `doneCount()` keine Sonderregel brauchen. In den Körben taucht er
+nicht auf, und in den Zeilen des Wochenrückblicks („am häufigsten", „zum ersten
+Mal dabei") auch nicht: er ist keine Kleinigkeit, die man sich vornimmt.
 
 ## Die Körbe
 
@@ -317,9 +362,14 @@ mehr auflösen kann.
 
 ## Der Rückblick
 
-Der Wochenrückblick zählt sieben Tage. Was fehlte, war die Kur als Ganzes: **ab
-Tag 12** steht im Ort „Rückblick" ganz oben die Karte „Die Kur" und beantwortet
-drei Fragen.
+Vier Karten untereinander waren zu viel auf einmal: die Kur mit ihren drei
+Abschnitten, die Woche mit Balken und Zitat, die Heatmap über neunzig Tage,
+dazu die Nächte. Wer zurückschaut, will eine Sache ansehen, nicht vier
+ertragen. Im Ort „Rückblick" steht deshalb oben eine Wahlzeile — **Die Kur ·
+Die Woche · Gemeinsam · Nächte** — und darunter genau ein Stück.
+
+Der Wochenrückblick zählt sieben Tage. Was fehlte, war die Kur als Ganzes:
+**ab Tag 12** kommt „Die Kur" dazu und beantwortet drei Fragen.
 
 Der Zeitpunkt ist die Mitte — davor liegt zu wenig hinter einem, als dass sich
 ein Muster zeigt, danach ändert eine Entscheidung zu wenig. Nach Tag 28 fällt
