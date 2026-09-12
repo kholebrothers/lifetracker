@@ -212,6 +212,68 @@ Kein Erwartungsdruck. Nichts erreichen müssen."). Mitten in einer
 Rückblickzeile sprengen sie die Zeile, deshalb gibt es daneben ein kurzes
 `kurz` — die `id` und der lange Name bleiben, wie sie sind.
 
+## Das Rückblickband unter dem Kopf
+
+Der Wochenrückblick zählt sieben Tage. Was fehlte, war die Kur als Ganzes:
+**ab Tag 12** klappt unter dem Kopf ein Band auf, das drei Fragen beantwortet.
+Der Zeitpunkt ist die Mitte — davor liegt zu wenig hinter einem, als dass sich
+ein Muster zeigt, danach ändert eine Entscheidung zu wenig. Nach Tag 28 ist es
+weg; dort übernimmt die Abschlusskarte.
+
+Es rechnet in **Vierteln der Kur**: vier Blöcke zu sieben Tagen, gezählt ab dem
+eigenen Startdatum (`kurPhase`, `phaseVon`, `phaseStand`). Das ist der einzige
+Takt, den die 28 Tage von sich aus haben — die Kalenderwoche fällt mitten
+hinein, und die Mondphase (`mondPhase`) läuft weiter, wenn die Kur längst
+vorbei ist. Sie bleibt der Takt der wiederkehrenden Ziele; wo im Code „Phase"
+ohne Mond steht, ist das Kurviertel gemeint.
+
+- **Bisher** — die vier Viertel als Balken, hoch wie die Tage, an denen jemand
+  dabei war. Der Maßstab sind die sieben Tage eines Viertels, nicht der beste
+  Block: sonst wüchse ein schwaches Viertel neben einem noch schwächeren zur
+  vollen Höhe. Ein Viertel, das noch nicht angefangen hat, steht gestrichelt da
+  und heißt „steht noch aus" — dieselbe Unterscheidung wie bei der Kette oben.
+  Dazu der längste Lauf, wie viele verschiedene Kleinigkeiten überhaupt schon
+  dastanden, und die häufigste.
+- **Diese Woche** — wo die wiederkehrenden Ziele im laufenden Viertel stehen.
+  Ihr eigenes Fenster rollt (drei, sechs oder neun Tage, beim Sport
+  Mondphasen) und fällt mit dem Viertel nicht zusammen; hier steht deshalb nur,
+  wie oft etwas in diesen sieben Tagen dastand, und daneben die Zahl aus dem
+  Ziel als *Takt*, nicht als Soll. Verbindlich bleibt die Zeile im Abschnitt
+  „Immer wieder".
+- **Nächste Woche** — derselbe Takt für das kommende Viertel, mit seiner
+  Tagesspanne. Im letzten Viertel steht dort „Danach" und der Hinweis, dass am
+  Ende nichts mehr zu planen ist.
+
+### Rotieren
+
+Im dritten Abschnitt schlägt das Band vor, die Favoriten umzustellen:
+
+- ein **Favorit, der im laufenden Viertel kein einziges Mal dastand** —
+  „ablegen". Erst ab dem dritten Tag eines Viertels; an Tag eins liegt alles
+  still, und dafür soll niemand beurteilt werden.
+- eine **Kleinigkeit, die es in der ganzen Kur noch nie gab** — „aufnehmen".
+  Es sind meist mehrere; genommen werden zwei, und welche zwei, hängt am
+  Viertel, damit über die Kur verschiedene zur Sprache kommen statt immer
+  dieselben. Sind schon drei Favoriten gewählt, steht der Vorschlag ohne
+  Knopf da — ein Knopf, der ins Leere führt, wäre schlimmer als keiner.
+
+Rotiert wird nur auf Knopfdruck, und rotiert werden nur die **Favoriten**. Die
+Kleinigkeit selbst verschwindet nie: sie steht weiter in ihrer Gruppe und ist
+jederzeit wieder anzuhaken. Gespeichert wird in derselben Einstellung wie
+bisher (`minimum`), es gibt also keinen zweiten Ort für dieselbe Sache.
+
+### Es geht einmal von selbst auf
+
+Beim Wechsel in ein neues Viertel klappt das Band einmal auf — einmal,
+gemerkt in `localStorage` unter `kur.rb.<start>.<viertel>`, nicht im Log. Wer
+es zuklappt, hat es zu. Der Schlüssel hängt am Startdatum, damit „Nochmal vier
+Wochen" wieder von vorn anfängt.
+
+Namen, die im Tagesbogen ganze Sätze sind, sprengen mitten in einer
+Rückblickzeile die Zeile. Dafür gibt es neben dem Namen ein kurzes `kurz` —
+„Etwas Kreatives, 1+ Stunde" heißt in der Aufzählung „Etwas Kreatives". Die
+`id` und der lange Name bleiben, wie sie sind.
+
 ## Was automatisch mitläuft
 
 Neben den Häkchen misst die App selbst, wann sie offen war: Zeit in der App,
@@ -603,6 +665,11 @@ warme Wasser steht weiter unter „Morgens", zählt weiter für den Tag und zeig
 trotzdem sein `2/2 in 3 T`. `type:"weekly"` ist etwas anderes — es heißt nur,
 dass die Zeile nicht zum einzelnen Tag gehört (also nicht in `dailyHabits()`
 zählt) und unter „Immer wieder" steht.
+**Ein kurzer Name** (`kurz:"HIIT"`) ist freiwillig und ändert nichts an der
+`id` oder am Namen im Tagesbogen. Er wird nur dort genommen, wo der Name mitten
+in einem Satz steht — im Wochenrückblick und im Rückblickband. Ein Name mit
+Komma darin („Etwas Kreatives, 1+ Stunde") zerlegt sonst jede Aufzählung.
+
 Die API nimmt außerdem kleine Mess-Objekte an — die braucht der Tracker.
 Nach dem Ändern `npm run deploy` — alte Häkchen bleiben erhalten, solange die
 `id` gleich bleibt.

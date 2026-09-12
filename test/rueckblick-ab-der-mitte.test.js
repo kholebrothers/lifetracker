@@ -1,0 +1,181 @@
+/**
+ * Das Rueckblickband unter dem Kopf.
+ *
+ * Der Wochenrueckblick weiter unten zaehlt sieben Tage. Was fehlte, war die
+ * Kur als Ganzes: ab der Mitte liegt genug hinter einem, dass sich ein
+ * Muster zeigt, und genug davor, dass eine Entscheidung noch etwas aendert.
+ *
+ * Diese Tests halten fest, wann das Band da ist, dass es in Vierteln der Kur
+ * rechnet (nicht in Kalenderwochen und nicht in Mondphasen), und dass die
+ * Rotation nur auf Knopfdruck etwas anfasst — und dann nur die Favoriten.
+ */
+const test = require("node:test");
+const assert = require("node:assert");
+const { ladeApp } = require("./app-laden.js");
+const { antwort } = require("./attrappen.js");
+
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function tag(off) { const d = new Date(); d.setDate(d.getDate() + off); return iso(d); }
+
+const ruhe = () => new Promise((r) => setTimeout(r, 5));
+
+/**
+ * Eine Kur, die heute bei `kurtag` steht.
+ * `bau(i)` liefert den Eintrag fuer den i-ten Kurtag (0 = Starttag).
+ */
+function app(kurtag, bau, opt) {
+  opt = opt || {};
+  const start = tag(-(kurtag - 1));
+  const log = {};
+  for (let i = 0; i < kurtag; i++) {
+    const e = bau(i);
+    if (e) log[tag(i - (kurtag - 1))] = { p1: e };
+  }
+  const settings = { p1: { start: { wert: start, ab: start } } };
+  if (opt.favoriten) settings.p1.minimum = { wert: opt.favoriten, ab: start };
+
+  const speicher = { "kur.me": "p1" };
+  // Das Band geht bei jedem neuen Viertel einmal von selbst auf. Wer das
+  // nicht pruefen will, setzt die Marke vorher — sonst steht es offen da.
+  if (opt.schonGesehen) {
+    const viertel = Math.min(4, Math.ceil(kurtag / 7));
+    speicher["kur.rb." + start + "." + viertel] = "1";
+  }
+
+  return ladeApp(["render", "minimum", "kurPhase", "phaseStand"], {
+    speicher,
+    fetch: () => Promise.resolve(antwort({
+      people: [{ id: "p1", name: "Kim", created_at: 0 }], log, settings,
+    })),
+  });
+}
+
+async function html(...args) {
+  const a = await gestartet(...args);
+  return a.html;
+}
+
+async function gestartet(kurtag, bau, opt) {
+  const a = app(kurtag, bau, opt);
+  await ruhe();
+  a.render();
+  return { a, html: a.dom.elemente.get("root").innerHTML };
+}
+
+/** Ein Klick auf das erste Element mit diesem data-act. */
+function klick(a, act, h) {
+  const attrs = { "data-act": act, "data-h": h || null };
+  const el = { getAttribute: (k) => attrs[k] ?? null };
+  a.dom.elemente.get("root").feuere("click", { target: { closest: () => el } });
+  return a.dom.elemente.get("root").innerHTML;
+}
+
+const voll = () => ({ wasser: true, lesen: true });
+
+test("Vor der Mitte der Kur gibt es das Band noch nicht", async () => {
+  const h = await html(11, voll);
+  assert.ok(!/rb-band/.test(h), "an Tag 11 steht kein Rückblick");
+});
+
+test("Ab Tag 12 steht es unter dem Kopf — und zwar dort, nicht im Inhalt", async () => {
+  const h = await html(12, voll);
+  assert.ok(/rb-band/.test(h), "an Tag 12 ist es da");
+  assert.ok(h.indexOf("rb-band") > h.indexOf("</header>"), "es steht hinter dem Kopf");
+  assert.ok(h.indexOf("rb-band") < h.indexOf('<div class="wrap">'), "und vor dem Inhalt");
+});
+
+test("Nach Tag 28 ist die Kur vorbei und das Band weg", async () => {
+  const h = await html(29, voll);
+  assert.ok(!/rb-band/.test(h), "danach übernimmt der Abschluss");
+});
+
+test("Ein neues Viertel zeigt sich einmal von selbst, danach bleibt es zu", async () => {
+  const offen = await html(15, voll);
+  assert.ok(/rb-body/.test(offen), "der Sprung in das dritte Viertel klappt es auf");
+
+  const zu = await html(15, voll, { schonGesehen: true });
+  assert.ok(/rb-band/.test(zu) && !/rb-body/.test(zu), "beim zweiten Mal steht es zu");
+});
+
+test("Zugeklappt sagt es, in welchem Viertel die Kur steht und wie viele Tage stehen", async () => {
+  // Elf von fünfzehn Tagen dabei: die ersten vier leer, der Rest voll.
+  const h = await html(15, (i) => (i < 4 ? null : voll()), { schonGesehen: true });
+  const kopf = /<button class="rb-head"[\s\S]*?<\/button>/.exec(h);
+  assert.ok(kopf, "die Kopfzeile steht");
+  assert.ok(/Dritte Woche/.test(kopf[0]), "das laufende Viertel steht da");
+  assert.ok(/Tag 15–21/.test(kopf[0]), "mit seiner Spanne");
+  assert.ok(/>11\/15</.test(kopf[0]), "und die Tage, an denen jemand dabei war");
+});
+
+test("Ein Klick klappt es auf und wieder zu", async () => {
+  const { a, html: zu } = await gestartet(15, voll, { schonGesehen: true });
+  assert.ok(!/rb-body/.test(zu));
+  assert.ok(/rb-body/.test(klick(a, "rb")), "auf");
+  assert.ok(!/rb-body/.test(klick(a, "rb")), "und zu");
+});
+
+test("Aufgeklappt zeigt es die vier Viertel, nicht sieben Tage", async () => {
+  // Erstes Viertel voll, zweites halb, drittes läuft.
+  const h = await html(16, (i) => (i < 7 || i % 2 === 0 ? voll() : null));
+  const koerper = /<div class="rb-body">[\s\S]*$/.exec(h)[0];
+  const balken = koerper.match(/class="rb-ph[ "]/g) || [];
+  assert.strictEqual(balken.length, 4, "vier Viertel, eines je Woche der Kur");
+  assert.ok(/rb-ph jetzt/.test(koerper), "das laufende ist markiert");
+  assert.ok(/rb-ph kommt/.test(koerper), "das vierte hat noch nicht angefangen");
+  assert.ok(/Die Kur in vier Vierteln/.test(koerper), "und es sagt als Ganzes, was es zeigt");
+});
+
+test("Die wiederkehrenden Ziele stehen mit ihrem Takt für dieses Viertel", async () => {
+  const h = await html(16, (i) => (i === 14 ? { ...voll(), sport: true } : voll()));
+  const koerper = /<div class="rb-body">[\s\S]*$/.exec(h)[0];
+  assert.ok(/Sport<\/span><span class="v">1× <small>von 2<\/small>/.test(koerper),
+    "einmal Sport von zwei im Takt");
+  assert.ok(/Nächste Woche/.test(koerper), "und was in der kommenden Woche gilt");
+  assert.ok(/Tag 22–28/.test(koerper), "mit ihrer Spanne");
+});
+
+test("Was diese Woche stillag, darf abgelegt werden — und verschwindet nur aus den Favoriten", async () => {
+  // Tag 18: das dritte Viertel läuft seit vier Tagen. Vorher schlägt es
+  // nichts vor — an Tag eins eines Viertels liegt alles still.
+  const { a, html: h } = await gestartet(18, () => ({ wasser: true }),
+    { favoriten: "wasser,meditation" });
+  assert.ok(/„Meditation“ lag diese Woche still/.test(h), "sie lag still");
+  assert.ok(!/„Warmes Wasser[\s\S]*?lag diese Woche still/.test(h), "das Wasser nicht");
+
+  const nachher = klick(a, "rb-ab", "meditation");
+  assert.deepStrictEqual(a.minimum("p1"), ["wasser"], "aus den Favoriten ist sie raus");
+  assert.ok(/Meditation/.test(nachher), "in ihrer Gruppe steht sie weiter");
+});
+
+test("Was noch nie dastand, darf einziehen — solange Platz ist", async () => {
+  const { a, html: h } = await gestartet(16, () => ({ wasser: true }), { favoriten: "wasser" });
+  const m = /data-act="rb-auf" data-h="([a-z-]+)"/.exec(h);
+  assert.ok(m, "es gibt einen Vorschlag");
+  klick(a, "rb-auf", m[1]);
+  assert.deepStrictEqual(a.minimum("p1"), ["wasser", m[1]], "er steht jetzt bei den Favoriten");
+});
+
+test("Drei Favoriten sind voll — dann schlägt es vor, ohne einen Knopf danebenzustellen", async () => {
+  const h = await html(16, () => ({ wasser: true, lesen: true, beeren: true }),
+    { favoriten: "wasser,lesen,beeren" });
+  const koerper = /<div class="rb-body">[\s\S]*$/.exec(h)[0];
+  assert.ok(/Drei Favoriten sind voll/.test(koerper), "der Hinweis steht");
+  assert.ok(!/data-act="rb-auf"/.test(koerper), "aber kein Knopf, der ins Leere führt");
+});
+
+test("Am Anfang eines Viertels lag noch nichts still", async () => {
+  const h = await html(15, () => ({ wasser: true }), { favoriten: "wasser,meditation" });
+  assert.ok(!/lag diese Woche still/.test(h), "der erste Tag beurteilt niemanden");
+});
+
+test("Die Kur rechnet in eigenen Vierteln, nicht in Kalenderwochen", async () => {
+  const a = app(16, voll);
+  await ruhe();
+  // Viertel 1 sind die Tage 1–7 ab dem eigenen Start, egal welcher Wochentag.
+  assert.strictEqual(a.kurPhase(tag(0)), 3, "Tag 16 liegt im dritten Viertel");
+  assert.strictEqual(a.kurPhase(tag(-15)), 1, "Tag 1 im ersten");
+  assert.strictEqual(a.kurPhase(tag(-9)), 1, "Tag 7 auch noch");
+  assert.strictEqual(a.kurPhase(tag(-8)), 2, "Tag 8 im zweiten");
+  assert.strictEqual(a.phaseStand(1, "p1", tag(0)).tage, 7, "ein volles Viertel hat sieben Tage");
+});

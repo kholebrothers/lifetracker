@@ -36,9 +36,9 @@
      alte Häkchen, Pläne und das Minimum weiter passen. */
   var GROUPS = [
     {id:"morgen", title:"Morgens", when:"morgen", habits:[
-      {id:"wasser",     name:"Warmes Wasser nach dem Aufstehen", when:"morgen", ziel:2, fenster:3},
+      {id:"wasser",     name:"Warmes Wasser nach dem Aufstehen", kurz:"Warmes Wasser", when:"morgen", ziel:2, fenster:3},
       {id:"eier",       name:"Zwei Eier", type:"count", target:2, when:"morgen"},
-      {id:"aepfel",     name:"Geköchelte Äpfel mit Zimt", hint:"weckt den Verdauungstrakt", when:"morgen"},
+      {id:"aepfel",     name:"Geköchelte Äpfel mit Zimt", kurz:"Geköchelte Äpfel", hint:"weckt den Verdauungstrakt", when:"morgen"},
       {id:"meditation", name:"Meditation", when:"morgen"},
       {id:"spaz-m",     name:"Morgens spazieren", when:"morgen"}
     ]},
@@ -51,8 +51,8 @@
       {id:"bewegen",    name:"Etwas Bewegung", when:"tag"},
       {id:"leere",      name:"An nichts denken", type:"count", target:4, hint:"2–3 Minuten, alle 2–3 Stunden", when:"tag"},
       {id:"furz",       name:"Ab und zu furzen", when:"tag"},
-      {id:"finanzen",   name:"Finanzberater sprechen & Ziel klarmachen", when:"tag"},
-      {id:"verrueckt",  name:"Etwas machen, „das man nicht macht“", hint:"ruhig ein bisschen peinlich", when:"tag"}
+      {id:"finanzen",   name:"Finanzberater sprechen & Ziel klarmachen", kurz:"Finanzberater", when:"tag"},
+      {id:"verrueckt",  name:"Etwas machen, „das man nicht macht“", kurz:"Etwas Verrücktes", hint:"ruhig ein bisschen peinlich", when:"tag"}
     ]},
     {id:"abend", title:"Abends", when:"abend", habits:[
       {id:"spaz-a",     name:"Abends spazieren", when:"abend"},
@@ -60,11 +60,11 @@
       {id:"liebe",      name:"Liebe rein- und rauslassen", when:"abend"},
       {id:"revue",      name:"Den Tag Revue passieren lassen", when:"abend"},
       {id:"emotionen",  name:"Emotionen verarbeiten", when:"abend"},
-      {id:"erinnerung", name:"Positive Erinnerungen erinnern", when:"abend"},
+      {id:"erinnerung", name:"Positive Erinnerungen erinnern", kurz:"Positive Erinnerungen", when:"abend"},
       {id:"lesen",      name:"Lesen", when:"abend"},
       {id:"outlook",    name:"Positiver Outlook", hint:"eine kleine Sache für morgen, auf die du dich freust", when:"abend"},
-      {id:"chia",       name:"Chia + Flohsamen + Ballaststoffe", hint:"für morgen früh einlegen", when:"abend"},
-      {id:"pause",      name:"10–12 Stunden Verdauungspause", hint:"jetzt nichts mehr essen", when:"abend"}
+      {id:"chia",       name:"Chia + Flohsamen + Ballaststoffe", kurz:"Chia + Flohsamen", hint:"für morgen früh einlegen", when:"abend"},
+      {id:"pause",      name:"10–12 Stunden Verdauungspause", kurz:"Verdauungspause", hint:"jetzt nichts mehr essen", when:"abend"}
     ]},
     /* type:"weekly" heisst nur: gehoert nicht zum einzelnen Tag, zaehlt also
        nicht in dailyHabits(). Das Fensterziel selbst haengt an "ziel" +
@@ -73,8 +73,8 @@
        und trotzdem seinen Takt zeigt. */
     {id:"woche", title:"Immer wieder", habits:[
       {id:"sport",      name:"Sport", type:"weekly", ziel:2, fenster:3, takt:"mond"},
-      {id:"hiit",       name:"HIIT-Training", type:"weekly", ziel:2, fenster:9, hint:"kurz und knackig"},
-      {id:"kreativ",    name:"Etwas Kreatives, 1+ Stunde", type:"weekly", ziel:2, fenster:9}
+      {id:"hiit",       name:"HIIT-Training", kurz:"HIIT", type:"weekly", ziel:2, fenster:9, hint:"kurz und knackig"},
+      {id:"kreativ",    name:"Etwas Kreatives, 1+ Stunde", kurz:"Etwas Kreatives", type:"weekly", ziel:2, fenster:9}
     ]}
   ];
 
@@ -264,6 +264,64 @@
   function startDatum(){
     var v = me ? setting(me, "start") : null;
     return (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : START;
+  }
+
+  /* ---- Die Kur in vier Phasen --------------------------------------
+     Die Kur hat einen eigenen Takt, den weder der Kalender noch der Mond
+     kennt: vier Viertel zu sieben Tagen, gezaehlt ab dem eigenen Startdatum.
+     Er faengt an, wenn die Kur anfaengt, und hoert mit ihr auf — anders als
+     die Kalenderwoche, die mitten hineinfaellt, und anders als die Mondphase,
+     die den Takt der wiederkehrenden Ziele gibt und dafuer weiterlaeuft.
+
+     Der Rueckblick rechnet in diesen Vierteln. "Phase" heisst hier also
+     Kurviertel; wo im Code mondPhase() steht, ist immer noch der Mond
+     gemeint. */
+  var PHASE_TAGE = 7, PHASEN = 4;
+  var PHASENNAME = ["Erste Woche", "Zweite Woche", "Dritte Woche", "Letzte Woche"];
+  /* 1 bis 4. 0 heisst: vor dem Start. Nach Tag 28 bleibt es bei 4 — eine
+     fuenfte Phase gibt es nicht, dort uebernimmt der Abschluss. */
+  function kurPhase(s){
+    var n = dayNumber(s);
+    return n < 1 ? 0 : Math.min(PHASEN, Math.ceil(n / PHASE_TAGE));
+  }
+  function phaseVon(n){ return shift(startDatum(), (n - 1) * PHASE_TAGE); }
+  function phaseBis(n){ return shift(startDatum(), n * PHASE_TAGE - 1); }
+  function phaseName(n){ return PHASENNAME[n - 1] || ("Phase " + n); }
+  function phaseSpanne(n){
+    return "Tag " + ((n - 1) * PHASE_TAGE + 1) + "\u2013" + (n * PHASE_TAGE);
+  }
+  /* Die Tage einer Phase, die es schon gibt — hinter `bis` faengt die
+     Zukunft an, und die zaehlt nirgends mit. */
+  function phaseDates(n, bis){
+    var out = [], d = phaseVon(n);
+    for(var i=0; i<PHASE_TAGE; i++){
+      if(d > bis) break;
+      out.push(d);
+      d = shift(d, 1);
+    }
+    return out;
+  }
+  /* Was in einem Viertel stand: an wie vielen seiner Tage jemand dabei war,
+     und wie oft jede einzelne Kleinigkeit dastand. */
+  function phaseStand(n, pid, bis){
+    var tage = phaseDates(n, bis), da = 0, zahl = {};
+    tage.forEach(function(d){
+      if(dabei(d, pid)) da++;
+      GROUPS.forEach(function(g){
+        g.habits.forEach(function(hb){
+          if(get(d, pid, hb.id)) zahl[hb.id] = (zahl[hb.id] || 0) + 1;
+        });
+      });
+    });
+    return {n:n, tage:tage.length, da:da, zahl:zahl};
+  }
+  /* Die wiederkehrenden Ziele quer durch die Gruppen. */
+  function wochenZiele(){
+    var out = [];
+    GROUPS.forEach(function(g){
+      g.habits.forEach(function(hb){ if(hb.type === "weekly") out.push(hb); });
+    });
+    return out;
   }
 
   /* ==================================================================
@@ -2382,6 +2440,12 @@
     }
     h.push('</div></header>');
 
+    /* Das Rueckblickband haengt am Kopf, nicht am Inhalt: es gehoert zur
+       Orientierung ueber die Kur, nicht zum Tag. Es steht deshalb zwischen
+       Kopf und .wrap — und faellt in der Personenwahl und vor der
+       Unterschrift von selbst weg (siehe rbSichtbar). */
+    h.push(rueckBandHtml());
+
     h.push('<div class="wrap">');
 
     if(!me){
@@ -3175,6 +3239,251 @@
     return h.join("");
   }
 
+  /* ==================================================================
+     Das Rueckblickband unter dem Kopf
+
+     Der Wochenrueckblick weiter unten zaehlt die letzten sieben Tage. Was
+     ihm fehlt, ist die Kur als Ganzes: ab der Mitte hat man genug hinter
+     sich, dass sich ein Muster zeigt, und noch genug vor sich, dass eine
+     Entscheidung etwas aendert. Genau dort — ab Tag 12 — klappt unter dem
+     Kopf ein Band auf, das drei Fragen beantwortet:
+
+       Bisher          wie die vier Viertel der Kur bis jetzt aussehen
+       Diese Woche     wo die wiederkehrenden Ziele im laufenden Viertel stehen
+       Naechste Woche  was im kommenden Viertel gilt — und was rotieren koennte
+
+     Es bewertet nichts und verlangt nichts. Die einzigen Knoepfe darin
+     aendern die Favoriten, und auch die nur auf Zuruf: die App legt von
+     allein nichts ab und nimmt von allein nichts auf.
+
+     Zugeklappt ist es eine Zeile. Beim Wechsel in ein neues Viertel geht es
+     einmal von selbst auf — einmal, gemerkt im Geraet, nicht im Log.
+     ================================================================== */
+  var RB_AB = 12;
+  var rbOffen = false;
+
+  function rbSichtbar(){
+    if(!me) return false;
+    if(!hasPledged(me) && !hasAnything(me)) return false;
+    var n = dayNumber(today());
+    return n >= RB_AB && n <= PHASEN * PHASE_TAGE;
+  }
+  /* Ein neues Viertel zeigt sich einmal von selbst. Der Schluessel haengt am
+     Startdatum, damit "Nochmal vier Wochen" wieder von vorn anfaengt. */
+  function rbAutoOffen(){
+    var key = "kur.rb." + startDatum() + "." + kurPhase(today());
+    try {
+      if(localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch(e){ return; }
+    rbOffen = true;
+  }
+
+  function rueckBandHtml(){
+    if(!rbSichtbar()) return "";
+    rbAutoOffen();
+
+    var t = today(), ph = kurPhase(t);
+    var stands = [], da = 0, tage = 0;
+    for(var i=1; i<=PHASEN; i++){
+      var st = phaseStand(i, me, t);
+      stands.push(st);
+      da += st.da;
+      tage += st.tage;
+    }
+
+    var h = ['<div class="rb-band' + (rbOffen ? " offen" : "") + '">'];
+    h.push('<button class="rb-head" data-act="rb" aria-expanded="' + rbOffen + '">' +
+      '<span class="rb-ttl">Rückblick</span>' +
+      '<span class="rb-now">' + esc(phaseName(ph) + " · " + phaseSpanne(ph)) + '</span>' +
+      '<span class="rb-zahl" aria-label="' + esc(da + " von " + tage + " Tagen dabei") + '">' +
+        da + '/' + tage + '</span>' +
+      '<span class="caret" aria-hidden="true">⌄</span></button>');
+    if(rbOffen) h.push(rbKoerperHtml(stands, ph, t));
+    h.push('</div>');
+    return h.join("");
+  }
+
+  function rbKoerperHtml(stands, ph, t){
+    var h = ['<div class="rb-body">'];
+
+    /* Bisher — die vier Viertel nebeneinander, und was ueber alle hinweg
+       zusammenkam. */
+    h.push('<section class="rb-teil"><h3>Bisher</h3>');
+    h.push(rbPhasenHtml(stands, ph));
+
+    var alles = {}, arten = 0;
+    stands.forEach(function(st){
+      for(var id in st.zahl){
+        if(!alles[id]) arten++;
+        alles[id] = (alles[id] || 0) + st.zahl[id];
+      }
+    });
+    var top = null, topN = 0;
+    for(var tid in alles) if(alles[tid] > topN){ topN = alles[tid]; top = tid; }
+
+    var satz = "Längster Lauf: " + bestStreak(me) + (bestStreak(me) === 1 ? " Tag" : " Tage") +
+      " · " + arten + " verschiedene Kleinigkeiten.";
+    h.push('<p class="tr-sub">' + esc(satz) + '</p>');
+    if(top) h.push('<p class="tr-sub">Am häufigsten: ' + esc(kurzName(habitById(top))) +
+      ' (' + topN + '×).</p>');
+    h.push('</section>');
+
+    /* Diese Woche — wo die wiederkehrenden Ziele im laufenden Viertel stehen. */
+    var jetzt = stands[ph - 1];
+    h.push('<section class="rb-teil"><h3>Diese Woche <small>' + esc(phaseSpanne(ph)) +
+      '</small></h3>');
+    h.push(rbZieleHtml(jetzt, ph, t));
+    h.push('</section>');
+
+    /* Naechste Woche — derselbe Takt, und was rotieren koennte. */
+    h.push('<section class="rb-teil">');
+    if(ph < PHASEN){
+      h.push('<h3>Nächste Woche <small>' + esc(phaseSpanne(ph + 1)) + '</small></h3>');
+      h.push('<p class="tr-sub">Der Takt bleibt: ' + esc(wochenZiele().map(function(hb){
+        return kurzName(hb) + " " + (hb.ziel || 1) + "×";
+      }).join(", ")) + '.</p>');
+    } else {
+      h.push('<h3>Danach</h3>');
+      h.push('<p class="tr-sub">Die letzte Woche läuft. Was danach weiterträgt, ' +
+        'entscheidest du am Ende — hier ist nichts mehr zu planen.</p>');
+    }
+    h.push(rbRotationHtml(jetzt, t));
+    h.push('</section>');
+
+    h.push('<p class="tr-sub ruhig">Keine Wertung. Nur, was war und was kommt.</p>');
+    h.push('</div>');
+    return h.join("");
+  }
+
+  /* Die vier Viertel als Balken: hoch wie die Tage, an denen jemand dabei
+     war. Der Massstab sind die sieben Tage eines Viertels, nicht der beste
+     Block — hier vergleicht sich die Kur mit sich selbst, aber die Skala
+     steht fest, sonst wuechse ein schwaches Viertel neben einem noch
+     schwaecheren zur vollen Hoehe. Ein Viertel, das noch nicht angefangen
+     hat, steht gestrichelt da und heisst "steht noch aus" — dieselbe
+     Unterscheidung wie bei der Kette oben. */
+  function rbPhasenHtml(stands, ph){
+    var text = stands.map(function(st){
+      if(!st.tage) return phaseName(st.n) + ": steht noch aus";
+      // Ein laufendes Viertel misst sich an seinen sieben Tagen, nicht an den
+      // bisherigen — "4 von 4" klaenge nach voll, wo noch drei Tage kommen.
+      return phaseName(st.n) + ": " + st.da + " von " + PHASE_TAGE +
+        (st.tage < PHASE_TAGE ? " Tagen, " + st.tage + " davon herum" : "");
+    });
+    var h = ['<div class="rb-phasen" role="img" aria-label="' +
+      esc("Die Kur in vier Vierteln. " + text.join(", ")) + '">'];
+    stands.forEach(function(st){
+      var kommt = !st.tage;
+      var hoch = kommt ? 6 : Math.max(4, Math.round(st.da / PHASE_TAGE * 46));
+      h.push('<span class="rb-ph' + (st.n === ph ? " jetzt" : "") + (kommt ? " kommt" : "") +
+        '" title="' + esc(text[st.n - 1]) + '">' +
+        '<span class="rb-wert">' + (kommt ? "" : st.da) + '</span>' +
+        '<span class="rb-stab" style="height:' + hoch + 'px' +
+          (!kommt && st.da ? ";background:" + colorOf(me) : "") + '"></span>' +
+        '<span class="rb-lbl">' + st.n + '</span></span>');
+    });
+    h.push('</div>');
+    return h.join("");
+  }
+
+  /* Die wiederkehrenden Ziele im laufenden Viertel.
+
+     Ihr eigenes Fenster rollt (drei, sechs oder neun Tage, beim Sport
+     Mondphasen) und faellt mit dem Viertel nicht zusammen. Hier steht
+     deshalb nur, wie oft etwas in diesen sieben Tagen dastand, und daneben
+     die Zahl aus dem Ziel als Takt — nicht als Soll. Die Zeile im Abschnitt
+     "Immer wieder" bleibt die verbindliche; diese hier ordnet ein. */
+  function rbZieleHtml(stand, ph, t){
+    var ende = phaseBis(ph);
+    var rest = Math.max(0, Math.round((parse(ende) - parse(t)) / 86400000));
+    var h = [];
+    wochenZiele().forEach(function(hb){
+      var n = stand.zahl[hb.id] || 0, ziel = hb.ziel || 1;
+      var voll = n >= ziel;
+      h.push('<div class="rb-ziel' + (voll ? " voll" : "") + '">' +
+        '<span class="k">' + esc(kurzName(hb)) + '</span>' +
+        '<span class="v">' + n + '× <small>von ' + ziel + '</small></span>' +
+        '<span class="rest">' + (voll ? "steht" :
+          rest ? "noch " + rest + (rest === 1 ? " Tag" : " Tage") : "letzter Tag") +
+        '</span></div>');
+    });
+    var fav = minimum(me);
+    if(fav.length){
+      var getan = fav.filter(function(id){ return !!stand.zahl[id]; }).length;
+      h.push('<p class="tr-sub">Favoriten diese Woche: ' + getan + ' von ' + fav.length +
+        ' waren dran.</p>');
+    }
+    return h.join("");
+  }
+
+  /* Rotieren: was im laufenden Viertel stillag, und was ueberhaupt noch nie
+     dastand. Beides sind Vorschlaege an die Favoriten — die Kleinigkeiten
+     selbst verschwinden nie, sie stehen weiter in ihrer Gruppe. Abgelegt und
+     aufgenommen wird nur auf Knopfdruck, und alles ist einen Knopf weit
+     zurueckzunehmen. */
+  function rbRotationHtml(stand, t){
+    var fav = minimum(me);
+    var h = ['<div class="rb-rot">'];
+
+    if(!fav.length){
+      h.push('<p class="tr-sub">Noch keine Favoriten gewählt — drei Kleinigkeiten, ' +
+        'die oben stehen sollen.</p>');
+      h.push('<div class="rb-btns"><button class="v-lnk" data-act="min-open">Aussuchen</button></div>');
+      h.push('</div>');
+      return h.join("");
+    }
+
+    var still = rotStill(stand), frisch = rotFrisch(t);
+    still.forEach(function(hb){
+      h.push('<div class="rb-rz"><span class="k">„' + esc(kurzName(hb)) +
+        '“ lag diese Woche still.</span>' +
+        '<button class="v-lnk" data-act="rb-ab" data-h="' + hb.id + '">ablegen</button></div>');
+    });
+    if(fav.length < 3){
+      frisch.forEach(function(hb){
+        h.push('<div class="rb-rz"><span class="k">Noch nie dagewesen: „' +
+          esc(kurzName(hb)) + '“.</span>' +
+          '<button class="v-lnk" data-act="rb-auf" data-h="' + hb.id + '">aufnehmen</button></div>');
+      });
+    } else if(frisch.length){
+      h.push('<div class="rb-rz"><span class="k">Noch nie dagewesen: ' +
+        esc(frisch.map(function(hb){ return "„" + kurzName(hb) + "“"; }).join(", ")) +
+        '. Drei Favoriten sind voll — erst eine ablegen.</span></div>');
+    }
+    if(!still.length && !frisch.length)
+      h.push('<p class="tr-sub">Nichts lag still, und Neues ist gerade nichts übrig. ' +
+        'Der Satz kann so bleiben.</p>');
+
+    h.push('<div class="rb-btns"><button class="v-lnk" data-act="min-open">Favoriten ändern</button></div>');
+    h.push('</div>');
+    return h.join("");
+  }
+
+  /* Favoriten, die in diesem Viertel kein einziges Mal dastanden. Erst ab
+     dem dritten Tag des Viertels — an Tag eins liegt alles still. */
+  function rotStill(stand){
+    if(stand.tage < 3) return [];
+    return minimum(me).filter(function(id){ return !stand.zahl[id]; })
+      .map(habitById).filter(Boolean);
+  }
+  /* Tageskleinigkeiten, die es in der ganzen Kur noch nie gab und die keine
+     Favoriten sind. Es sind oft mehrere; genommen werden zwei, und welche
+     zwei, haengt am Viertel — so kommen ueber die Kur verschiedene zur
+     Sprache statt immer dieselben. */
+  function rotFrisch(t){
+    var fav = minimum(me), alle = [];
+    dailyHabits().forEach(function(hb){
+      if(hb.id === NICHTS.id || hb.id === BEREIT.id) return;
+      if(fav.indexOf(hb.id) >= 0) return;
+      if(daysSince(me, hb.id, shift(t, 1)) !== -1) return;
+      alle.push(hb);
+    });
+    if(alle.length <= 2) return alle;
+    var ab = (kurPhase(t) * 2) % alle.length;
+    return alle.slice(ab, ab + 2).concat(alle.slice(0, Math.max(0, ab + 2 - alle.length)));
+  }
+
   /* Namen sind Saetze, wenn sie im Tagesbogen stehen muessen ("Kein
      Anspruch. Kein Erwartungsdruck. Nichts erreichen muessen."). In einer
      Rueckblickzeile mitten im Satz sprengen sie die Zeile — dort steht der
@@ -3344,6 +3653,24 @@
       return;
     }
     if(act === "min-open"){ minOpen = true; render(); return; }
+    if(act === "rb"){ rbOffen = !rbOffen; render(); return; }
+    /* Rotation. Sie fasst nur die Favoriten an — die Kleinigkeit selbst
+       bleibt in ihrer Gruppe stehen und ist jederzeit wieder anzuhaken. */
+    if(act === "rb-ab"){
+      var ohne = minimum(me).filter(function(x){ return x !== hid; });
+      setSetting("minimum", ohne.length ? ohne.join(",") : undefined);
+      render();
+      flash("Abgelegt. Steht weiter in der Liste.", false, 2600);
+      return;
+    }
+    if(act === "rb-auf"){
+      var dazu = minimum(me);
+      if(dazu.length >= 3){ flash("Drei reichen. Nimm erst eine weg.", false, 2600); return; }
+      setSetting("minimum", dazu.concat([hid]).join(","));
+      render();
+      flash("Aufgenommen.", false, 1800);
+      return;
+    }
     if(act === "plan"){
       planFor = el.getAttribute("data-h");
       render();

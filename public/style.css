@@ -115,6 +115,64 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 
 /* ---------------------------------------------------------------
+   Rückblick — das Band unter dem Kopf
+
+   Es hängt am Kopf, scrollt aber mit: der Kopf bleibt schmal und klebt
+   oben, das Band gehört zur Seite. Zugeklappt ist es eine Zeile.
+   --------------------------------------------------------------- */
+.rb-band{background:var(--bg-2);border-bottom:1px solid var(--line)}
+.rb-head{
+  width:100%;max-width:640px;margin:0 auto;
+  display:flex;align-items:center;gap:10px;
+  padding:0 14px;min-height:46px;text-align:left;
+}
+.rb-ttl{font-family:Fraunces,Georgia,serif;font-size:15.5px;font-weight:600;flex:0 0 auto}
+.rb-now{
+  flex:1;min-width:0;font-size:12px;color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.rb-zahl{font-size:13px;font-weight:700;color:var(--muted);
+  font-variant-numeric:tabular-nums;flex:0 0 auto}
+.rb-head .caret{color:var(--muted);transition:transform .2s ease;flex:0 0 auto}
+.rb-head[aria-expanded="true"] .caret{transform:rotate(180deg)}
+
+.rb-body{
+  max-width:640px;margin:0 auto;
+  padding:2px 14px calc(14px);
+  display:flex;flex-direction:column;gap:15px;
+}
+.rb-teil{display:flex;flex-direction:column;gap:5px}
+.rb-teil h3{
+  margin:0;font-family:Karla,sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:baseline;gap:7px;
+}
+.rb-teil h3 small{font-weight:400;letter-spacing:.04em;text-transform:none;font-size:11px;opacity:.85}
+
+/* Die vier Viertel. Der Maßstab sind sieben Tage, nicht der beste Block. */
+.rb-phasen{display:flex;align-items:flex-end;gap:8px;height:74px;margin:4px 0 2px}
+.rb-ph{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-end;gap:4px;height:100%}
+.rb-wert{font-size:11px;font-weight:700;color:var(--muted);
+  font-variant-numeric:tabular-nums;line-height:1}
+.rb-stab{width:100%;border-radius:6px 6px 0 0;background:var(--surface-2)}
+.rb-ph.kommt .rb-stab{background:none;border:1px dashed var(--line);border-bottom:0}
+.rb-ph.jetzt .rb-lbl,.rb-ph.jetzt .rb-wert{color:var(--ink)}
+.rb-lbl{font-size:9.5px;color:var(--muted);letter-spacing:.04em}
+
+.rb-ziel{display:flex;align-items:baseline;gap:9px;font-size:14px;padding-top:2px}
+.rb-ziel .k{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb-ziel .v{font-variant-numeric:tabular-nums;font-weight:700;flex:0 0 auto}
+.rb-ziel .v small{font-weight:400;color:var(--muted);font-size:12px}
+.rb-ziel .rest{font-size:11.5px;color:var(--muted);flex:0 0 auto}
+.rb-ziel.voll .v{color:var(--sage)}
+
+.rb-rot{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.rb-rz{display:flex;align-items:baseline;gap:9px;font-size:13px;line-height:1.45}
+.rb-rz .k{flex:1;min-width:0;color:var(--muted);text-wrap:pretty}
+.rb-btns{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------------------------------------------------------------
    Personenwahl (Blatt von unten)
    --------------------------------------------------------------- */
 .sheet-bg{
