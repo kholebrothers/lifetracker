@@ -2499,13 +2499,6 @@
     }
     h.push('</div></header>');
 
-    /* Das Rueckblickband haengt am Kopf, nicht am Inhalt: es gehoert zur
-       Orientierung ueber die Kur, nicht zum Tag. Es steht deshalb zwischen
-       Kopf und .wrap — und faellt in der Personenwahl und vor der
-       Unterschrift von selbst weg (siehe rbSichtbar). */
-    h.push(rueckBandHtml());
-    h.push(andereBandHtml());
-
     h.push('<div class="wrap">');
 
     if(!me){
@@ -2597,24 +2590,16 @@
     h.push(vorsatzHtml());
     h.push(abschlussHtml());
 
-    /* Die Kleinigkeiten, sortiert nach der Rolle, die sie gerade spielen —
-       siehe die Koerbe weiter oben. Danach, was einen eigenen Takt hat, das
-       Selbst-Rad, und der Ort, an dem Neues entsteht. */
-    h.push(koerbeHtml());
-    h.push(wochenBandHtml());
-    h.push(selbstBandHtml());
-    h.push(neuBandHtml());
+    /* Ein Ort nach dem anderen. Die Kette und der Vorsatz stehen darüber:
+       sie gelten überall. */
+    rbAutoOffen();
+    var k = koerbe();
+    h.push(ansichtHtml(k));
+    var wo = ansicht();
+    h.push(wo === "vorrat" ? vorratHtml(k) : wo === "rueck" ? rueckAnsichtHtml() : heuteHtml(k));
 
-    h.push(notizHtml());
-    /* Die Zahlen stehen im Rückblick, sobald es ihn gibt — sonst hier, wo
-       sie immer standen. */
-    if(!rbSichtbar()){
-      h.push(rueckblickHtml());
-      h.push(gemeinsamHtml());
-      h.push(trackerHtml());
-    }
-
-    h.push('<p class="note">Alles freiwillig. Ein leerer Tag ist auch ein Tag.</p>');
+    if(wo === "heute")
+      h.push('<p class="note">Alles freiwillig. Ein leerer Tag ist auch ein Tag.</p>');
     h.push('</div>');
 
     if(sheetOpen) h.push(sheetHtml());
@@ -3059,14 +3044,22 @@
   /* Die anderen Leute. Frueher eine Klappkarte ganz unten im Tag mit eigener
      Mechanik (othersOpen) — jetzt ein Reiter wie die anderen, mit den
      Gesichtern in der Kopfzeile. Eine Klappmechanik im Haus reicht. */
-  function andereHtml(rest){
-    var t = today(), h = [];
+  /* Die anderen Leute, offen im Tag. Sie hatten einmal eine Klappkarte und
+     danach einen Reiter; beides war Mechanik fuer drei Zeilen. Wer mit zwei
+     Leuten trackt, sieht sie einfach. */
+  function andereHtml(){
+    var rest = state.people.filter(function(p){ return p.id !== me; });
+    if(!rest.length) return "";
+    var t = today();
+    var h = ['<section class="group"><h2>Die anderen<span class="of">' +
+      rest.filter(function(p){ return dabei(viewDate, p.id); }).length + '/' + rest.length +
+      '</span></h2><div class="card others-box"><div class="others-body">'];
     rest.forEach(function(p){
       var e = entry(viewDate, p.id);
       var da = dabei(viewDate, p.id);
       var keys = Object.keys(e).filter(function(k){
         return k !== "app" && k !== "notiz" && k !== "pledge" && k !== "stups" &&
-               k.indexOf("plan-") !== 0 && k !== "minimum" &&
+               k.indexOf("plan-") !== 0 && k !== "minimum" && k !== "eigene" &&
                k.indexOf("v-") !== 0;
       });
       h.push('<div class="other"><div class="hd">' +
@@ -3092,27 +3085,10 @@
       }
       h.push('</div>');
     });
-    return '<section class="group"><div class="card others-box">' +
-      '<div class="others-body">' + h.join("") + '</div></div></section>';
-  }
-  function andereBandHtml(){
-    var rest = state.people.filter(function(p){ return p.id !== me; });
-    if(!rest.length) return "";
-    var da = rest.filter(function(p){ return dabei(viewDate, p.id); }).length;
-    var gesichter = '<span class="faces">' + rest.map(function(p){
-      return '<span class="face' + (dabei(viewDate, p.id) ? " da" : "") +
-        '" style="background:' + colorOf(p.id) + '">' +
-        esc(initials(p.name)) + '</span>';
-    }).join("") + '</span>';
-    return bandHtml("andere", "Die anderen", gesichter,
-      '<span aria-label="' + esc(da + " von " + rest.length + " waren dabei") + '">' +
-        da + '/' + rest.length + '</span>',
-      function(){ return andereHtml(rest); });
+    h.push('</div></div></section>');
+    return h.join("");
   }
 
-  /* Der gemeinsame Lauf und die Heatmap. Sie ist nebenbei die Navigation in
-     aeltere Tage — deshalb steht sie im Reiter "Zahlen" und nicht irgendwo
-     ganz unten. */
   function gemeinsamHtml(){
     var t = today(), ts = teamStreak();
     return '<section class="group"><h2>Gemeinsam</h2><div class="card heat">' +
@@ -3194,7 +3170,7 @@
     var wort = null;
     notizen.forEach(function(x){ if(!wort || x.txt.length > wort.txt.length) wort = x; });
 
-    var h = ['<section class="group"><h2>Die Woche<span class="of">Rückblick</span></h2>' +
+    var h = ['<section class="group"><h2>Die Woche<span class="of">sieben Tage</span></h2>' +
       '<div class="card rueck">'];
     h.push('<div class="tr-row"><span class="tr-k">Dabei gewesen</span>' +
       '<span class="tr-v">' + tage + ' von 7' +
@@ -3332,62 +3308,148 @@
     return hb.type === "count" ? val >= hb.target : !!val;
   }
 
-  function koerbeHtml(){
-    var k = koerbe(), h = [];
-    KOERBE.forEach(function(korb){
-      var liste = k[korb.id];
-      /* "Noch nie dran" geht am ersten Tag von selbst auf — sonst stuende
-         der Tag leer da und der Vorrat versteckt sich. */
-      var vorgabe = korb.id === "fokus" || korb.id === "taeglich" ||
-        (korb.id === "nie" && !k.fokus.length && !k.taeglich.length);
-      var getan = liste.filter(getanHeute).length;
-      h.push(bandHtml("korb-" + korb.id, korb.titel, esc(korb.neben),
-        liste.length ? getan + "/" + liste.length : "",
-        function(){
-          if(!liste.length) return '<p class="leise">' + esc(korb.leer) + '</p>';
-          var a = [];
-          liste.forEach(function(hb){ a.push(rowHtml(hb)); });
-          if(korb.id === "fokus")
-            a.push('<button class="mehr" data-act="min-open">Favoriten ändern</button>');
-          return a.join("");
-        }, "karte", vorgabe));
-    });
+  /* ==================================================================
+     Drei Ansichten
+
+     Die Koerbe, "Immer wieder", das Selbst-Rad, "Etwas Neues", die anderen
+     Leute und der Rueckblick waren neun Klappbereiche untereinander. Jeder
+     einzelne war richtig; zusammen waren sie eine Ziehharmonika, in der man
+     erst aufmachen muss, um zu sehen, ob etwas drin ist.
+
+     Es gibt deshalb eine einzige Umschaltleiste mit drei Orten. Innerhalb
+     eines Ortes klappt nichts mehr — alles steht offen da, in denselben
+     Karten wie im Rest der App.
+
+       Heute      was jetzt zu tun ist: die Kleinigkeiten, die laufen, der
+                  Takt, das Selbst-Rad, der Satz zum Tag, die anderen
+       Vorrat     was noch nicht laeuft und was man anlegen kann
+       Rückblick  was war
+
+     Ein Tipp statt neun. Welcher Ort zuletzt offen war, merkt sich das
+     Geraet — wer in den Vorrat geht, will meist noch etwas dort tun. */
+  var ANSICHTEN = [
+    {id:"heute", t:"Heute"},
+    {id:"vorrat", t:"Vorrat"},
+    {id:"rueck", t:"Rückblick"}
+  ];
+  function ansicht(){
+    try {
+      var v = localStorage.getItem("kur.ansicht");
+      if(v === "vorrat" || v === "rueck") return v;
+    } catch(e){}
+    return "heute";
+  }
+  function ansichtSetzen(v){
+    try { localStorage.setItem("kur.ansicht", v); } catch(e){}
+  }
+  function ansichtHtml(k){
+    var jetzt = ansicht();
+    var zahl = {
+      heute: heuteZahl(k),
+      vorrat: k.waere.length + k.nie.length ? String(k.waere.length + k.nie.length) : "",
+      rueck: ""
+    };
+    return '<div class="orte" role="tablist">' + ANSICHTEN.map(function(a){
+      return '<button class="ort' + (jetzt === a.id ? " on" : "") +
+        '" data-act="ort" data-v="' + a.id + '" role="tab" aria-selected="' +
+        (jetzt === a.id) + '">' + esc(a.t) +
+        (zahl[a.id] ? '<span class="ort-n">' + zahl[a.id] + '</span>' : '') +
+        '</button>';
+    }).join("") + '</div>';
+  }
+  function heuteZahl(k){
+    var liste = k.fokus.concat(k.taeglich);
+    if(!liste.length) return "";
+    return liste.filter(getanHeute).length + "/" + liste.length;
+  }
+
+  /* Eine Karte voller Zeilen. Dieselbe Form wie ueberall sonst in der App —
+     Ueberschrift, Zaehler rechts, Zeilen darunter. */
+  function kartenHtml(titel, liste, fuss, klasse){
+    if(!liste.length && !fuss) return "";
+    var getan = liste.filter(getanHeute).length;
+    var h = ['<section class="group"><h2>' + esc(titel) +
+      (liste.length ? '<span class="of">' + getan + '/' + liste.length + '</span>' : '') +
+      '</h2><div class="card' + (klasse ? " " + klasse : "") + '">'];
+    liste.forEach(function(hb){ h.push(rowHtml(hb)); });
+    if(fuss) h.push(fuss);
+    h.push('</div></section>');
     return h.join("");
   }
 
-  /* "Immer wieder" behaelt seinen eigenen Reiter: die drei Zeilen dort haben
-     einen Takt und ein Fenster, und das gehoert nicht in einen Korb, der
-     nach Taegleichkeit sortiert. */
-  function wochenBandHtml(){
-    var ziele = wochenZiele();
-    var getan = ziele.filter(function(hb){ return weeklyStand(hb) >= (hb.ziel || 1); }).length;
-    return bandHtml("woche", "Immer wieder", esc("mit Takt"),
-      getan + "/" + ziele.length,
-      function(){ return ziele.map(rowHtml).join(""); }, "karte");
+  /* Der Rueckblick auf die ganze Kur gibt es ab der Mitte — davor liegt zu
+     wenig hinter einem, als dass sich ein Muster zeigte. Die Karten der
+     Woche, der gemeinsame Lauf und das Gemessene stehen unabhaengig davon
+     im Rueckblick, vom ersten Tag an. */
+  var RB_AB = 12;
+  function rbSichtbar(){
+    if(!me) return false;
+    var n = dayNumber(today());
+    return n >= RB_AB && n <= PHASEN * PHASE_TAGE;
   }
-  function weeklyStand(hb){
-    return hb.takt === "mond"
-      ? mondDone(viewDate, me, hb.id, fensterVon(hb))
-      : weeklyDone(viewDate, me, hb.id);
+  /* Ein neues Viertel zeigt sich einmal von selbst: die App steht dann beim
+     ersten Aufmachen im Rueckblick statt bei Heute. Einmal, gemerkt im
+     Geraet, nicht im Log. Der Schluessel haengt am Startdatum, damit
+     "Nochmal vier Wochen" wieder von vorn anfaengt. */
+  function rbAutoOffen(){
+    if(!rbSichtbar()) return;
+    var key = "kur.rb." + startDatum() + "." + kurPhase(today());
+    try {
+      if(localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+      ansichtSetzen("rueck");
+    } catch(e){}
   }
 
-  function selbstBandHtml(){
+  /* ---- Heute ------------------------------------------------------- */
+  function heuteHtml(k){
+    var h = [];
+    var liste = k.fokus.concat(k.taeglich);
+
+    if(liste.length){
+      h.push(kartenHtml("Was läuft", liste,
+        '<button class="mehr" data-act="min-open">Favoriten ändern</button>'));
+    } else {
+      h.push('<section class="group"><h2>Was läuft</h2><div class="card">' +
+        '<p class="leise">Noch nichts eingespielt. Im Vorrat liegt alles, was es gibt — ' +
+        'nimm dir eine Kleinigkeit vor, und sie steht ab morgen hier.</p>' +
+        '<button class="mehr" data-act="ort" data-v="vorrat">In den Vorrat</button>' +
+        '</div></section>');
+    }
+
+    h.push(kartenHtml("Immer wieder", wochenZiele()));
+    h.push(selbstHtml());
+    h.push(notizHtml());
+    h.push(andereHtml());
+    return h.join("");
+  }
+
+  function selbstHtml(){
     var picked = get(viewDate, me, "selbst") || [];
-    return bandHtml("selbst", "Das Selbst-Rad", esc("was du berührt hast"),
-      picked.length + "/" + SELBST.length,
-      function(){
-        var a = ['<div class="card selbst"><div class="chips">'];
-        SELBST.forEach(function(x, i){
-          a.push('<button class="chip' + (picked.indexOf(i) >= 0 ? " on" : "") +
-            '" data-act="selbst" data-i="' + i +
-            '" aria-pressed="' + (picked.indexOf(i) >= 0) + '">' + esc(x) + '</button>');
-        });
-        a.push('</div></div>');
-        return a.join("");
-      }, "karte");
+    var h = ['<section class="group"><h2>Das Selbst-Rad<span class="of">' +
+      picked.length + '/' + SELBST.length + '</span></h2><div class="card selbst">' +
+      '<div class="chips">'];
+    SELBST.forEach(function(x, i){
+      h.push('<button class="chip' + (picked.indexOf(i) >= 0 ? " on" : "") +
+        '" data-act="selbst" data-i="' + i +
+        '" aria-pressed="' + (picked.indexOf(i) >= 0) + '">' + esc(x) + '</button>');
+    });
+    h.push('</div></div></section>');
+    return h.join("");
   }
 
-  /* Der Reiter, in dem etwas Neues entsteht. Zwei Angaben genuegen: wie es
+  /* ---- Vorrat ------------------------------------------------------ */
+  function vorratHtml(k){
+    var h = [];
+    h.push('<p class="note vorrat-lead">Alles, was es gibt. Was du dreimal in ' +
+      'vierzehn Tagen tust, wandert nach „Heute“.</p>');
+    if(k.waere.length) h.push(kartenHtml("Wäre schön", k.waere));
+    if(k.nie.length) h.push(kartenHtml("Noch nie dran", k.nie));
+    h.push(neuHtml());
+    return h.join("");
+  }
+
+  /* Der Ort, an dem etwas Neues entsteht. Zwei Angaben genuegen: wie es
      heisst, und wann am Tag es dran ist. Alles andere — Zaehler, Takt,
      Fenster — waere eine Einstellung zu viel fuer etwas, das man in zehn
      Sekunden anlegen koennen soll.
@@ -3397,106 +3459,43 @@
   var neuName = "", neuWann = "tag";
   var WANN = [{id:"morgen", t:"Morgens"}, {id:"tag", t:"Tagsüber"}, {id:"abend", t:"Abends"}];
 
-  function neuBandHtml(){
+  function neuHtml(){
     var eigene = eigeneHabits();
-    return bandHtml("neu", "Etwas Neues", esc("eine eigene Kleinigkeit"),
-      eigene.length ? String(eigene.length) : "",
-      function(){
-        var a = ['<div class="neu">'];
-        a.push('<input id="neuName" maxlength="60" value="' + esc(neuName) +
-          '" placeholder="Was möchtest du dir vornehmen?">');
-        a.push('<div class="v-seg">' + WANN.map(function(w){
-          return '<button class="v-segb' + (neuWann === w.id ? " on" : "") +
-            '" data-act="neu-wann" data-w="' + w.id + '" aria-pressed="' +
-            (neuWann === w.id) + '">' + w.t + '</button>';
-        }).join("") + '</div>');
-        a.push('<button class="min-done" data-act="neu-save">Anlegen</button>');
-        if(eigene.length){
-          a.push('<p class="tr-sub">Deine eigenen:</p>');
-          eigene.forEach(function(hb){
-            a.push('<div class="rb-rz"><span class="k">' + esc(hb.name) + '</span>' +
-              '<button class="v-lnk" data-act="eigen-weg" data-h="' + hb.id +
-              '">löschen</button></div>');
-          });
-        }
-        a.push('</div>');
-        return a.join("");
-      }, "karte");
-  }
-
-  var RB_AB = 12;
-
-  /* ---- Der Reiter als Bauteil --------------------------------------
-     Kopfzeile immer da, Koerper nur wenn offen, und wie man ihn laesst, so
-     bleibt er — im Geraet gemerkt, nicht im Log. Alles, was nicht der
-     heutige Tag ist, wohnt in so einem Reiter: der Rueckblick, die Zahlen,
-     die anderen Leute. Was uebrig bleibt, ist der Tag.
-
-     `neben` und `zahl` sind fertiges HTML, keine Texte — in einem Reiter
-     stehen Gesichter (siehe andereBandHtml). Wer dort Text uebergibt,
-     escaped ihn selbst. */
-  function bandOffen(id, vorgabe){
-    try {
-      var v = localStorage.getItem("kur.band." + id);
-      if(v) return v === "auf";
-    } catch(e){}
-    return !!vorgabe;
-  }
-  function bandSchalten(id, vorgabe){
-    try { localStorage.setItem("kur.band." + id, bandOffen(id, vorgabe) ? "zu" : "auf"); } catch(e){}
-  }
-  /* `art` ist "band" (volle Breite, unter dem Kopf) oder "karte" (im Tag,
-     mit Rand und Schatten wie jede andere Karte). Dieselbe Mechanik, zwei
-     Orte: oben stapeln sich Baender, unten Karten. */
-  function bandHtml(id, titel, neben, zahl, inhalt, art, vorgabe){
-    var offen = bandOffen(id, vorgabe);
-    var h = ['<div class="band' + (art === "karte" ? " band-karte" : "") +
-      (offen ? " offen" : "") + '" data-band="' + id + '">'];
-    h.push('<button class="band-head" data-act="band" data-b="' + id +
-      '" data-vor="' + (vorgabe ? "1" : "") + '" aria-expanded="' + offen + '">' +
-      '<span class="band-ttl">' + esc(titel) + '</span>' +
-      '<span class="band-now">' + (neben || "") + '</span>' +
-      (zahl ? '<span class="band-zahl">' + zahl + '</span>' : "") +
-      '<span class="caret" aria-hidden="true">⌄</span></button>');
-    if(offen) h.push('<div class="band-body">' + inhalt() + '</div>');
+    var h = ['<section class="group"><h2>Etwas Neues' +
+      (eigene.length ? '<span class="of">' + eigene.length + '</span>' : '') +
+      '</h2><div class="card"><div class="neu">'];
+    h.push('<input id="neuName" maxlength="60" value="' + esc(neuName) +
+      '" placeholder="Was möchtest du dir vornehmen?">');
+    h.push('<div class="v-seg">' + WANN.map(function(w){
+      return '<button class="v-segb' + (neuWann === w.id ? " on" : "") +
+        '" data-act="neu-wann" data-w="' + w.id + '" aria-pressed="' +
+        (neuWann === w.id) + '">' + w.t + '</button>';
+    }).join("") + '</div>');
+    h.push('<button class="min-done" data-act="neu-save">Anlegen</button>');
     h.push('</div>');
+    eigene.forEach(function(hb){
+      h.push('<div class="rb-rz eigen"><span class="k">' + esc(hb.name) + '</span>' +
+        '<button class="v-lnk" data-act="eigen-weg" data-h="' + hb.id +
+        '">löschen</button></div>');
+    });
+    h.push('</div></section>');
     return h.join("");
   }
 
-  function rbSichtbar(){
-    if(!me) return false;
-    if(!hasPledged(me) && !hasAnything(me)) return false;
-    var n = dayNumber(today());
-    return n >= RB_AB && n <= PHASEN * PHASE_TAGE;
-  }
-  /* Ein neues Viertel zeigt sich einmal von selbst. Der Schluessel haengt am
-     Startdatum, damit "Nochmal vier Wochen" wieder von vorn anfaengt. */
-  function rbAutoOffen(){
-    var key = "kur.rb." + startDatum() + "." + kurPhase(today());
-    try {
-      if(localStorage.getItem(key)) return;
-      localStorage.setItem(key, "1");
-      localStorage.setItem("kur.band.rueckblick", "auf");
-    } catch(e){}
-  }
-
-  function rueckBandHtml(){
-    if(!rbSichtbar()) return "";
-    rbAutoOffen();
-
-    var t = today(), ph = kurPhase(t);
-    var stands = [], da = 0, tage = 0;
-    for(var i=1; i<=PHASEN; i++){
-      var st = phaseStand(i, me, t);
-      stands.push(st);
-      da += st.da;
-      tage += st.tage;
+  /* ---- Rückblick --------------------------------------------------- */
+  function rueckAnsichtHtml(){
+    var t = today(), h = [];
+    if(rbSichtbar()){
+      var ph = kurPhase(t), stands = [];
+      for(var i=1; i<=PHASEN; i++) stands.push(phaseStand(i, me, t));
+      h.push('<section class="group"><h2>Die Kur<span class="of">' +
+        phaseName(ph) + '</span></h2><div class="card kurblick">' +
+        rbKoerperHtml(stands, ph, t) + '</div></section>');
     }
-    return bandHtml("rueckblick", "Rückblick",
-      esc(phaseName(ph) + " · " + phaseSpanne(ph)),
-      '<span aria-label="' + esc(da + " von " + tage + " Tagen dabei") + '">' +
-        da + '/' + tage + '</span>',
-      function(){ return rbKoerperHtml(stands, ph, t); });
+    h.push(rueckblickHtml());
+    h.push(gemeinsamHtml());
+    h.push(trackerHtml());
+    return h.join("");
   }
 
   function rbKoerperHtml(stands, ph, t){
@@ -3532,14 +3531,6 @@
     h.push('</section>');
 
     h.push('<p class="tr-sub ruhig">Keine Wertung. Nur, was war und was kommt.</p>');
-
-    /* Die gemessenen Karten stehen im selben Reiter und nicht in einem
-       zweiten daneben: "Rückblick" und "Zahlen" waren zwei Namen für
-       dasselbe, und wer zurückschaut, will nicht zwischen zwei Reitern
-       suchen, in welchem die Woche steht. */
-    h.push(rueckblickHtml());
-    h.push(gemeinsamHtml());
-    h.push(trackerHtml());
     return h.join("");
   }
 
@@ -3895,11 +3886,7 @@
       return;
     }
     if(act === "min-open"){ minOpen = true; render(); return; }
-    if(act === "band"){
-      bandSchalten(el.getAttribute("data-b"), el.getAttribute("data-vor") === "1");
-      render();
-      return;
-    }
+    if(act === "ort"){ ansichtSetzen(el.getAttribute("data-v")); render(); return; }
     /* Etwas Neues anlegen. Der getippte Name wird bei jedem Klick im Reiter
        mitgenommen, nicht erst beim Speichern — sonst waere er weg, sobald
        jemand die Tageszeit antippt und neu gerendert wird. */

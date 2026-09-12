@@ -34,19 +34,26 @@ function gerendert() {
   const a = ladeApp(["render", "state", "minSheetHtml", "planSheetHtml", "dom"], {
     // Alles aufgeklappt: die Reiter, die gekuerzten Tagesgruppen und das
     // Selbst-Rad. Sonst prueft der Test das halbe Markup.
-    speicher: {
-      "kur.me": "p1",
-      "kur.band.rueckblick": "auf", "kur.band.andere": "auf",
-      "kur.band.korb-fokus": "auf", "kur.band.korb-taeglich": "auf",
-      "kur.band.korb-waere": "auf", "kur.band.korb-nie": "auf",
-      "kur.band.woche": "auf", "kur.band.selbst": "auf", "kur.band.neu": "auf",
-    },
+    speicher: { "kur.me": "p1" },
     fetch: () => Promise.resolve(antwort({ people, log, settings: {} })),
   });
   return a;
 }
 
 const ruhe = () => new Promise((r) => setTimeout(r, 5));
+
+/* Es gibt drei Orte, und jeder zeigt anderes Markup. Geprueft wird alles —
+   also wird jeder einmal gerendert und aneinandergehaengt. */
+async function markupAllerOrte(a) {
+  await ruhe();
+  const raus = [];
+  ["heute", "vorrat", "rueck"].forEach((ort) => {
+    a.dom.speicher.set("kur.ansicht", ort);
+    a.render();
+    raus.push(a.dom.elemente.get("root").innerHTML);
+  });
+  return raus.join("\n");
+}
 
 /** Alle offenen Tags in Reihenfolge, grob aber ausreichend fuer unser Markup. */
 function tags(html) {
@@ -66,8 +73,7 @@ const BEDIENBAR = (t) =>
 
 test("Kein Bedienelement steckt in einem anderen", async () => {
   const a = gerendert();
-  await ruhe();
-  const html = a.dom.elemente.get("root").innerHTML;
+  const html = await markupAllerOrte(a);
   assert.ok(html.length > 2000, "es wurde ueberhaupt etwas gerendert");
 
   const stapel = [];
@@ -89,8 +95,7 @@ test("Kein Bedienelement steckt in einem anderen", async () => {
 
 test("Heatmap-Zellen haben einen Namen, nicht nur einen Tooltip", async () => {
   const a = gerendert();
-  await ruhe();
-  const html = a.dom.elemente.get("root").innerHTML;
+  const html = await markupAllerOrte(a);
   const zellen = tags(html).filter((t) => !t.zu && /class="hm-cell(?![-a-z])/.test(t.attr));
   assert.ok(zellen.length > 30, "Heatmap ist da (" + zellen.length + " Zellen)");
   const ohne = zellen.filter((t) => t.name === "button" && !/aria-label="/.test(t.attr));
@@ -99,10 +104,9 @@ test("Heatmap-Zellen haben einen Namen, nicht nur einen Tooltip", async () => {
 
 test("Umschalter sagen, ob sie an sind", async () => {
   const a = gerendert();
-  await ruhe();
   // Das Auswahl-Blatt haengt an minOpen und kommt im normalen Render nicht vor;
   // dafuer wird es hier direkt gebaut.
-  const html = a.dom.elemente.get("root").innerHTML + a.minSheetHtml();
+  const html = (await markupAllerOrte(a)) + a.minSheetHtml();
   for (const klasse of ["chip", "min-chip", "row-main"]) {
     const stuecke = tags(html).filter(
       (t) => !t.zu && new RegExp('class="' + klasse + '(?![-a-z])').test(t.attr)
@@ -115,8 +119,7 @@ test("Umschalter sagen, ob sie an sind", async () => {
 
 test("Was nur einen Tooltip hatte, hat jetzt auch einen Namen", async () => {
   const a = gerendert();
-  await ruhe();
-  const html = a.dom.elemente.get("root").innerHTML;
+  const html = await markupAllerOrte(a);
   // Ketten-Punkte und Nacht-Balken: title allein ist auf dem Handy unsichtbar.
   const kette = /<div class="chain"[^>]*aria-label="/.test(html);
   assert.ok(kette, "die Kette beschreibt sich als Ganzes");

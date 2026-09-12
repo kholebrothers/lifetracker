@@ -115,57 +115,30 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 
 /* ---------------------------------------------------------------
-   Reiter — die Bänder unter dem Kopf
+   Die drei Orte
 
-   Alles, was nicht der heutige Tag ist, wohnt in einem Reiter: der
-   Rückblick, die Zahlen, die anderen Leute. Sie hängen am Kopf, scrollen
-   aber mit — der Kopf bleibt schmal und klebt oben. Zugeklappt ist ein
-   Reiter eine Zeile; gestapelt sind es drei, und darunter fängt der Tag an.
+   Eine Leiste statt neun Klappbereichen. Sie klebt unter dem Kopf, damit
+   der Wechsel immer einen Daumen weit weg ist.
    --------------------------------------------------------------- */
-.band{background:var(--bg-2);border-bottom:1px solid var(--line)}
-.band-head{
-  width:100%;max-width:640px;margin:0 auto;
-  display:flex;align-items:center;gap:10px;
-  padding:0 14px;min-height:46px;text-align:left;
+.orte{
+  position:sticky;top:0;z-index:15;
+  display:flex;gap:4px;padding:6px;margin:-2px 0 0;
+  background:var(--surface-2);border-radius:999px;
 }
-.band-ttl{font-family:Fraunces,Georgia,serif;font-size:15.5px;font-weight:600;flex:0 0 auto}
-.band-now{
-  flex:1;min-width:0;font-size:12px;color:var(--muted);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  display:flex;align-items:center;
+.ort{
+  flex:1;min-width:0;padding:9px 6px;border-radius:999px;
+  font-size:14px;font-weight:600;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:background .18s ease,color .18s ease;
 }
-.band-zahl{font-size:13px;font-weight:700;color:var(--muted);
-  font-variant-numeric:tabular-nums;flex:0 0 auto}
-.band-head .caret{color:var(--muted);transition:transform .2s ease;flex:0 0 auto}
-.band-head[aria-expanded="true"] .caret{transform:rotate(180deg)}
-/* Ein offener Reiter setzt sich vom zugeklappten ab, sonst weiß man beim
-   Scrollen nicht, wessen Inhalt man gerade liest. */
-.band.offen{background:var(--bg)}
-.band.offen .band-ttl{color:var(--ink)}
-
-.band-body{
-  max-width:640px;margin:0 auto;
-  padding:2px 14px 14px;
-  display:flex;flex-direction:column;gap:15px;
+.ort.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.ort-n{
+  font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;
+  color:var(--muted);background:var(--surface-3);
+  padding:1px 6px;border-radius:999px;
 }
-/* Karten, die aus dem Tag in einen Reiter gezogen sind, bringen ihre
-   Überschrift mit — im Reiter darf sie enger stehen. */
-.band-body .group{gap:0}
-.band-body .others-box{border:0}
-
-/* Dieselbe Mechanik als Karte: die Körbe im Tag. Oben stapeln sich Bänder
-   über die volle Breite, unten stehen Karten mit Rand und Schatten. */
-.band-karte{
-  background:var(--surface);border:0;border-radius:var(--r);
-  box-shadow:var(--shadow);overflow:hidden;
-}
-.band-karte .band-head{padding:0 16px;min-height:54px}
-.band-karte .band-ttl{font-size:16.5px}
-.band-karte .band-body{padding:0;gap:0;max-width:none}
-.band-karte.offen{background:var(--surface)}
-/* Die erste Zeile bekommt ihren Strich zurück — sie grenzt hier an die
-   Kopfzeile, nicht an den Kartenrand. */
-.band-karte .band-body > .row:first-child{border-top:1px solid var(--line)}
+.ort.on .ort-n{background:var(--surface-2)}
+.vorrat-lead{margin:-6px 0 -6px;text-align:left;font-style:italic}
 
 /* Ein Knopf am Fuß einer Karte. Kein Häkchen, und er sieht auch nicht so aus. */
 .mehr{
@@ -173,13 +146,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   padding:13px 16px;font-size:13.5px;color:var(--muted);
   border-top:1px solid var(--line);
 }
+.card > .mehr:first-child{border-top:0}
 .mehr:active{background:var(--surface-2)}
 .leise{margin:0;padding:14px 16px;font-size:13.5px;color:var(--muted);
-  font-style:italic;line-height:1.5;border-top:1px solid var(--line)}
+  font-style:italic;line-height:1.5}
 
 /* Etwas Neues anlegen */
-.neu{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;
-  border-top:1px solid var(--line)}
+.neu{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px}
 .neu input{
   font:inherit;color:var(--ink);background:var(--surface-2);
   border:1.5px solid var(--line);border-radius:var(--r-sm);
@@ -187,43 +160,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .neu input:focus-visible{border-color:var(--sage);outline:none}
 .neu .min-done{align-self:flex-start;width:auto;padding-left:28px;padding-right:28px}
-.neu .rb-rz{padding-top:2px}
-.band-karte .selbst{box-shadow:none;border-radius:0;border-top:1px solid var(--line)}
-.rb-teil{display:flex;flex-direction:column;gap:5px}
-.rb-teil h3{
-  margin:0;font-family:Karla,sans-serif;font-size:11px;font-weight:700;
-  letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
-  display:flex;align-items:baseline;gap:7px;
-}
-.rb-teil h3 small{font-weight:400;letter-spacing:.04em;text-transform:none;font-size:11px;opacity:.85}
-
-/* Die vier Viertel. Der Maßstab sind sieben Tage, nicht der beste Block. */
-.rb-phasen{display:flex;align-items:flex-end;gap:8px;height:74px;margin:4px 0 2px}
-.rb-ph{flex:1;display:flex;flex-direction:column;align-items:center;
-  justify-content:flex-end;gap:4px;height:100%}
-.rb-wert{font-size:11px;font-weight:700;color:var(--muted);
-  font-variant-numeric:tabular-nums;line-height:1}
-.rb-stab{width:100%;border-radius:6px 6px 0 0;background:var(--surface-2)}
-.rb-ph.kommt .rb-stab{background:none;border:1px dashed var(--line);border-bottom:0}
-.rb-ph.jetzt .rb-lbl,.rb-ph.jetzt .rb-wert{color:var(--ink)}
-.rb-lbl{font-size:9.5px;color:var(--muted);letter-spacing:.04em}
-
-.rb-ziel{display:flex;align-items:baseline;gap:9px;font-size:14px;padding-top:2px}
-.rb-ziel .k{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rb-ziel .v{font-variant-numeric:tabular-nums;font-weight:700;flex:0 0 auto}
-.rb-ziel .v small{font-weight:400;color:var(--muted);font-size:12px}
-.rb-ziel .rest{font-size:11.5px;color:var(--muted);flex:0 0 auto}
-.rb-ziel.voll .v{color:var(--sage)}
-
-/* Die Ernte ist der Herbst der Kur: warm, und das einzige, was im Band die
-   Farbe wechselt. */
-.rb-teil.ernte h3{color:var(--yolk)}
-.rb-rz b{color:var(--ink);font-weight:600}
-
-.rb-rot{display:flex;flex-direction:column;gap:6px;margin-top:2px}
-.rb-rz{display:flex;align-items:baseline;gap:9px;font-size:13px;line-height:1.45}
-.rb-rz .k{flex:1;min-width:0;color:var(--muted);text-wrap:pretty}
-.rb-btns{display:flex;flex-wrap:wrap;gap:8px}
+.rb-rz.eigen{padding:11px 16px;border-top:1px solid var(--line);font-size:14px}
+.rb-rz.eigen .k{color:var(--ink)}
 
 /* ---------------------------------------------------------------
    Personenwahl (Blatt von unten)
@@ -838,7 +776,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .notiz textarea:focus{outline:none}
 .notiz textarea::placeholder{color:var(--muted);opacity:.65}
-.rueck{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}
+.rueck,.kurblick{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}
 .tr-sub.ruhig{margin-top:8px;font-style:italic;opacity:.75}
 
 /* Die Form der Woche — dieselben Balken wie bei den Naechten, nur flacher

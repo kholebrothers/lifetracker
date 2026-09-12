@@ -39,8 +39,15 @@ function app(kurtag, bau, opt) {
   if (opt.favoriten) settings.p1.minimum = { wert: opt.favoriten, ab: start };
   if (opt.eigene) settings.p1.eigene = { wert: JSON.stringify(opt.eigene), ab: start };
 
+  // Beim Wechsel in ein neues Kurviertel springt die App einmal von selbst
+  // in den Rückblick. Diese Tests wollen den Sprung nicht — Marke gesetzt.
+  const viertel = Math.min(4, Math.ceil(kurtag / 7));
   return ladeApp(RAUS, {
-    speicher: { "kur.me": "p1", ...(opt.speicher || {}) },
+    speicher: {
+      "kur.me": "p1",
+      ["kur.rb." + start + "." + viertel]: "1",
+      ...(opt.speicher || {}),
+    },
     fetch: () => Promise.resolve(antwort({
       people: [{ id: "p1", name: "Kim", created_at: 0 }], log, settings,
     })),
@@ -60,9 +67,10 @@ test("Am Anfang liegt alles in „Noch nie dran“ — das ist der Vorrat, kein 
 
   a.render();
   const h = a.dom.elemente.get("root").innerHTML;
-  const korb = h.slice(h.indexOf('data-band="korb-nie"'));
-  assert.ok(/^[\s\S]*?aria-expanded="true"/.test(korb),
-    "und er geht von selbst auf, solange sonst nichts dasteht");
+  assert.ok(/Noch nichts eingespielt/.test(h),
+    "Heute sagt, dass noch nichts läuft");
+  assert.ok(/data-act="ort" data-v="vorrat"/.test(h),
+    "und schickt einen in den Vorrat, wo alles liegt");
 });
 
 test("Drei Mal in vierzehn Tagen macht etwas täglich", async () => {
@@ -110,7 +118,7 @@ test("Jede Kleinigkeit liegt in genau einem Korb", async () => {
 });
 
 test("Eine eigene Kleinigkeit zählt wie jede andere", async () => {
-  const a = app(20, () => ({ beeren: true }), { speicher: { "kur.band.korb-nie": "auf" } });
+  const a = app(20, () => ({ beeren: true }), { speicher: { "kur.ansicht": "vorrat" } });
   await ruhe();
   const neu = a.eigeneAnlegen("Gitarre, zehn Minuten", "abend");
   assert.ok(neu && /^e/.test(neu.id), "sie bekommt eine eigene id: " + (neu && neu.id));
@@ -151,15 +159,26 @@ test("Kaputte eigene Einträge werfen die App nicht um", async () => {
   assert.ok(a.dom.elemente.get("root").innerHTML.length > 0, "gerendert wird trotzdem");
 });
 
-test("Ein Reiter merkt sich, wie man ihn gelassen hat", async () => {
-  const a = app(20, () => ({ beeren: true }),
-    { speicher: { "kur.band.korb-nie": "auf", "kur.band.korb-fokus": "zu" } });
+test("Die App merkt sich, an welchem Ort man war", async () => {
+  const a = app(20, () => ({ beeren: true }), { speicher: { "kur.ansicht": "vorrat" } });
   await ruhe();
   a.render();
   const h = a.dom.elemente.get("root").innerHTML;
-  const teil = (id) => h.slice(h.indexOf('data-band="' + id + '"'));
-  assert.ok(/^[\s\S]{0,200}aria-expanded="true"/.test(teil("korb-nie")),
-    "aufgeklappt bleibt aufgeklappt");
-  assert.ok(/^[\s\S]{0,200}aria-expanded="false"/.test(teil("korb-fokus")),
-    "und zugeklappt bleibt zu, auch wenn er sonst von selbst offen stünde");
+  assert.ok(/Alles, was es gibt/.test(h), "der Vorrat steht offen da");
+  assert.ok(/class="ort on" data-act="ort" data-v="vorrat"/.test(h),
+    "und die Leiste zeigt, wo man ist");
+  assert.ok(!/Das Selbst-Rad/.test(h), "Heute steht solange nicht im Weg");
+});
+
+test("Ein Tipp wechselt den Ort", async () => {
+  const a = app(20, () => ({ beeren: true }));
+  await ruhe();
+  a.render();
+  const el = (v) => ({ getAttribute: (k) => ({ "data-act": "ort", "data-v": v })[k] ?? null });
+  const tippen = (v) => {
+    a.dom.elemente.get("root").feuere("click", { target: { closest: () => el(v) } });
+    return a.dom.elemente.get("root").innerHTML;
+  };
+  assert.ok(/Alles, was es gibt/.test(tippen("vorrat")), "in den Vorrat");
+  assert.ok(/Das Selbst-Rad/.test(tippen("heute")), "und zurück");
 });

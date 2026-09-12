@@ -35,9 +35,10 @@ function app(kurtag, bau, opt) {
   const settings = { p1: { start: { wert: start, ab: start } } };
   if (opt.favoriten) settings.p1.minimum = { wert: opt.favoriten, ab: start };
 
-  const speicher = { "kur.me": "p1" };
-  // Das Band geht bei jedem neuen Viertel einmal von selbst auf. Wer das
-  // nicht pruefen will, setzt die Marke vorher — sonst steht es offen da.
+  // Der Rückblick ist einer von drei Orten; geprüft wird er, also steht die
+  // App dort. Beim Wechsel in ein neues Viertel springt sie von selbst
+  // dorthin — wer das nicht prüfen will, setzt die Marke vorher.
+  const speicher = { "kur.me": "p1", "kur.ansicht": opt.ort || "rueck" };
   if (opt.schonGesehen) {
     const viertel = Math.min(4, Math.ceil(kurtag / 7));
     speicher["kur.rb." + start + "." + viertel] = "1";
@@ -73,32 +74,33 @@ function klick(a, act, mehr) {
 
 const voll = () => ({ wasser: true, lesen: true });
 
-/** Der Rückblick-Reiter — es gibt inzwischen mehrere Reiter auf der Seite,
-    und die Körbe unten benutzen dieselben Klassen. Geprüft wird deshalb nur
-    das Stück vom Rückblick bis zum nächsten Reiter. */
-const REITER = 'data-band="rueckblick"';
-const reiter = (h) => h.includes(REITER);
-function rbTeil(h) {
-  const i = h.indexOf(REITER);
-  if (i < 0) return "";
-  const j = h.indexOf('data-band="', i + REITER.length);
-  return j < 0 ? h.slice(i) : h.slice(i, j);
-}
+/** Die Karte „Die Kur“ im Ort Rückblick. Daneben stehen dort die Wochenkarte,
+    der gemeinsame Lauf und das Gemessene — geprüft wird nur die Kur. */
 const rbKoerper = (h) => {
-  const m = /<div class="band-body">([\s\S]*)$/.exec(rbTeil(h));
-  return m ? m[1] : "";
+  const i = h.indexOf('<div class="card kurblick">');
+  if (i < 0) return "";
+  const j = h.indexOf('<section class="group">', i);
+  return j < 0 ? h.slice(i) : h.slice(i, j);
 };
+const reiter = (h) => !!rbKoerper(h);
 
 test("Vor der Mitte der Kur gibt es das Band noch nicht", async () => {
   const h = await html(11, voll);
   assert.ok(!reiter(h), "an Tag 11 steht kein Rückblick");
 });
 
-test("Ab Tag 12 steht es unter dem Kopf — und zwar dort, nicht im Inhalt", async () => {
+test("Ab Tag 12 steht die Kur im Rückblick, und der Ort ist von überall erreichbar", async () => {
   const h = await html(12, voll);
-  assert.ok(reiter(h), "an Tag 12 ist es da");
-  assert.ok(h.indexOf(REITER) > h.indexOf("</header>"), "es steht hinter dem Kopf");
-  assert.ok(h.indexOf(REITER) < h.indexOf('<div class="wrap">'), "und vor dem Inhalt");
+  assert.ok(reiter(h), "an Tag 12 ist sie da");
+  const leiste = /<div class="orte"[\s\S]*?<\/div>/.exec(h);
+  assert.ok(leiste, "die Leiste steht da");
+  assert.deepStrictEqual([...leiste[0].matchAll(/data-v="(\w+)"/g)].map((m) => m[1]),
+    ["heute", "vorrat", "rueck"], "drei Orte, Heute zuerst");
+
+  // Auch von Heute aus führt ein Tipp hin.
+  const vonHeute = await html(12, voll, { ort: "heute", schonGesehen: true });
+  assert.ok(!reiter(vonHeute), "dort steht die Kur nicht im Weg");
+  assert.ok(/data-v="rueck"/.test(vonHeute), "der Weg dorthin schon");
 });
 
 test("Nach Tag 28 ist die Kur vorbei und das Band weg", async () => {
@@ -106,29 +108,32 @@ test("Nach Tag 28 ist die Kur vorbei und das Band weg", async () => {
   assert.ok(!reiter(h), "danach übernimmt der Abschluss");
 });
 
-test("Ein neues Viertel zeigt sich einmal von selbst, danach bleibt es zu", async () => {
-  const offen = await html(15, voll);
-  assert.ok(rbKoerper(offen), "der Sprung in das dritte Viertel klappt es auf");
+test("Ein neues Viertel zeigt sich einmal von selbst, danach nicht mehr", async () => {
+  // Ohne Marke steht die App im Rückblick, auch wenn sie bei Heute stand.
+  const hin = await html(15, voll, { ort: "heute" });
+  assert.ok(rbKoerper(hin), "der Sprung in das dritte Viertel führt hin");
 
-  const zu = await html(15, voll, { schonGesehen: true });
-  assert.ok(reiter(zu) && !rbKoerper(zu), "beim zweiten Mal steht es zu");
+  const bleibt = await html(15, voll, { ort: "heute", schonGesehen: true });
+  assert.ok(!rbKoerper(bleibt), "beim zweiten Mal bleibt man, wo man war");
 });
 
-test("Zugeklappt sagt es, in welchem Viertel die Kur steht und wie viele Tage stehen", async () => {
+test("Die Karte sagt, in welchem Viertel die Kur steht", async () => {
   // Elf von fünfzehn Tagen dabei: die ersten vier leer, der Rest voll.
   const h = await html(15, (i) => (i < 4 ? null : voll()), { schonGesehen: true });
-  const kopf = /<button class="band-head"[\s\S]*?<\/button>/.exec(h);
-  assert.ok(kopf, "die Kopfzeile steht");
-  assert.ok(/Dritte Woche/.test(kopf[0]), "das laufende Viertel steht da");
-  assert.ok(/Tag 15–21/.test(kopf[0]), "mit seiner Spanne");
-  assert.ok(/>11\/15</.test(kopf[0]), "und die Tage, an denen jemand dabei war");
+  const kopf = /<h2>Die Kur[\s\S]*?<\/h2>/.exec(h);
+  assert.ok(kopf, "die Überschrift steht");
+  assert.ok(/Dritte Woche/.test(kopf[0]), "das laufende Viertel steht daneben");
+  const koerper = rbKoerper(h);
+  assert.ok(/Tag 15–21/.test(koerper), "mit seiner Spanne");
+  assert.ok(/Dritte Woche: 1 von 7/.test(koerper),
+    "und wie viele Tage des laufenden Viertels stehen");
 });
 
-test("Ein Klick klappt es auf und wieder zu", async () => {
-  const { a, html: zu } = await gestartet(15, voll, { schonGesehen: true });
-  assert.ok(!rbKoerper(zu));
-  assert.ok(rbKoerper(klick(a, "band", { "data-b": "rueckblick" })), "auf");
-  assert.ok(!rbKoerper(klick(a, "band", { "data-b": "rueckblick" })), "und zu");
+test("Ein Tipp führt hin und wieder zurück", async () => {
+  const { a, html: heute } = await gestartet(15, voll, { ort: "heute", schonGesehen: true });
+  assert.ok(!rbKoerper(heute));
+  assert.ok(rbKoerper(klick(a, "ort", { "data-v": "rueck" })), "hin");
+  assert.ok(!rbKoerper(klick(a, "ort", { "data-v": "heute" })), "und zurück");
 });
 
 test("Aufgeklappt zeigt es die vier Viertel, nicht sieben Tage", async () => {
@@ -174,8 +179,8 @@ test("Was diese Woche stillag, darf abgelegt werden — und verschwindet nur aus
   assert.deepStrictEqual(a.minimum("p1"), ["wasser"], "aus den Favoriten ist sie raus");
   // Verschwunden ist sie trotzdem nicht: sie rutscht aus dem Fokus in den
   // Korb, in den sie nach ihrer Häufigkeit gehört.
-  const auf = klick(a, "band", { "data-b": "korb-nie" });
-  assert.ok(/Meditation/.test(auf), "aufgeklappt steht sie in ihrem Korb");
+  const auf = klick(a, "ort", { "data-v": "vorrat" });
+  assert.ok(/Meditation/.test(auf), "im Vorrat steht sie weiter");
 });
 
 test("Was noch nie dastand, darf einziehen — solange Platz ist", async () => {

@@ -213,31 +213,28 @@ Kein Erwartungsdruck. Nichts erreichen müssen."). Mitten in einer
 Rückblickzeile sprengen sie die Zeile, deshalb gibt es daneben ein kurzes
 `kurz` — die `id` und der lange Name bleiben, wie sie sind.
 
-## Die Reiter unter dem Kopf
+## Die drei Orte
 
-Alles, was nicht der heutige Tag ist, wohnt **ab Tag 12** in einem
-zugeklappten Reiter unter dem Kopf. Es gibt drei, und sie sehen alle gleich
-aus — Kopfzeile mit Titel, einer Nebenangabe, einer Zahl und einem Pfeil;
-Körper nur, wenn er offen ist. Gebaut werden sie von `bandHtml(id, titel,
-neben, zahl, inhalt)`; `neben` und `zahl` sind fertiges HTML, weil im Reiter
-„Die anderen" Gesichter stehen.
+Die App hatte eine Weile neun Klappbereiche untereinander — Rückblick, Zahlen,
+die vier Körbe, „Immer wieder", das Selbst-Rad, „Etwas Neues", die anderen.
+Jeder einzelne war richtig; zusammen waren sie eine Ziehharmonika, in der man
+erst aufmachen muss, um zu sehen, ob etwas drin ist.
 
-| Reiter | was drin ist |
-| --- | --- |
-| **Rückblick** | die Kur als Ganzes, die Wochenkarte, der gemeinsame Lauf samt Heatmap, was automatisch gemessen wird |
-| **Die anderen** | wer sonst noch dabei ist, mit Zuwinken |
+Es gibt deshalb **eine Umschaltleiste mit drei Orten**, direkt über dem Inhalt
+und klebend, damit der Wechsel immer einen Daumen weit weg ist. Innerhalb eines
+Ortes klappt nichts mehr: alles steht offen da, in denselben Karten wie im Rest
+der App.
 
-Es gab kurz einen zweiten Reiter „Zahlen" neben dem Rückblick. Das waren zwei
-Namen für dasselbe: wer zurückschaut, will nicht zwischen zwei Reitern suchen,
-in welchem die Woche steht. Sie sind jetzt einer.
+| Ort | was dort steht | Zahl in der Leiste |
+| --- | --- | --- |
+| **Heute** | was läuft, „Immer wieder", das Selbst-Rad, der Satz zum Tag, die anderen | erledigt / gesamt |
+| **Vorrat** | „Wäre schön", „Noch nie dran", „Etwas Neues" | wie viel noch daliegt |
+| **Rückblick** | die Kur, die Woche, Gemeinsam, Automatisch | — |
 
-Wie man einen Reiter lässt, so bleibt er: `localStorage`, `kur.band.<id>`,
-nicht im Log. Vor Tag 12 gibt es den Rückblick nicht — dann stehen dieselben
-Karten im Tag, wo sie immer standen.
-
-Unten im Tag steht dieselbe Mechanik als **Karte** (`art:"karte"`): die Körbe,
-„Immer wieder", das Selbst-Rad und „Etwas Neues". Oben stapeln sich Bänder
-über die volle Breite, unten Karten mit Rand und Schatten.
+Die Kette und der Vorsatz stehen **über** der Leiste: sie gelten an jedem Ort.
+Welcher Ort zuletzt offen war, merkt sich das Gerät (`kur.ansicht`) — wer in
+den Vorrat geht, will dort meist noch etwas tun. Beim Wechsel in ein neues
+Kurviertel steht die App beim ersten Aufmachen einmal im Rückblick.
 
 ## Die Körbe
 
@@ -247,36 +244,36 @@ etwas nachschlagen will, nutzlos, wenn man wissen will, wo man steht.
 Fünfundzwanzig Zeilen in drei Kästen sehen alle gleich wichtig aus, und keine
 sagt, ob sie läuft.
 
-Sortiert wird deshalb nach der **Rolle, die etwas gerade spielt** — vier
-Körbe, jeder ein Reiter:
+Sortiert wird deshalb nach der **Rolle, die etwas gerade spielt** — vier Körbe,
+verteilt auf zwei Orte:
 
-| Korb | wer darin liegt | Vorgabe |
+| Korb | wer darin liegt | Ort |
 | --- | --- | --- |
-| **Im Fokus** | Favoriten und der laufende Vorsatz | offen |
-| **Täglich** | an ≥ 3 der letzten 14 Tage dagewesen | offen |
-| **Wäre schön** | in der Kur schon dagewesen, aber noch nicht eingespielt | zu |
-| **Noch nie dran** | nie dagewesen — ausprobieren oder ausmisten | zu |
+| **Im Fokus** | Favoriten und der laufende Vorsatz | Heute, als „Was läuft" |
+| **Täglich** | an ≥ 3 der letzten 14 Tage dagewesen | Heute, als „Was läuft" |
+| **Wäre schön** | in der Kur schon dagewesen, aber noch nicht eingespielt | Vorrat |
+| **Noch nie dran** | nie dagewesen — ausprobieren oder ausmisten | Vorrat |
 
 Jede Kleinigkeit liegt in **genau einem** Korb, und sie wandern von allein: was
-man dreimal tut, rutscht nach oben. Die Oberfläche erzählt damit denselben Weg,
-den die Kur meint.
+man dreimal tut, rutscht nach oben — und damit von „Vorrat" nach „Heute". Die
+Oberfläche erzählt denselben Weg, den die Kur meint.
 
 Vierzehn Tage sind die Schwelle, weil kürzere Fenster die Liste von Tag zu Tag
 flackern lassen — und eine Oberfläche, die jeden Morgen anders aussieht, ist
 das Gegenteil von Routine.
 
-Am ersten Tag liegt alles in „Noch nie dran". Das ist kein Mangel, das ist der
-Vorrat: der Korb geht dann von selbst auf, man klappt ihn durch und fängt an.
-Deshalb braucht der Anfang auch keine zweite Oberfläche.
+Am ersten Tag ist „Heute" leer und alles liegt im Vorrat. Das ist kein Mangel,
+das ist der Vorrat: „Was läuft" sagt es und schickt einen mit einem Knopf
+hinüber. Deshalb braucht der Anfang keine zweite Oberfläche.
 
-„Immer wieder" bleibt daneben ein eigener Reiter: seine drei Zeilen haben einen
-Takt und ein Fenster, und das gehört nicht in eine Sortierung nach Täglichkeit.
+„Immer wieder" steht daneben in Heute: seine drei Zeilen haben einen Takt und
+ein Fenster, und das gehört nicht in eine Sortierung nach Täglichkeit.
 
 ## Etwas Neues
 
 Die Kur bringt 25 Tageskleinigkeiten mit. Was fehlt, ist das, was nur diese
-Person betrifft — und das lässt sich nicht vorher wissen. Im Reiter „Etwas
-Neues" genügen zwei Angaben: wie es heißt, und wann am Tag es dran ist. Alles
+Person betrifft — und das lässt sich nicht vorher wissen. Im Vorrat, unter „Etwas
+Neues", genügen zwei Angaben: wie es heißt, und wann am Tag es dran ist. Alles
 andere — Zähler, Takt, Fenster — wäre eine Einstellung zu viel für etwas, das
 man in zehn Sekunden anlegen können soll.
 
@@ -297,12 +294,14 @@ mehr auflösen kann.
 
 ## Der Rückblick
 
-Der Wochenrückblick zählt sieben Tage. Was fehlte, war die Kur als Ganzes:
-**ab Tag 12** beantwortet der erste Reiter drei Fragen.
+Der Wochenrückblick zählt sieben Tage. Was fehlte, war die Kur als Ganzes: **ab
+Tag 12** steht im Ort „Rückblick" ganz oben die Karte „Die Kur" und beantwortet
+drei Fragen.
+
 Der Zeitpunkt ist die Mitte — davor liegt zu wenig hinter einem, als dass sich
-ein Muster zeigt, danach ändert eine Entscheidung zu wenig. Nach Tag 28 sind
-die Reiter weg; dort übernimmt die Abschlusskarte, und der Tag zeigt wieder
-alles.
+ein Muster zeigt, danach ändert eine Entscheidung zu wenig. Nach Tag 28 fällt
+die Karte weg; dort übernimmt die Abschlusskarte. Die Woche, Gemeinsam und
+Automatisch stehen im Rückblick unabhängig davon, vom ersten Tag an.
 
 Es rechnet in **Vierteln der Kur**: vier Blöcke zu sieben Tagen, gezählt ab dem
 eigenen Startdatum (`kurPhase`, `phaseVon`, `phaseStand`). Das ist der einzige
@@ -362,12 +361,13 @@ verschwindet nie: sie steht weiter in ihrer Gruppe und ist jederzeit wieder
 anzuhaken. Gespeichert wird in derselben Einstellung wie bisher (`minimum`), es
 gibt also keinen zweiten Ort für dieselbe Sache.
 
-### Er geht einmal von selbst auf
+### Er zeigt sich einmal von selbst
 
-Beim Wechsel in ein neues Viertel klappt der Rückblick einmal auf — einmal,
-gemerkt in `localStorage` unter `kur.rb.<start>.<viertel>`, nicht im Log. Wer
-ihn zuklappt, hat ihn zu. Der Schlüssel hängt am Startdatum, damit „Nochmal
-vier Wochen" wieder von vorn anfängt.
+Beim Wechsel in ein neues Viertel steht die App beim ersten Aufmachen im
+Rückblick statt bei Heute — einmal, gemerkt in `localStorage` unter
+`kur.rb.<start>.<viertel>`, nicht im Log. Wer weitergeht, ist weiter. Der
+Schlüssel hängt am Startdatum, damit „Nochmal vier Wochen" wieder von vorn
+anfängt.
 
 Namen, die im Tagesbogen ganze Sätze sind, sprengen mitten in einer
 Rückblickzeile die Zeile. Dafür gibt es neben dem Namen ein kurzes `kurz` —
@@ -732,7 +732,7 @@ Wahrheit mehr los ist — genau das ist beim Nachmessen einmal passiert.
 
 Alles steht oben in `public/app.js` in `GROUPS` und `SELBST` — das ist der
 Vorrat, den jede Person mitbekommt. Wer nur für sich etwas hinzufügen will,
-braucht den Code nicht: dafür gibt es den Reiter „Etwas Neues". Ein Eintrag ist
+braucht den Code nicht: dafür gibt es im Vorrat „Etwas Neues". Ein Eintrag ist
 entweder ein Häkchen (nichts weiter angeben), ein Zähler
 (`type:"count", target:2`) oder ein Häkchen mit Takt.
 
