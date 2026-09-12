@@ -20,6 +20,10 @@ function stand(name, fetchFake, extras, flashFake) {
     "  setItem: function(k,v){ this._[k] = String(v); },\n" +
     "  removeItem: function(k){ delete this._[k]; } };\n" +
     (extras || "") +
+    funktion("hol") + "\n" +
+    funktion("merk") + "\n" +
+    funktion("vergiss") + "\n" +
+    funktion("holJson") + "\n" +
     funktion("fertig") + "\n" +
     funktion("fehlerText") + "\n" +
     funktion("warteLesen") + "\n" +

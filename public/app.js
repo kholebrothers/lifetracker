@@ -4,14 +4,14 @@
   /* ==================================================================
      Das Programm
      ================================================================== */
-  /* Stufe 0 des Vorsatzes: nichts muss. Hiess einmal "Zwangsverbot" — der
-     Scherz stand in Kapitaelchen ueber einem Satz, der das Gegenteil
-     ausstrahlt. Die id bleibt "kein-druck": der Name hat sich geaendert, die
-     Daten nicht. */
+  /* Der kleinste Eintrag des Tages: nichts muss. Hiess einmal "Zwangsverbot"
+     — der Scherz stand in Kapitaelchen ueber einem Satz, der das Gegenteil
+     ausstrahlt, und danach eine Weile "Stufe 0 des Vorsatzes". Die id bleibt
+     "kein-druck": die Namen haben sich geaendert, die Daten nicht. */
   var NICHTS = {id:"kein-druck", kurz:"Nichts muss",
     name:"Kein Anspruch. Kein Erwartungsdruck. Nichts erreichen müssen."};
 
-  /* Der zweite Weg, einen Vorsatz einzuloesen: nicht geschafft, aber
+  /* Der zweite Weg, einen Tag einzuloesen: nicht geschafft, aber
      hingeschaut. Ein Haekchen wie jedes andere — es steht in dailyHabits(),
      also zaehlt der Tag ueber den ganz normalen Weg und dabei() braucht keine
      Sonderregel. Genau daran ist das alte "Minimum" gescheitert: es hat Tage
@@ -88,8 +88,6 @@
   var START = "2026-08-28";
   var HEAT_DAYS = 90;
 
-  var FLAME = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
-    '<path d="M12 2s1.2 3.2-1.4 5.9C8 10.6 6 12.4 6 15a6 6 0 0 0 12 0c0-2.2-1.1-3.7-2-5-.5 1-1.2 1.6-2 1.6 1-3.6-1-8-2-9.6z"/></svg>';
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 12.5 9.5 18 20 6.5"/></svg>';
 
   /* ==================================================================
@@ -142,6 +140,40 @@
   }
 
   /* ==================================================================
+     Das Gedaechtnis des Geraets
+
+     Alles, was nur dieses Telefon angeht: wer hier angemeldet ist, welcher
+     Reiter zuletzt offen stand, welche Effekte schon vorkamen, wie oft die
+     Katze gestreichelt wurde. Es liegt im localStorage, und der kann jederzeit
+     werfen — im privaten Fenster, bei vollem Speicher, wenn jemand Seitendaten
+     sperrt. Deshalb stand jeder einzelne Zugriff in seinem eigenen try/catch:
+     achtundzwanzigmal dasselbe Geruest um eine Zeile herum.
+
+     Es sind jetzt vier Funktionen, und sie werfen nie. Faellt der Speicher
+     aus, liest die App ihre Standardwerte und schreibt ins Leere — sie laeuft
+     dann ohne Gedaechtnis weiter. Das ist richtig so: nichts hiervon ist ein
+     Nutzdatum, die liegen alle in D1.
+     ================================================================== */
+  function hol(key, standard){
+    try {
+      var v = localStorage.getItem(key);
+      return v === null ? standard : v;
+    } catch(e){ return standard; }
+  }
+  function merk(key, wert){
+    try { localStorage.setItem(key, wert); } catch(e){}
+  }
+  function vergiss(key){
+    try { localStorage.removeItem(key); } catch(e){}
+  }
+  /* Dasselbe fuer das, was als JSON darin liegt. Kaputtes JSON zaehlt wie kein
+     Eintrag: dann gilt der Standard. */
+  function holJson(key, standard){
+    try { return JSON.parse(localStorage.getItem(key)) || standard; }
+    catch(e){ return standard; }
+  }
+
+  /* ==================================================================
      Zustand
      ================================================================== */
   var state = {people:[], log:{}, settings:{}};
@@ -166,7 +198,7 @@
   var sheetOpen = false, catStarted = false, minOpen = false;
   var flashOnce = {};
 
-  try { me = localStorage.getItem("kur.me"); } catch(e){}
+  me = hol("kur.me", null);
 
   var root = document.getElementById("root");
 
@@ -205,11 +237,9 @@
     var t = parse(s).getTime() + 12*3600000;
     return Math.floor((t - MOND0) / 86400000 / (MOND/4));
   }
-  /* Die Phasen als Bilder, in der Reihenfolge des Monats. Der Rest von vier:
+  /* Die Phasen in der Reihenfolge des Monats. Der Rest von vier:
      0 Neumond, 1 zunehmend, 2 Vollmond, 3 abnehmend. */
-  var MONDBILD = ["🌑","🌓","🌕","🌗"];
   var MONDNAME = ["Neumond","zunehmend","Vollmond","abnehmend"];
-  function mondBild(s){ var i = ((mondPhase(s) % 4) + 4) % 4; return MONDBILD[i]; }
   function mondName(s){ var i = ((mondPhase(s) % 4) + 4) % 4; return MONDNAME[i]; }
 
   /* In wie vielen der letzten n Mondphasen stand dieser Eintrag mindestens
@@ -457,16 +487,6 @@
     return fensterDates(date, fensterVon(habitById(hid)))
       .filter(function(d){ return !!get(d,pid,hid); }).length;
   }
-  function groupDone(g, date, pid){
-    var n = 0;
-    g.habits.forEach(function(h){
-      var v = get(date,pid,h.id);
-      if(h.type === "count"){ if(v >= h.target) n++; }
-      else if(v) n++;
-    });
-    return n;
-  }
-
   /* ---- Serien ------------------------------------------------------
      Der laufende Tag zählt erst, wenn etwas drin steht — sonst stünde
      die Serie jeden Morgen um 0 Uhr auf null. */
@@ -781,16 +801,12 @@
   var WARTE = "kur.warte", WARTE_MAX = 200;
 
   function warteLesen(){
-    try {
-      var l = JSON.parse(localStorage.getItem(WARTE) || "[]");
-      return Array.isArray(l) ? l : [];
-    } catch(e){ return []; }
+    var l = holJson(WARTE, []);
+    return Array.isArray(l) ? l : [];
   }
   function warteSchreiben(liste){
-    try {
-      if(liste.length) localStorage.setItem(WARTE, JSON.stringify(liste.slice(-WARTE_MAX)));
-      else localStorage.removeItem(WARTE);
-    } catch(e){}
+    if(liste.length) merk(WARTE, JSON.stringify(liste.slice(-WARTE_MAX)));
+    else vergiss(WARTE);
   }
   /* Derselbe Haken zweimal ergibt einen Auftrag, nicht zwei — es zaehlt der
      letzte Stand, nicht der Weg dorthin. */
@@ -893,7 +909,7 @@
       return r.json().then(function(p){
         state.people.push(p);
         me = p.id;
-        try { localStorage.setItem("kur.me", me); } catch(e){}
+        merk("kur.me", me);
         sheetOpen = false;
         render();
         flash("Willkommen, " + p.name + " 👋", false, 3000);
@@ -1069,8 +1085,7 @@
     }}
   ];
 
-  var gesehen = {};
-  try { gesehen = JSON.parse(localStorage.getItem("kur.fx") || "{}") || {}; } catch(e){}
+  var gesehen = holJson("kur.fx", {});
 
   /* Waehlt bis zu "wie viele" Effekte, die gerade erlaubt sind. */
   function effektWahl(wieViele, kontext){
@@ -1095,7 +1110,7 @@
       gesehen[e2.id] = (gesehen[e2.id] || 0) + 1;
       raus.push(e2);
     }
-    try { localStorage.setItem("kur.fx", JSON.stringify(gesehen)); } catch(e){}
+    merk("kur.fx", JSON.stringify(gesehen));
     return raus;
   }
 
@@ -1253,7 +1268,6 @@
     return (v && typeof v === "object" && !Array.isArray(v)) ? v : null;
   }
   function minuteOfDay(d){ return d.getHours()*60 + d.getMinutes(); }
-  function clock(m){ return Math.floor(m/60)%24 + ":" + pad(m%60); }
   function span(m){
     if(m < 60) return m + " min";
     var h = Math.floor(m/60), r = m%60;
@@ -1302,8 +1316,7 @@
     /* Wie lange war zwischen dem letzten Lebenszeichen und jetzt nichts?
        Das ist die Offline-Zeit — nachts eben der Schlaf. */
     function luecke(){
-      var vorher = 0;
-      try { vorher = +localStorage.getItem("kur.app.zuletzt") || 0; } catch(e){}
+      var vorher = +hol("kur.app.zuletzt", 0) || 0;
       merken();
       if(!vorher) return;
       var min = Math.round((Date.now() - vorher) / 60000);
@@ -1314,7 +1327,7 @@
       dirty = true;
     }
     function merken(){
-      try { localStorage.setItem("kur.app.zuletzt", Date.now()); } catch(e){}
+      merk("kur.app.zuletzt", Date.now());
     }
 
     function geoeffnet(){
@@ -1560,8 +1573,8 @@
     var aktPose = "sit";
     var uhr0 = 0, letzteZeit = 0;
     var pos = {x:24, y:0}, timer = null, sayTimer = null, poseTimer = null;
-    var pets = 0, awake = true, lastPoke = Date.now(), lastSay = 0;
-    try { pets = +localStorage.getItem("kur.cat.pets") || 0; } catch(e){}
+    var pets, awake = true, lastPoke = Date.now(), lastSay = 0;
+    pets = +hol("kur.cat.pets", 0) || 0;
     if(pets >= 10) el.classList.add("has-bow");
 
     function band(){
@@ -1815,8 +1828,7 @@
 
     /* Was oft gehoert wurde, kommt seltener. Der Zaehler steht im
        localStorage, ueberlebt also die vier Wochen. */
-    var gehoert = {}, zuletzt = [];
-    try { gehoert = JSON.parse(localStorage.getItem("kur.cat.gehoert") || "{}") || {}; } catch(e){}
+    var gehoert = holJson("kur.cat.gehoert", {}), zuletzt = [];
 
     function ctx(){
       var t = today();
@@ -1866,7 +1878,7 @@
       gehoert[id] = (gehoert[id] || 0) + 1;
       zuletzt.push(id);
       if(zuletzt.length > 10) zuletzt.shift();
-      try { localStorage.setItem("kur.cat.gehoert", JSON.stringify(gehoert)); } catch(e){}
+      merk("kur.cat.gehoert", JSON.stringify(gehoert));
       return fuelle(kand[treffer].e.t, c);
     }
 
@@ -2186,7 +2198,7 @@
     /* ---- Streicheln ---------------------------------------------- */
     function streicheln(){
       pets++;
-      try { localStorage.setItem("kur.cat.pets", pets); } catch(e){}
+      merk("kur.cat.pets", pets);
       if(pets === 10) el.classList.add("has-bow");
       lastPoke = Date.now();
       buzz(6);
@@ -2304,14 +2316,14 @@
      niemand raeumte ihn je weg. Einmal beim Start durchgehen und die Reste
      entfernen — danach ist "kur.stups" der einzige. */
   (function aufraeumen(){
+    var weg = [];
     try {
-      var weg = [];
       for(var i=0;i<localStorage.length;i++){
         var k = localStorage.key(i);
         if(k && k.indexOf("kur.stups.") === 0) weg.push(k);
       }
-      weg.forEach(function(k){ localStorage.removeItem(k); });
     } catch(e){}
+    weg.forEach(vergiss);
   })();
 
   /* Hat mir heute jemand zugewinkt? Einmal zeigen, dann Ruhe. */
@@ -2322,10 +2334,8 @@
     // Ein Schluessel mit dem Datum darin, nicht einer je Tag: sonst waechst
     // localStorage mit jedem Zuwinken um einen Eintrag, der nie wieder
     // gelesen wird.
-    try {
-      if(localStorage.getItem("kur.stups") === t) return;
-      localStorage.setItem("kur.stups", t);
-    } catch(e){}
+    if(hol("kur.stups") === t) return;
+    merk("kur.stups", t);
     setTimeout(function(){
       cat.say(von + " hat dir zugewinkt.", 5000);
     }, 2500);
@@ -2334,10 +2344,9 @@
   function maybeGreet(){
     if(!me || !loaded) return;
     var t = today(), key = "kur.seen." + me;
-    var last = null;
-    try { last = localStorage.getItem(key); } catch(e){}
+    var last = hol(key, null);
     if(last === t) return;
-    try { localStorage.setItem(key, t); } catch(e){}
+    merk(key, t);
     if(!last) return;                 // beim allerersten Öffnen kein Trara
     greet(t, last);
   }
@@ -2382,10 +2391,11 @@
   /* ==================================================================
      Anzeige
      ================================================================== */
-  /* Der Kopf ist ein Stueck: Titelzeile, Lauf und Vorsatz.
+  /* Der Kopf ist ein Stueck: Titelzeile, Lauf und Reiter.
 
      Sie standen einmal als drei Bloecke untereinander — die Titelzeile klebte
-     oben, darunter kam die Heldenkarte, darunter die Vorsatzkarte. Drei
+     oben, darunter kam die Heldenkarte, darunter die Vorsatzkarte (die es
+     nicht mehr gibt; an ihrer Stelle stehen heute die Reiter). Drei
      Raender, drei Schatten, drei Abstaende fuer eine einzige Aussage: wo
      stehst du gerade. Jetzt ist es eine Flaeche mit drei Zeilen darin.
 
@@ -2486,7 +2496,7 @@
     }
     h.push('</div>');
 
-    /* Lauf und Vorsatz gehoeren in den Kopf — aber erst, wenn jemand da ist
+    /* Lauf und Reiter gehoeren in den Kopf — aber erst, wenn jemand da ist
        und unterschrieben hat. Auf der Personenwahl und vor der Unterschrift
        bleibt der Kopf die Titelzeile. */
     var imKopf = me && (hasPledged(me) || hasAnything(me));
@@ -2527,8 +2537,7 @@
 
     h.push(abschlussHtml());
 
-    /* Ein Ort nach dem anderen. Die Kette und der Vorsatz stehen darüber:
-       sie gelten überall. */
+    /* Ein Ort nach dem anderen. Der Kopf steht darüber: er gilt überall. */
     rbAutoOffen();
     h.push(ansichtHtml(k));
     var wo = ansicht();
@@ -2723,7 +2732,7 @@
   function abschlussHtml(){
     var t = today(), tag = dayNumber(t);
     if(tag < 28) return "";
-    try { if(localStorage.getItem("kur.ende." + startDatum()) === "weg") return ""; } catch(e){}
+    if(hol("kur.ende." + startDatum()) === "weg") return "";
 
     var start = startDatum(), da = 0, premieren = 0, gesehen = {};
     for(var i=0;i<28;i++){
@@ -2986,12 +2995,13 @@
      steht. Fuenfundzwanzig Zeilen in drei Kaesten sehen alle gleich wichtig
      aus, und keine sagt, ob sie laeuft.
 
-     Sortiert wird deshalb nach der Rolle, die etwas im Leben gerade spielt:
+     Sortiert wird deshalb nach der Rolle, die etwas im Leben gerade spielt.
+     Vier Koerbe — links, wie `koerbe()` sie nennt, rechts, wo sie stehen:
 
-       Im Fokus      was du dir vorgenommen hast — Favoriten und Vorsatz
-       Täglich       was laeuft: an drei der letzten vierzehn Tage dagewesen
-       Wäre schön    angefangen, aber noch nicht eingespielt
-       Noch nie dran nie dagewesen — ausprobieren oder ausmisten
+       fokus     vorgenommen                        Kopf, unter "Favoriten"
+       taeglich  an drei der letzten vierzehn Tage   Kopf, unter "Favoriten"
+       waere     angefangen, noch nicht eingespielt  Kopf, unter "Gern"
+       nie       nie dagewesen                       Tag, "Noch nie dran"
 
      Jede Kleinigkeit liegt in genau einem Korb, und sie wandern von allein:
      was man dreimal tut, rutscht nach oben. Die Oberflaeche erzaehlt damit
@@ -3001,20 +3011,10 @@
      zu Tag flackern lassen — und eine Oberflaeche, die jeden Morgen anders
      aussieht, ist das Gegenteil von Routine.
 
-     Am ersten Tag liegt alles in "Noch nie dran". Das ist kein Mangel, das
-     ist der Vorrat: man klappt ihn auf und faengt an. Deshalb braucht es
-     auch keine zweite Oberflaeche fuer den Anfang. */
+     Am ersten Tag liegt alles in "nie". Das ist kein Mangel, das ist der
+     Vorrat: man faengt darin an. Deshalb braucht der Anfang auch keine
+     zweite Oberflaeche. */
   var ROUTINE_TAGE = 14, ROUTINE_MAL = 3;
-  var KOERBE = [
-    {id:"fokus", titel:"Im Fokus", neben:"vorgenommen",
-     leer:"Noch nichts vorgenommen. Such dir bis zu drei Kleinigkeiten aus, die oben stehen sollen."},
-    {id:"taeglich", titel:"Täglich", neben:"läuft",
-     leer:"Noch nichts eingespielt. Was an drei der letzten vierzehn Tage dastand, steht hier."},
-    {id:"waere", titel:"Wäre schön", neben:"angefangen",
-     leer:"Nichts angefangen, was noch wartet."},
-    {id:"nie", titel:"Noch nie dran", neben:"ausprobieren oder ausmisten",
-     leer:"Alles war schon einmal dran."}
-  ];
 
   /* Wer wohin gehoert. Einmal je Render gerechnet — jede Frage kostet
      vierzehn Tage mal fuenfundzwanzig Kleinigkeiten, und der Tag fragt
@@ -3058,9 +3058,9 @@
 
      Eine Reihe Knoepfe, einer ist an. Es gab davon drei Bauarten, die
      dasselbe taten und sich in nichts einig waren: die Orte oben, der
-     Stufenregler im Vorsatz, die Segmente im Vorsatzbogen und beim Anlegen.
-     Wer zwei davon untereinander sah, sah zweimal dasselbe Ding und musste
-     raten, welches wofuer zustaendig ist.
+     Stufenregler im Vorsatz und die Segmente beim Anlegen. Wer zwei davon
+     untereinander sah, sah zweimal dasselbe Ding und musste raten, welches
+     wofuer zustaendig ist.
 
      Jetzt ist es ein Bauteil mit zwei Gewichten:
 
@@ -3091,50 +3091,65 @@
   }
 
   /* ==================================================================
-     Drei Ansichten
+     Reiter
+
+     Eine Wahlzeile, die sich merkt, worauf sie stand. Es gab davon drei —
+     die Orte, die Reiter im Kopf, die Markierungen — und jede brachte ihr
+     eigenes Paar aus Lesen und Schreiben mit, ihren eigenen Standardwert und
+     ihre eigene Schleife ueber die Liste. Dreimal dasselbe, dreimal anders
+     geschrieben.
+
+     Es ist jetzt eins. `reiter` liest und nimmt den Wert nur, wenn er zu den
+     angebotenen passt — was sonst im Speicher steht, kann die App nicht in
+     einen Zustand bringen, den es nicht gibt. `reiterHtml` zeichnet dieselbe
+     Liste, aus der auch gelesen wird: eine Ansicht kann nicht mehr
+     verschwinden, ohne dass ihr Speicherwert mitverschwindet.
+     ================================================================== */
+  function reiter(key, liste){
+    var v = hol(key), i;
+    for(i=0; i<liste.length; i++) if(liste[i].v === v) return v;
+    return liste[0].v;
+  }
+  function reiterHtml(act, liste, aktiv, zahl, art, label){
+    return wahlHtml(act, liste.map(function(a){
+      return {v:a.v, t:a.t, n:(zahl && zahl[a.v]) || ""};
+    }), aktiv, art, label);
+  }
+  /* Ein Zaehler "3/7" — steht nur da, wenn es etwas zu zaehlen gibt. */
+  function standVon(liste){
+    return liste.length ? liste.filter(getanHeute).length + "/" + liste.length : "";
+  }
+
+  /* ==================================================================
+     Zwei Orte
 
      Die Koerbe, "Immer wieder", das Selbst-Rad, "Etwas Neues", die anderen
      Leute und der Rueckblick waren neun Klappbereiche untereinander. Jeder
      einzelne war richtig; zusammen waren sie eine Ziehharmonika, in der man
      erst aufmachen muss, um zu sehen, ob etwas drin ist.
 
-     Es gibt deshalb eine einzige Umschaltleiste mit drei Orten. Innerhalb
-     eines Ortes klappt nichts mehr — alles steht offen da, in denselben
-     Karten wie im Rest der App.
+     Es gibt deshalb eine einzige Umschaltleiste. Innerhalb eines Ortes klappt
+     nichts mehr — alles steht offen da, in denselben Karten wie im Rest der
+     App.
 
-       Heute      was jetzt zu tun ist: die Kleinigkeiten, die laufen, der
-                  Takt, das Selbst-Rad, der Satz zum Tag, die anderen
-       Vorrat     was noch nicht laeuft und was man anlegen kann
-       Rückblick  was war
+       Der Tag    was es ausser dem Kopf noch gibt: der Takt, was nie dran
+                  war, der Ort fuer Neues, die anderen
+       Der Bogen  was war
 
-     Ein Tipp statt neun. Welcher Ort zuletzt offen war, merkt sich das
-     Geraet — wer in den Vorrat geht, will meist noch etwas dort tun. */
-  /* Zwei Orte. "Vorrat" war ein dritter, solange die Kleinigkeiten, die
-     laufen, im Tag standen — jetzt stehen sie im Kopf, und was uebrig ist,
-     ist der Vorrat selbst: er ist der Tag geworden. */
+     "Vorrat" war einmal ein dritter Ort, solange die Kleinigkeiten, die
+     laufen, im Tag standen. Jetzt stehen sie im Kopf, und was uebrig blieb,
+     ist der Vorrat selbst: er ist der Tag geworden.
+
+     Welcher Ort zuletzt offen war, merkt sich das Geraet. */
   var ANSICHTEN = [
-    {id:"heute", t:"Der Tag"},
-    {id:"rueck", t:"Der Bogen"}
+    {v:"heute", t:"Der Tag"},
+    {v:"rueck", t:"Der Bogen"}
   ];
-  function ansicht(){
-    try {
-      if(localStorage.getItem("kur.ansicht") === "rueck") return "rueck";
-    } catch(e){}
-    return "heute";
-  }
-  function ansichtSetzen(v){
-    try { localStorage.setItem("kur.ansicht", v); } catch(e){}
-  }
+  function ansicht(){ return reiter("kur.ansicht", ANSICHTEN); }
+  function ansichtSetzen(v){ merk("kur.ansicht", v); }
   function ansichtHtml(k){
-    var zahl = {heute:(k.nie.length ? String(k.nie.length) : ""), rueck:""};
-    return wahlHtml("ort", ANSICHTEN.map(function(a){
-      return {v:a.id, t:a.t, n:zahl[a.id]};
-    }), ansicht(), "haupt", "Wo du hinschaust");
-  }
-  function heuteZahl(k){
-    var liste = k.fokus.concat(k.taeglich);
-    if(!liste.length) return "";
-    return liste.filter(getanHeute).length + "/" + liste.length;
+    return reiterHtml("ort", ANSICHTEN, ansicht(),
+      {heute:(k.nie.length ? String(k.nie.length) : "")}, "haupt", "Wo du hinschaust");
   }
 
   /* Eine Karte voller Zeilen. Dieselbe Form wie ueberall sonst in der App —
@@ -3168,11 +3183,9 @@
   function rbAutoOffen(){
     if(!rbSichtbar()) return;
     var key = "kur.rb." + startDatum() + "." + kurPhase(today());
-    try {
-      if(localStorage.getItem(key)) return;
-      localStorage.setItem(key, "1");
-      ansichtSetzen("rueck");
-    } catch(e){}
+    if(hol(key)) return;
+    merk(key, "1");
+    ansichtSetzen("rueck");
   }
 
   /* ==================================================================
@@ -3196,31 +3209,18 @@
     {v:"fav",  t:"Favoriten"},
     {v:"gern", t:"Gern"}
   ];
-  function kopfTeil(){
-    try {
-      var v = localStorage.getItem("kur.kopf");
-      if(v === "fav" || v === "gern") return v;
-    } catch(e){}
-    return "da";
-  }
-  function kopfTeilSetzen(v){
-    try { localStorage.setItem("kur.kopf", v); } catch(e){}
-  }
+  function kopfTeil(){ return reiter("kur.kopf", KOPFTEILE); }
+  function kopfTeilSetzen(v){ merk("kur.kopf", v); }
 
   function kopfKoerperHtml(k){
     var teil = kopfTeil(), heute = viewDate === today();
     var lauf = k.fokus.concat(k.taeglich);
-    var zahl = {
-      da: "",
-      fav: lauf.length ? lauf.filter(getanHeute).length + "/" + lauf.length : "",
-      gern: k.waere.length ? String(k.waere.length) : ""
-    };
 
     var h = ['<section class="kopf-teil teil-' + teil + (heute ? "" : " alt") + '">'];
     /* An alten Tagen gibt es nichts einzustellen — dort steht, was war. */
-    if(heute) h.push(wahlHtml("kopfteil", KOPFTEILE.map(function(a){
-      return {v:a.v, t:a.t, n:zahl[a.v]};
-    }), teil, "fein", "Was hier steht"));
+    if(heute) h.push(reiterHtml("kopfteil", KOPFTEILE, teil,
+      {fav:standVon(lauf), gern:(k.waere.length ? String(k.waere.length) : "")},
+      "fein", "Was hier steht"));
 
     if(!heute || teil === "da") h.push(checkinHtml());
     else if(teil === "fav") h.push(kopfListeHtml(lauf,
@@ -3269,10 +3269,10 @@
      Ort und eine andere Frage. */
   var SELBST_MAX = 2;
   function markenOffen(){
-    try { return localStorage.getItem("kur.marken") === "auf"; } catch(e){ return false; }
+    return hol("kur.marken") === "auf";
   }
   function markenSchalten(){
-    try { localStorage.setItem("kur.marken", markenOffen() ? "zu" : "auf"); } catch(e){}
+    merk("kur.marken", markenOffen() ? "zu" : "auf");
   }
   function markenHtml(){
     var picked = get(viewDate, me, "selbst") || [];
@@ -3737,7 +3737,7 @@
       return;
     }
     if(act === "ende-weg"){
-      try { localStorage.setItem("kur.ende." + startDatum(), "weg"); } catch(e){}
+      merk("kur.ende." + startDatum(), "weg");
       render();
       return;
     }
@@ -3805,7 +3805,7 @@
 
     if(act === "me"){
       me = el.getAttribute("data-id");
-      try { localStorage.setItem("kur.me", me); } catch(e){}
+      merk("kur.me", me);
       sheetOpen = false;
       render();
       maybeGreet();
@@ -3820,7 +3820,7 @@
     }
     if(act === "unme"){
       me = null;
-      try { localStorage.removeItem("kur.me"); } catch(e){}
+      vergiss("kur.me");
       render();
       return;
     }

@@ -125,7 +125,10 @@ test("Die Reihenfolge der Abschnitte steht fest", () => {
 test("Die Körbe stehen nach Nähe sortiert, nicht nach Tageszeit", () => {
   const app = require("node:fs").readFileSync(
     require("node:path").join(__dirname, "..", "public", "app.js"), "utf8");
-  const ids = [...app.matchAll(/\{id:"(fokus|taeglich|waere|nie)"/g)].map((m) => m[1]);
+  // Die Reihenfolge steht dort, wo sie gilt: in der Ausgabe von koerbe().
+  // Frueher stand sie zusaetzlich in einer Tabelle KOERBE daneben — die war
+  // die einzige Leserin dieses Tests und sonst von niemandem benutzt.
+  const ids = [...app.matchAll(/(fokus|taeglich|waere|nie):\[\]/g)].map((m) => m[1]);
   assert.deepStrictEqual(ids, ["fokus", "taeglich", "waere", "nie"],
     "vom Vorgenommenen zum nie Angefassten");
 });

@@ -67,6 +67,20 @@ Dinge tat, bekam trotzdem „Gestern war frei" zu lesen. Heute zählt jedes
 Häkchen, und die Auswahl sortiert nur noch nach oben. Der Schlüssel heißt
 weiter `minimum`, damit die vorhandenen Zeilen ohne Wanderung passen.
 
+### Was nur das Gerät weiß
+
+Daneben gibt es einen dritten Ort, der nie zum Server geht: den
+`localStorage`. Dort steht, wer an diesem Telefon angemeldet ist, welcher
+Reiter und welcher Ort zuletzt offen standen, welche Effekte schon vorkamen,
+wie oft die Katze gestreichelt wurde — und die Warteschlange der Häkchen, die
+offline gesetzt wurden.
+
+Der Speicher kann jederzeit werfen (privates Fenster, voller Speicher,
+gesperrte Seitendaten). Deshalb geht **jeder** Zugriff durch vier Funktionen,
+die nie werfen: `hol`, `merk`, `vergiss`, `holJson`. Fällt der Speicher aus,
+liest die App ihre Standardwerte und schreibt ins Leere; sie läuft dann ohne
+Gedächtnis weiter. Das ist in Ordnung — nichts davon ist ein Nutzdatum.
+
 ## Der Vorsatz — ausgebaut
 
 Es gab drei Stufen (nichts muss · ein Tag · mehrere Tage), einen
@@ -161,14 +175,14 @@ Titelzeile, Lauf und Vorsatz standen einmal als drei Blöcke untereinander:
 drei Ränder, drei Schatten, drei Abstände für eine einzige Aussage — wo stehst
 du gerade. Sie sind jetzt **eine Fläche mit drei Zeilen** darin:
 
-    Kur  TAG 18/28                          🔥 9   (K)
+    Kur  TAG 18/28                              (K)
     ────────────────────────────────────────────────────
-     9    Der Tag zählt. 9 am Stück.
+     9    Der Tag zählt.
     Tage  2 Kleinigkeiten — alles weitere ist Zugabe.
-    dabei 9 von 13 Tagen      🤝 9 gemeinsam
-    ●●●●●●●●●○○○○
+    dabei
+    ●●●●●●●●●○○○○           9 von 13 Tagen
     ────────────────────────────────────────────────────
-    VORSATZ                                    Tag 2/3
+    ( Ich bin da )  ( Favoriten 2/5 )  ( Gern 3 )
     ☐ Meditation …
 
 Der Kopf **klebt dafür nicht mehr oben** — dazu ist er zu hoch geworden. Beim
@@ -219,15 +233,14 @@ die Wortmarke (17 px) nennt die App, der Lauf (34 px) die Zahl, der Tagessatz
 (19 px) den Stand. Alles andere ist Karla. Ergebnis: **368 → 344 px, 41 %**.
 
 Auf der Personenwahl und vor der Unterschrift bleibt der Kopf die Titelzeile
-allein: Lauf und Vorsatz gibt es dort noch nicht.
+allein: Lauf und Reiter gibt es dort noch nicht.
 
 ## Die Wahlzeile
 
 Eine Reihe Knöpfe, einer ist an. Davon gab es drei Bauarten, die dasselbe
 taten und sich in nichts einig waren: die Orte oben, der Stufenregler im
-Vorsatz, die Segmente im Vorsatzbogen und beim Anlegen. Wer zwei davon
-untereinander sah, sah zweimal dasselbe Ding und musste raten, welches wofür
-zuständig ist.
+Vorsatz und die Segmente beim Anlegen. Wer zwei davon untereinander sah, sah
+zweimal dasselbe Ding und musste raten, welches wofür zuständig ist.
 
 Jetzt ist es ein Bauteil (`wahlHtml(act, opts, aktiv, art, label)`) mit zwei
 Gewichten:
@@ -235,15 +248,20 @@ Gewichten:
 | `art` | Aussehen | Bedeutung | wo |
 | --- | --- | --- | --- |
 | `haupt` | gefüllte Schiene, breit, klebend | „hier wechselst du den Ort" | genau einmal auf der Seite |
-| `leise` | Umrissknöpfe, dürfen umbrechen | „hier stellst du etwas ein" | Vorsatzstufe, Ab-wann, Wie-lang, Tageszeit beim Anlegen, Rückblick-Wahl |
+| `leise` | Umrissknöpfe, dürfen umbrechen | „hier stellst du etwas ein" | die Reiter im Kopf, Tageszeit beim Anlegen |
 
 Sie sehen bewusst **nicht** gleich aus. Eine Schiene ist Navigation, Umrisse
 sind eine Einstellung — vorher standen zwei fast identische Reihen
 übereinander, und der Unterschied war nur zu erraten.
 
-Der Stufenregler steht dafür jetzt **oben** in der Vorsatzkarte, direkt unter
-der Kopfzeile: am Fuß stieß er an die Ortsleiste und las sich als zweite
-Navigation. Oben gehört er auch hin — er sagt, was die Karte darunter zeigt.
+Die Reiterleiste steht dafür **oben** in der Kopfkarte, direkt unter dem Lauf:
+am Fuß stieße sie an die Ortsleiste und läse sich als zweite Navigation. Oben
+gehört sie auch hin — sie sagt, was die Karte darunter zeigt.
+
+Wer die Reiterleiste liest und wer sie schreibt, ist dieselbe Liste:
+`reiter(key, liste)` nimmt aus dem Gerätespeicher nur einen Wert, der in der
+Liste steht, `reiterHtml` zeichnet dieselbe Liste. Eine Ansicht kann damit
+nicht verschwinden, ohne dass ihr Speicherwert mitverschwindet.
 
 ## Die zwei Orte
 
@@ -262,10 +280,10 @@ der App.
 | **Der Tag** | „Immer wieder", „Noch nie dran", „Etwas Neues", die anderen | wie viel noch daliegt |
 | **Rückblick** | eine Seite mit Gefälle: Der Bogen · Was trägt · Abstriche & Kraft · Deine Sätze · Gemeinsam | — |
 
-Die Kette und der Vorsatz stehen **über** der Leiste: sie gelten an jedem Ort.
-Welcher Ort zuletzt offen war, merkt sich das Gerät (`kur.ansicht`) — wer in
-den Vorrat geht, will dort meist noch etwas tun. Beim Wechsel in ein neues
-Kurviertel steht die App beim ersten Aufmachen einmal im Rückblick.
+Der ganze Kopf — Lauf, Kette, Reiter — steht **über** der Leiste: er gilt an
+jedem Ort. Welcher Ort zuletzt offen war, merkt sich das Gerät (`kur.ansicht`).
+Beim Wechsel in ein neues Kurviertel steht die App beim ersten Aufmachen einmal
+im Rückblick.
 
 ## Der Check-in und der freie Tag
 
@@ -318,27 +336,29 @@ etwas nachschlagen will, nutzlos, wenn man wissen will, wo man steht.
 Fünfundzwanzig Zeilen in drei Kästen sehen alle gleich wichtig aus, und keine
 sagt, ob sie läuft.
 
-Sortiert wird deshalb nach der **Rolle, die etwas gerade spielt** — vier Körbe,
-verteilt auf zwei Orte:
+Sortiert wird deshalb nach der **Rolle, die etwas gerade spielt** — vier Körbe.
+Sie heißen im Code so, wie `koerbe()` sie zurückgibt; sichtbar werden sie unter
+den Namen der Stelle, an der sie stehen:
 
-| Korb | wer darin liegt | Ort |
+| Korb | wer darin liegt | wo er auftaucht |
 | --- | --- | --- |
-| **Im Fokus** | Favoriten und der laufende Vorsatz | Heute, als „Was läuft" |
-| **Täglich** | an ≥ 3 der letzten 14 Tage dagewesen | Heute, als „Was läuft" |
-| **Wäre schön** | in der Kur schon dagewesen, aber noch nicht eingespielt | Vorrat |
-| **Noch nie dran** | nie dagewesen — ausprobieren oder ausmisten | Vorrat |
+| `fokus` | die Favoriten | Kopf, Reiter „Favoriten" |
+| `taeglich` | an ≥ 3 der letzten 14 Tage dagewesen | Kopf, Reiter „Favoriten" |
+| `waere` | in der Kur schon dagewesen, aber noch nicht eingespielt | Kopf, Reiter „Gern" |
+| `nie` | nie dagewesen — ausprobieren oder ausmisten | Der Tag, „Noch nie dran" |
 
 Jede Kleinigkeit liegt in **genau einem** Korb, und sie wandern von allein: was
-man dreimal tut, rutscht nach oben — und damit von „Vorrat" nach „Heute". Die
+man dreimal tut, rutscht nach oben — und damit aus dem Tag in den Kopf. Die
 Oberfläche erzählt denselben Weg, den die Kur meint.
 
 Vierzehn Tage sind die Schwelle, weil kürzere Fenster die Liste von Tag zu Tag
 flackern lassen — und eine Oberfläche, die jeden Morgen anders aussieht, ist
 das Gegenteil von Routine.
 
-Am ersten Tag ist „Heute" leer und alles liegt im Vorrat. Das ist kein Mangel,
-das ist der Vorrat: „Was läuft" sagt es und schickt einen mit einem Knopf
-hinüber. Deshalb braucht der Anfang keine zweite Oberfläche.
+Am ersten Tag liegt alles in `nie` — der Kopf ist leer, der Tag voll. Das ist
+kein Mangel, das ist der Vorrat: man fängt darin an, und „Favoriten" schickt
+einen mit einem Knopf zur Auswahl. Deshalb braucht der Anfang keine zweite
+Oberfläche.
 
 „Immer wieder" steht daneben im Tag: seine drei Zeilen haben einen Takt und
 ein Fenster, und das gehört nicht in eine Sortierung nach Täglichkeit.

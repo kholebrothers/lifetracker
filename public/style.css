@@ -128,7 +128,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    dieselben Knöpfe in einer Karte. */
 .top-vor .wahl.fein{gap:5px;padding-bottom:10px;margin-bottom:0}
 .top-vor .wahl.fein .wahl-b{padding:6px 12px;font-size:13px}
-.top-vor .v-eyebrow{margin-bottom:-2px}
 .top .mark{
   /* Die Wortmarke ist der kleinste der drei Serifenauftritte: sie nennt die
      App, der Lauf nennt die Zahl, der Tagessatz nennt den Stand. Drei Rollen,
@@ -142,12 +141,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .top .mark .day{font-family:Karla,sans-serif;font-size:12px;font-weight:700;color:var(--muted);
   letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;
   min-width:0;overflow:hidden;text-overflow:ellipsis}
-.top .flame{
-  display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;
-  color:var(--flame);font-variant-numeric:tabular-nums;
-  padding:5px 11px;border-radius:999px;background:color-mix(in oklab,var(--flame) 12%,transparent);
-}
-.top .flame svg{width:15px;height:15px}
 /* Der Ring trägt die Personenfarbe, die Initialen bleiben weiß. Vorher lief
    beides über `color`: die Zeile setzte es inline auf die Personenfarbe, und
    die Initialen standen unsichtbar auf gleichfarbigem Grund. */
@@ -215,8 +208,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   background:color-mix(in oklab,var(--v,var(--sage)) 14%,var(--surface));
 }
 .wahl.fein .wahl-n{background:var(--surface-2);color:var(--muted)}
-
-.vorrat-lead{margin:-6px 0 -6px;text-align:left;font-style:italic}
 
 /* Ein Knopf am Fuß einer Karte. Kein Häkchen, und er sieht auch nicht so aus. */
 .mehr{
@@ -361,12 +352,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .hero .sub > span:first-child{text-wrap:pretty}
 .hero .sub .sieben{white-space:nowrap}
-.hero .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
-.hero .chip-s{
-  font-size:12px;padding:4px 9px;border-radius:999px;background:var(--surface-2);
-  color:var(--muted);display:flex;align-items:center;gap:4px;
-}
-.hero .chip-s b{color:var(--ink);font-variant-numeric:tabular-nums}
 .hero.blitz::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(circle at 22% 50%, color-mix(in oklab,var(--sage) 35%,transparent), transparent 62%);
@@ -375,13 +360,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @keyframes blitz{from{opacity:.9}to{opacity:0}}
 
 /* ---------------------------------------------------------------
-   Der Vorsatz
+   Der Kopf
 
-   Eine Karte, drei Stufen. Die Farbe folgt der Stufe: Stufe 0 ist
-   beerenfarben — "nichts muss" ist das Herz dieser App, nicht ihre
-   Vorstufe. Ab Stufe 1 wird es salbeigruen, die Farbe der gesetzten
-   Haken. Gesteuert wird das ueber eine einzige Variable, damit die
-   Regeln darunter von der Stufe nichts wissen muessen.
+   Eine Karte mit drei Reitern darin. Die Farbe hängt am Reiter: beim
+   Check-in ist sie beerenfarben — „nichts muss" ist das Herz dieser App —,
+   sonst salbeigrün, die Farbe der gesetzten Haken. Gesteuert wird das über
+   eine einzige Variable, damit die Regeln darunter vom Reiter nichts wissen
+   müssen.
+
+   Die Karte hieß einmal „Der Vorsatz" und trug seinen Stufenregler. Der
+   Vorsatz ist ausgebaut; was von ihm blieb, ist die Fläche — und der
+   Präfix `v-` an den Zeilen, die darin wohnen.
    --------------------------------------------------------------- */
 .kopf-teil{
   --v:var(--sage);
@@ -391,18 +380,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   display:flex;flex-direction:column;gap:8px;
 }
 .kopf-teil.teil-da{--v:var(--berry)}
-.v-eyebrow{
-  display:flex;align-items:center;gap:8px;
-  font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--v);font-weight:700;
-}
-.v-von{
-  margin-left:auto;letter-spacing:.04em;font-variant-numeric:tabular-nums;
-  color:var(--muted);font-weight:600;
-}
-
-/* Stufe 0: derselbe Eintrag wie eh und je (id "kein-druck"), nur ohne
-   eigene Karte drumherum. */
+/* Der Check-in: derselbe Eintrag wie eh und je (id "kein-druck"), nur ohne
+   eigene Karte drumherum. Er spricht Karla, nicht Fraunces — im Kopf standen
+   sonst vier Serifengrößen übereinander: Wortmarke, Lauf, Tagessatz und hier.
+   Drei Rollen, drei Größen sind genug. */
 .v-nichts{
   display:flex;align-items:center;gap:14px;width:100%;text-align:left;
   min-height:var(--tap);background:none;border:0;margin:0;padding:2px 0 4px;
@@ -412,8 +393,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    Ausnahme daneben, nicht ein zweiter Schritt darunter. */
 .v-da{display:flex;align-items:center;gap:10px}
 .v-da .v-nichts{flex:1;min-width:0}
-/* Karla statt Fraunces: im Kopf standen sonst vier Serifengrößen
-   nebeneinander — Wortmarke, Lauf, Tagessatz und hier. Drei genügen. */
+.v-nichts .t{
+  flex:1;min-width:0;font-size:14px;font-weight:400;
+  line-height:1.35;text-wrap:pretty;color:var(--muted);
+}
+.v-nichts .check{border-color:color-mix(in oklab,var(--v) 50%,var(--line))}
+.v-nichts.done .check{background:var(--v);border-color:var(--v)}
+.v-nichts.done .t{opacity:.6}
 .v-nichts .t b{display:block;font-size:15.5px;
   font-weight:700;color:var(--ink);line-height:1.25}
 .v-nichts .t span{display:block;font-size:12.5px;line-height:1.4;margin-top:2px}
@@ -433,7 +419,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    noch nicht eingelebt ist. Zeilen im Kopf tragen keinen Kartenrand — die
    Fläche ist schon eine Karte. */
 .kopf-liste{margin:0 -2px}
-.kopf-liste .row{padding-left:0;padding-right:0;min-height:46px}
+/* Ohne Kartenrand und ohne die seitliche Polsterung — die bringt hier schon
+   die Karte mit. */
+.kopf-teil .row{padding-left:0;padding-right:0;min-height:46px}
 .kopf-liste .row:first-child{border-top:0}
 .kopf-liste .row .name .n{font-size:15px}
 .kopf-teil .mehr{margin:0 -14px -12px;padding-left:14px;padding-right:14px;
@@ -455,68 +443,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .befinden textarea:focus-visible{border-color:var(--v);outline:none}
 
-/* Der Check-in spricht Karla. Im Kopf standen sonst vier Serifengrößen
-   übereinander — Wortmarke, Lauf, Tagessatz und hier; drei Rollen, drei
-   Größen sind genug, und die vierte hat nur Gewicht gemacht. */
-.v-nichts .t{
-  flex:1;min-width:0;font-size:14px;font-weight:400;
-  line-height:1.35;text-wrap:pretty;color:var(--muted);
-}
-.v-nichts .check{border-color:color-mix(in oklab,var(--v) 50%,var(--line))}
-.v-nichts.done .check{background:var(--v);border-color:var(--v)}
-.v-nichts.done .t{opacity:.6}
-
-.v-name{
-  font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600;
-  line-height:1.25;text-wrap:balance;
-}
-.v-plan,.v-anlauf{font-size:13px;line-height:1.45;color:var(--v);font-style:italic}
-.v-anlauf{
-  border-left:2px solid color-mix(in oklab,var(--v) 40%,var(--line));
-  padding-left:10px;
-}
-.v-sub{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
-.v-frag{
-  font-size:13px;line-height:1.5;color:var(--muted);
-  border-top:1px dashed var(--line);padding-top:9px;
-}
-.v-frag b{color:var(--ink)}
-.v-notiz{
-  font-size:13.5px;line-height:1.5;background:var(--surface-2);
-  border-radius:var(--r-sm);padding:9px 11px;
-}
-/* Die Zeile ist dieselbe wie ueberall — nur ohne Kartenrand und ohne die
-   seitliche Polsterung, die hier die Karte schon mitbringt. */
-.kopf-teil .row{border-top:0;padding-left:0;padding-right:0}
-.v-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.v-go{
-  background:var(--ink);color:var(--bg);border-radius:11px;
-  padding:10px 15px;font-size:14px;font-weight:700;
-}
-.v-go.mehr{background:var(--sage)}
 .v-lnk{
   background:none;border:0;padding:8px 2px;font:inherit;font-size:12.5px;
   color:var(--muted);text-decoration:underline;text-underline-offset:3px;
   cursor:pointer;
 }
 
-/* Der Waehler. Er steht immer da, in jeder Tageszeit — deshalb muss er
-   leise sein: eine Zeile Kleingedrucktes, kein Aufruf. */
-/* Der Regler steht unter der Kopfzeile und trennt sich von ihr mit einer
-   Linie, nicht mit Abstand — er gehört zur Karte, nicht zwischen sie und
-   die nächste. */
+/* Die Reiterleiste trennt sich von dem, was sie steuert, mit einer Linie
+   statt mit Abstand — sie gehört zur Karte, nicht zwischen sie und die
+   nächste. */
 .kopf-teil .wahl.fein{
   padding-bottom:9px;margin-bottom:2px;
   border-bottom:1px solid color-mix(in oklab,var(--v) 22%,var(--line));
 }
-
-.v-feld{display:flex;flex-direction:column;gap:5px}
-.v-feld > span{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.35}
-.v-feld textarea,.rucksheet textarea{
-  width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);
-  padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);resize:none;
-}
-.v-feld textarea:focus-visible{border-color:var(--sage);outline:none}
 
 /* ---------------------------------------------------------------
    Gruppen & Zeilen
@@ -606,13 +545,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .weekly.voll .wk .fw{opacity:.55}
 
 /* ---------------------------------------------------------------
-   Selbst-Rad
+   Die Chips des Selbst-Rads
+
+   Die Karte mit elf Fragen gibt es nicht mehr; die Chips leben als
+   Markierungen unter dem Check-in weiter (siehe .marken).
    --------------------------------------------------------------- */
-.selbst{padding:16px}
-.selbst .lead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.selbst .lead .t{font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600}
-.selbst .lead .c{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-.selbst .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .chip{
   padding:9px 13px;border-radius:999px;border:1.5px solid var(--line);
   font-size:13.5px;color:var(--muted);background:var(--surface);
@@ -662,27 +599,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .hm-legend .hm-cell{width:11px;height:11px;aspect-ratio:auto;flex:none}
 
 /* ---------------------------------------------------------------
-   Die anderen — eingeklappt ganz unten
+   Die anderen — ganz unten im Tag
+
+   Sie standen einmal hinter einem Klappkopf mit Gesichtern darauf. Der Ort
+   klappt nicht mehr, also steht die Karte offen da.
    --------------------------------------------------------------- */
 .others-box{padding:4px}
-.others-head{
-  display:flex;align-items:center;gap:10px;width:100%;padding:12px;
-  min-height:var(--tap);text-align:left;
-}
-/* Dieselben Gesichter im Reiter "Die anderen" — dort auf dem Band-Grund,
-   nicht auf einer Karte. */
-.others-head .faces,.band-now .faces{display:flex}
-.others-head .face,.band-now .face{
-  width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
-  font-size:10.5px;font-weight:700;color:#fff;margin-left:-7px;
-  box-shadow:0 0 0 2px var(--surface);
-}
-.band-now .face{box-shadow:0 0 0 2px var(--bg-2)}
-.band.offen .band-now .face{box-shadow:0 0 0 2px var(--bg)}
-.others-head .face:first-child,.band-now .face:first-child{margin-left:0}
-.others-head .lbl{flex:1;font-size:14px;color:var(--muted)}
-.others-head .caret{color:var(--muted);transition:transform .2s ease}
-.others-head[aria-expanded="true"] .caret{transform:rotate(180deg)}
 .others-body{padding:0 12px 12px;display:flex;flex-direction:column;gap:12px}
 .other{display:flex;flex-direction:column;gap:6px}
 .other .hd{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -815,38 +737,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   .pledge h2{font-size:32px}
 }
 
-/* Der Abschnitt, in dem der Tag gerade steht. */
-.group.jetzt > h2{color:var(--ink)}
-.nun{
-  margin-left:8px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--bg);background:var(--flame);border-radius:999px;padding:2px 7px;font-weight:700;
-}
-.group.jetzt .card{
-  border-color:color-mix(in oklab, var(--flame) 32%, var(--line));
-  box-shadow:var(--shadow),0 0 0 3px color-mix(in oklab, var(--flame) 9%, transparent);
-}
-
 /* ---------------------------------------------------------------
-   Mein Minimum
-   --------------------------------------------------------------- */
-.minbox{overflow:hidden}
-.minbox.leer{
-  display:flex;align-items:center;gap:14px;padding:16px 17px;flex-wrap:wrap;
-  border-style:dashed;
-}
-.min-txt{flex:1;min-width:180px;display:flex;flex-direction:column;gap:3px}
-.min-txt b{font-family:Fraunces,Georgia,serif;font-size:16px;font-weight:600}
-.min-txt span{font-size:13px;color:var(--muted);line-height:1.45}
-.min-go{
-  background:var(--ink);color:var(--bg);border-radius:11px;
-  padding:10px 16px;font-size:14px;font-weight:700;
-}
-.minbox.voll{border-color:color-mix(in oklab, var(--sage) 55%, var(--line))}
-.min-edit{
-  display:block;width:100%;padding:9px 0 11px;font-size:12px;color:var(--muted);
-  border-top:1px solid var(--line);
-}
+   Mein Minimum — der Bogen, in dem die Favoriten gewählt werden
 
+   Die Karte im Tag, die den Bogen aufrief, gibt es nicht mehr: der Knopf
+   dafür sitzt jetzt am Fuß der Favoriten im Kopf.
+   --------------------------------------------------------------- */
 .minsheet .min-lead{margin:0 0 4px;font-size:13.5px;color:var(--muted);line-height:1.5}
 .min-list{display:flex;flex-wrap:wrap;gap:7px;max-height:52vh;overflow-y:auto;padding:2px 0}
 .min-g{
@@ -864,39 +760,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 
 /* ---------------------------------------------------------------
-   Wenn-dann-Pläne
+   Der zweite Knopf in einem Bogen
+
+   Er stammt aus den Wenn-dann-Plänen, die ausgebaut sind; heute steht er
+   im Abschluss („Erstmal so lassen") neben dem Hauptknopf.
    --------------------------------------------------------------- */
-.planbtn{
-  flex:0 0 auto;width:24px;height:24px;border-radius:8px;
-  display:grid;place-items:center;color:var(--muted);font-size:13px;
-  background:none;border:0;padding:0;margin:0;font-family:inherit;cursor:pointer;
-  opacity:.45;transition:opacity .15s, background .15s;
-}
-.row:hover .planbtn,.planbtn:focus-visible{opacity:1;background:var(--surface-2)}
-.hint.plan{color:var(--sage);font-style:italic}
-.plansheet textarea{
-  width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);
-  padding:11px 13px;font:inherit;font-size:15px;color:var(--ink);resize:none;
-}
-.plansheet textarea:focus{outline:none;border-color:var(--sage)}
-.plan-btns{display:flex;gap:9px;align-items:center;margin-top:12px}
-.plan-btns .min-done{margin-top:0}
 .plan-del{
   flex:0 0 auto;padding:13px 15px;border-radius:12px;border:1.5px solid var(--line);
   font-size:14px;color:var(--muted);
 }
 
 /* ---------------------------------------------------------------
-   Notiz, Rückblick, Zuwinken
+   Rückblick und Zuwinken
    --------------------------------------------------------------- */
-.notiz{padding:12px 14px}
-.notiz textarea{
-  width:100%;border:0;background:none;padding:2px;font:inherit;font-size:15px;
-  color:var(--ink);resize:none;line-height:1.5;
-}
-.notiz textarea:focus{outline:none}
-.notiz textarea::placeholder{color:var(--muted);opacity:.65}
-.rueck,.kurblick{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}
+.rueck{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}
 .tr-sub.ruhig{margin-top:8px;font-style:italic;opacity:.75}
 
 /* Die Form der Woche — dieselben Balken wie bei den Naechten, nur flacher
@@ -993,7 +870,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   font-variant-numeric:tabular-nums;
 }
 .tr-sub{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
-.tr-leer{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
 .tr-bars{display:flex;align-items:flex-end;gap:6px;height:64px;margin-top:12px}
 .tr-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%}
 .tr-stab{
