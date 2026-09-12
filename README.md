@@ -116,6 +116,7 @@ Render aus dem Log:
 | Zustand | wann | was die Karte anbietet |
 | --- | --- | --- |
 | `morgen` | gesetzt, gilt ab morgen | Wenn-dann-Satz schreiben, etwas anderes wählen |
+
 | `laeuft` | heute ist er dran | die Zeile zum Abhaken — oder „Aufschreiben"; die Kopfzeile sagt „Tag 2 von 3" |
 | `erfuellt` | die vorgenommenen Tage stehen | nochmal, einen mehr, oder etwas anderes |
 | `verfallen` | ein Tag verging ohne Haken **und** ohne Zeile | nochmal morgen |
@@ -257,13 +258,25 @@ du gerade. Sie sind jetzt **eine Fläche mit drei Zeilen** darin:
     dabei
     ●●●●●●●●●○○○○           9 von 13 Tagen
     ────────────────────────────────────────────────────
+    AB MORGEN
     ( Nichts muss )  ( Vorsatz )
     ☑ Du bist da.                      🕯 Feiertag
-      (Satz des Tages)   (Markierungen)
 
 Der Kopf **klebt dafür nicht mehr oben** — dazu ist er zu hoch geworden. Beim
 Scrollen bleibt stattdessen die Ortsleiste stehen, und die ist auch das
 Einzige, was man unterwegs braucht.
+
+Der Satz zum Tag und die Markierungen standen eine Weile mit darin. Dort waren
+sie die beiden **untersten** von acht Blöcken — und die beiden **lautesten**:
+ein großes Eingabefeld und zwei gefüllte Chips, ganz unten, wo der Blick schon
+müde ist. Sie sind auch keine Kopfsache: man schreibt abends, nicht beim
+Aufmachen. Sie stehen jetzt am Fuß des Tages, unter „Wie war der Tag?".
+
+**Drei Serifenauftritte, keine zwei gleich groß** — Wortmarke (17 px), Lauf
+(34 px), Tagessatz (19 px). Der Name des Vorsatzes war eine Zeit lang ein
+vierter, in 17 px Fraunces direkt unter dem Tagessatz. Er spricht jetzt Karla:
+er nennt eine Kleinigkeit, und Kleinigkeiten heißen in dieser App überall
+Karla.
 
 ### Die Reiter im Kopf gab es nur kurz
 

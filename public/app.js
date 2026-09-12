@@ -3496,8 +3496,6 @@
        zeigt. */
     if(heute) h.push(vorsatzWahlHtml(stufe));
     h.push(vorsatzKoerper(s, heute));
-    h.push(befindenHtml());
-    h.push(markenHtml());
     h.push('</section>');
     return h.join("");
   }
@@ -3655,15 +3653,31 @@
      Der Unterschied ist der Kern der Koerbe: das eine hast du entschieden,
      das andere hat sich ergeben. Ein Name fuer beides macht aus dem
      Ergebnis eine Behauptung. */
+  /* Der Satz zum Tag und die Markierungen standen unter dem Vorsatz im Kopf.
+     Dort waren sie die beiden untersten von acht Bloecken — und die beiden
+     lautesten: ein grosses Eingabefeld und zwei gefuellte Chips, ganz unten,
+     wo der Blick ohnehin schon muede ist. Sie sind auch keine Kopfsache: man
+     schreibt abends, nicht beim Aufmachen.
+
+     Sie stehen deshalb am Fuss des Tages, wo der Tag zu Ende geht. Der Kopf
+     verliert damit zwei Bloecke und seine schwersten. */
+  function tagesSatzHtml(){
+    return '<section class="group"><h2>Wie war der Tag?</h2>' +
+      '<div class="card satz-karte">' + befindenHtml() + markenHtml() + '</div></section>';
+  }
+
   function heuteHtml(k){
     var h = [kartenHtml("Favoriten", k.fokus,
       (k.fokus.length ? "" :
-        '<p class="leise">Noch keine ausgesucht. Bis zu drei Kleinigkeiten, die ' +
-        'dann hier oben stehen — zählen tut ohnehin jedes Häkchen.</p>') +
+        /* Drei Zeilen Kursivschrift waren das erste, was im Tag stand — ein
+           Platzhalter, der mehr Raum nahm als die Karten mit Inhalt. Der
+           Knopf darunter sagt den Rest. */
+        '<p class="leise">Noch keine ausgesucht — bis zu drei.</p>') +
       '<button class="mehr" data-act="min-open">' +
       (k.fokus.length ? "Favoriten ändern" : "Favoriten aussuchen") + '</button>')];
     h.push(kartenHtml("Läuft von allein", k.taeglich));
     h.push(kartenHtml("Immer wieder", wochenZiele()));
+    h.push(tagesSatzHtml());
     h.push(andereHtml());
     return h.join("");
   }
@@ -3988,7 +4002,7 @@
     var h = ['<section class="group"><h2>Berührt<span class="of">' +
       (gesamt || "") + '</span></h2><div class="card traegt">'];
     if(!liste.length){
-      h.push('<p class="leise">Noch nichts eingeordnet. Unter dem Satz im Kopf ' +
+      h.push('<p class="leise">Noch nichts eingeordnet. Unter „Wie war der Tag?" ' +
         'stehen elf Felder — höchstens zwei am Tag, und hier wächst daraus ein Bild.</p>');
     } else {
       var max = liste[0].n;
@@ -4019,7 +4033,7 @@
     var h = ['<section class="group"><h2>Deine Sätze<span class="of">' +
       (raus.length || "") + '</span></h2><div class="card saetze">'];
     if(!raus.length){
-      h.push('<p class="leise">Noch nichts aufgeschrieben. Ein Satz oben im Kopf, ' +
+      h.push('<p class="leise">Noch nichts aufgeschrieben. Ein Satz im Tag, ' +
         'und ab morgen steht hier ein Verlauf.</p>');
     } else {
       raus.forEach(function(x){

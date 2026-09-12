@@ -379,15 +379,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   display:flex;flex-direction:column;gap:8px;
 }
 .vorsatz.stufe-0{--v:var(--berry)}
+/* Die Standzeile: „TAG 2 VON 3", „AB MORGEN", „GEHALTEN".
+
+   Sie trug links das Wort „Vorsatz" und rechts den Stand. Als das Wort
+   wegfiel — der Knopf darunter sagt es selbst —, blieb ein flex-Kasten mit
+   einem einzigen, per `margin-left:auto` nach rechts geschobenen Kind
+   übrig: eine Kapitälchenzeile, die ohne erkennbaren Grund am rechten Rand
+   klebte. Sie steht jetzt links, wo alles andere in dieser Karte steht. */
 .v-eyebrow{
-  display:flex;align-items:center;gap:8px;
   font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
   color:var(--v);font-weight:700;
 }
-.v-von{
-  margin-left:auto;letter-spacing:.04em;font-variant-numeric:tabular-nums;
-  color:var(--muted);font-weight:600;
-}
+.v-von{letter-spacing:.04em;font-variant-numeric:tabular-nums}
 
 /* Stufe 0: derselbe Eintrag wie eh und je (id "kein-druck"), nur ohne
 /* Der Check-in: derselbe Eintrag wie eh und je (id "kein-druck"), nur ohne
@@ -425,6 +428,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .v-frei.on{border-color:var(--feier);color:var(--feier);font-weight:700;
   background:color-mix(in oklab,var(--feier) 12%,transparent)}
 
+/* Der Satz zum Tag und die Markierungen, am Fuß des Tages statt im Kopf. */
+.satz-karte{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+
 /* Die Selbst-Markierungen: aus elf täglichen Fragen wird eine freiwillige
    Geste unter dem Satz. */
 .marken{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:-2px}
@@ -440,9 +446,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .befinden textarea:focus-visible{border-color:var(--v);outline:none}
 
+/* Karla, nicht Fraunces. Der Name stand hier in 17 px Fraunces — genauso
+   groß wie die Wortmarke und direkt unter dem Tagessatz in 19 px. Damit
+   standen vier Serifenauftritte übereinander, wo drei die Regel sind:
+   Wortmarke, Lauf, Tagessatz. Der Vorsatz nennt eine Kleinigkeit, und
+   Kleinigkeiten heißen in dieser App überall Karla. */
 .v-name{
-  font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600;
-  line-height:1.25;text-wrap:balance;
+  font-size:15.5px;font-weight:700;color:var(--ink);
+  line-height:1.3;text-wrap:pretty;
 }
 .v-plan,.v-anlauf{font-size:13px;line-height:1.45;color:var(--v);font-style:italic}
 .v-anlauf{

@@ -21,7 +21,7 @@ const ruhe = () => new Promise((r) => setTimeout(r, 5));
 
 function app(log) {
   return ladeApp(["render", "dabei", "doneCount", "personStreak", "dailyHabits",
-                  "habitById", "koerbe"], {
+                  "habitById", "koerbe", "ansichtSetzen"], {
     speicher: { "kur.me": "p1" },
     fetch: () => Promise.resolve(antwort({
       people: [{ id: "p1", name: "Kim", created_at: 0 }], log, settings: {},
@@ -32,23 +32,30 @@ function app(log) {
 async function markup(log) {
   const a = app(log);
   await ruhe();
+  // Ab der Kurmitte steht die App beim ersten Aufmachen im Rückblick. Hier
+  // geht es um den Tag.
+  a.ansichtSetzen("heute");
   a.render();
   return { a, html: a.dom.elemente.get("root").innerHTML };
 }
 
-test("Der Check-in ist ein Knopf, und die Zeile darunter hängt an ihm", async () => {
+test("Der Check-in steht im Kopf, der Satz zum Tag am Fuß des Tages", async () => {
   // Irgendein Tag im Log, sonst steht die Unterschriftsseite davor.
   const { html } = await markup({ [tag(-1)]: { p1: { lesen: true } } });
   const kopf = html.slice(0, html.indexOf("</header>"));
-  assert.ok(/Ich bin da/.test(kopf), "der kleinste Eintrag ist ein Satz, kein Kästchen");
-  assert.ok(/id="notiz"/.test(kopf), "und die Zeile zum Tag steht direkt dabei");
-  assert.ok(/Was hat dich heute getragen/.test(kopf),
-    "die Frage ist sammelbar — nicht die Stimmung dieser Stunde");
-
-  // Nicht mehr als eigene Karte weiter unten.
   const rest = html.slice(html.indexOf("</header>"));
-  assert.ok(!/Ein Satz zum Tag/.test(rest), "die alte Karte ist weg");
-  assert.ok(!/id="notiz"/.test(rest), "und das Feld steht nur einmal auf der Seite");
+
+  assert.ok(/Ich bin da/.test(kopf), "der kleinste Eintrag ist ein Satz, kein Kästchen");
+
+  // Das Feld stand eine Weile mit im Kopf. Dort war es einer von acht
+  // Blöcken und einer der beiden lautesten — und man schreibt abends, nicht
+  // beim Aufmachen. Es steht jetzt am Fuß des Tages.
+  assert.ok(!/id="notiz"/.test(kopf), "nicht mehr im Kopf");
+  assert.ok(/<h2>Wie war der Tag\?/.test(rest), "sondern unter einer eigenen Frage");
+  assert.ok(/Was hat dich heute getragen/.test(rest),
+    "die Frage ist sammelbar — nicht die Stimmung dieser Stunde");
+  assert.strictEqual((html.match(/id="notiz"/g) || []).length, 1,
+    "und das Feld steht genau einmal auf der Seite");
 });
 
 test("Angekommen heißt angekommen: der Knopf trägt den Tag", async () => {
