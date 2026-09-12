@@ -22,8 +22,12 @@ const NAMEN = ["vorsatz", "vorsatzStand", "vorsatzBest", "vorsatzMaxN",
   "dailyHabits", "habitById", "tagWaehlen", "render"];
 
 /** @param vorsatz  "<habit>,<tage>" oder null; ab ist der erste Tag. */
-function app(log, vorsatz, ab){
+function app(log, vorsatz, ab, opt){
   const settings = vorsatz ? { p1: { vorsatz: { wert: vorsatz, ab: ab } } } : {};
+  if (opt && opt.best !== undefined) {
+    settings.p1 = settings.p1 || {};
+    settings.p1["vorsatz-best"] = { wert: opt.best, ab: ab || tag(-3) };
+  }
   return ladeApp(NAMEN, {
     speicher: { "kur.me": "p1" },
     fetch: () => Promise.resolve(antwort({
@@ -125,35 +129,43 @@ test("Nichts muss und der Vorsatz sind eine Karte, kein zweiter Knopf", async ()
   assert.ok(/Bereitschaft genügt/.test(html), "das Credo steht darauf");
 });
 
-test("Der Waehler steht zu jeder Tageszeit da und zeigt die aktive Stufe", async () => {
+test("Der Waehler ist eine Frage mit zwei Antworten", async () => {
   // Er darf nicht die Pflicht werden, die "nichts muss" abschafft — aber ein
   // Regler auf Stufe 0 fragt nichts, also gibt es keine Abendsperre mehr.
+  //
+  // "Ein Tag" und "Mehrere Tage" standen einmal nebeneinander und entschieden
+  // dasselbe: ob ich mir etwas vornehme. Die Laenge steht im Bogen.
   const ohne = app({ [tag(0)]: { p1: { lesen: true } } }, null);
   await ruhe();
   ohne.render();
   const html = ohne.dom.elemente.get("root").innerHTML;
   assert.match(html, /Nichts muss/);
-  assert.match(html, /Ein Tag/);
-  assert.match(html, /Mehrere Tage/);
+  assert.match(html, /Vorsatz/);
+  assert.ok(!/Mehrere Tage/.test(html), "kein zweiter Knopf fuer dieselbe Frage");
+  assert.strictEqual((html.match(/data-act="vor-stufe"/g) || []).length, 2,
+    "genau zwei Knoepfe");
   assert.match(html, /class="vorsatz stufe-0/, "ohne Vorsatz steht er auf null");
 
-  const mit = app({ [tag(0)]: { p1: { lesen: true } } }, "wasser,1", tag(0));
-  await ruhe();
-  mit.render();
-  assert.match(mit.dom.elemente.get("root").innerHTML, /class="vorsatz stufe-1/);
-
-  const mehr = app({ [tag(0)]: { p1: { lesen: true } } }, "wasser,3", tag(0));
-  await ruhe();
-  mehr.render();
-  assert.match(mehr.dom.elemente.get("root").innerHTML, /class="vorsatz stufe-2/);
+  // Ein Tag und drei Tage sind dieselbe Stufe — sie unterscheiden sich in
+  // einer Zahl, nicht im Verfahren.
+  for (const wert of ["wasser,1", "wasser,3"]) {
+    const mit = app({ [tag(0)]: { p1: { lesen: true } } }, wert, tag(0));
+    await ruhe();
+    mit.render();
+    assert.match(mit.dom.elemente.get("root").innerHTML, /class="vorsatz stufe-1/,
+      wert + " steht auf Stufe 1");
+  }
 });
 
-test("Mehrere Tage bleibt zu, bis ein Tag wirklich gestanden hat", async () => {
+test("Die Leiter greift nur noch an einer Stelle: im Bogen", async () => {
+  // Vorher waren es zwei — ein verschlossener Knopf *und* eine gekappte
+  // Liste, die dasselbe sagten.
   const zu = app({ [tag(0)]: { p1: { lesen: true } } }, null);
   await ruhe();
   assert.strictEqual(zu.vorsatzBest("p1"), 0);
   assert.strictEqual(zu.vorsatzMaxN("p1"), 1, "ohne Vorlauf geht nur ein Tag");
-  assert.match(zu.vorsatzWahlHtml(0), /wahl-b zu/, "die dritte Stufe traegt ein Schloss");
+  assert.ok(!/wahl-b zu/.test(zu.vorsatzWahlHtml(0)),
+    "der Regler traegt kein Schloss mehr");
 
   const auf = ladeApp(NAMEN.concat(["vorsatzBest", "vorsatzMaxN", "vorsatzWahlHtml"]), {
     speicher: { "kur.me": "p1" },
@@ -165,7 +177,31 @@ test("Mehrere Tage bleibt zu, bis ein Tag wirklich gestanden hat", async () => {
   });
   await ruhe();
   assert.strictEqual(auf.vorsatzMaxN("p1"), 3, "immer genau einen Schritt weiter als das Geschaffte");
-  assert.ok(!/wahl-b zu/.test(auf.vorsatzWahlHtml(0)), "und kein Schloss mehr");
+});
+
+test("Der Bogen bietet genau so viele Tage an, wie die Leiter hergibt", async () => {
+  const tippe = (a, act, v) => {
+    a.dom.elemente.get("root").feuere("click", {
+      target: { closest: () => ({ getAttribute: (k) => ({ "data-act": act, "data-v": v })[k] ?? null }) },
+    });
+    return a.dom.elemente.get("root").innerHTML;
+  };
+  const tage = (html) => [...html.matchAll(/data-act="vor-tage" data-v="(\d+)"/g)].map((m) => +m[1]);
+
+  const ohne = app({ [tag(0)]: { p1: { lesen: true } } }, null);
+  await ruhe();
+  ohne.render();
+  const h0 = tippe(ohne, "vor-stufe", "1");
+  assert.deepStrictEqual(tage(h0), [], "ohne Vorlauf gibt es nichts zu wählen");
+  // Was das Schloss am alten Knopf sagte, sagt jetzt der Bogen.
+  assert.ok(/Längere gehen auf/.test(h0), "aber die Auskunft steht da");
+
+  const auf = app({ [tag(0)]: { p1: { lesen: true } } }, null, null, { best: 2 });
+  await ruhe();
+  auf.render();
+  const h2 = tippe(auf, "vor-stufe", "1");
+  assert.deepStrictEqual(tage(h2), [1, 2, 3], "mit Vorlauf 2 gehen ein bis drei Tage");
+  assert.ok(!/Längere gehen auf/.test(h2), "und dann braucht es die Zeile nicht mehr");
 });
 
 test("Alte Tage zeigen weiter ihr Haekchen, aber keinen Waehler", async () => {

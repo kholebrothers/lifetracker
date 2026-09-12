@@ -58,14 +58,9 @@ test("Ein Vorsatz von damals wird wieder aufgenommen", async () => {
   assert.ok(html.length > 2000, "die Seite steht");
 
   // "wasser,3" ab Tag −5, und Wasser stand an allen Tagen: drei von drei.
-  assert.ok(/Mehrere Tage/.test(html), "der Stufenregler ist zurück");
-  assert.ok(/data-act="vor-stufe" data-v="2"/.test(html), "mit allen drei Stufen");
-  assert.ok(/gehalten/.test(html), "und der alte Stand ist ausgerechnet: erfüllt");
-
-  // "vorsatz-best": 2 war schon geschafft — Stufe 2 steht offen, nicht zu.
-  const stufe2 = /data-act="vor-stufe" data-v="2"[^>]*>/.exec(html)[0];
-  assert.ok(!/ zu"/.test(stufe2), "und was einmal geschafft war, bleibt offen");
-
+  assert.ok(/data-act="vor-stufe"/.test(html), "der Stufenregler ist zurück");
+  assert.ok(/class="vorsatz stufe-1/.test(html), "und er steht auf dem Vorsatz");
+  assert.ok(/gehalten/.test(html), "der alte Stand ist ausgerechnet: erfüllt");
   assert.ok(/planbtn/.test(html), "der Griff hängt wieder an den Zeilen");
   assert.ok(/Nach dem Aufstehen\./.test(html),
     "und der Wenn-dann-Satz von damals steht wieder an seiner Zeile");

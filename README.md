@@ -83,18 +83,24 @@ Gedächtnis weiter. Das ist in Ordnung — nichts davon ist ein Nutzdatum.
 
 ## Der Vorsatz
 
-Eine Karte im Kopf, **drei Stufen**, ein Regler darunter. Der Regler steht
+Eine Karte im Kopf, **zwei Stufen**, ein Regler darunter. Der Regler steht
 immer da, in jeder Tageszeit und ab dem ersten Tag. Er ist keine
 Aufforderung: ein Regler auf Stufe 0 fragt nichts.
 
 | Stufe | heißt | was in der Karte steht |
 | --- | --- | --- |
 | **0** | Nichts muss | der Check-in: ein Häkchen, irgendeins, und der Tag zählt |
-| **1** | Ein Tag | eine Sache, für heute oder morgen |
-| **2** | Mehrere Tage | dieselbe Sache, mehrere Tage in Folge |
+| **1** | Vorsatz | eine Sache, für so viele Tage, wie du wählst |
+
+Es waren drei: „Ein Tag" und „Mehrere Tage" standen nebeneinander und
+entschieden **dasselbe** — ob ich mir etwas vornehme. Sie unterschieden sich
+nur in einer Zahl, und die wurde zwei Zeilen tiefer im Bogen ohnehin noch
+einmal gewählt. Ein Vorsatz über drei Tage ist kein anderes Verfahren als
+einer über einen; er ist länger. Also ein Knopf, und die Länge steht da, wo
+alle anderen Einzelheiten stehen: im Bogen.
 
 Die Farbe folgt der Stufe. Stufe 0 ist beerenfarben — sie ist das Herz dieser
-App, nicht ihre Vorstufe. Erst ab Stufe 1 wird es salbeigrün, die Farbe der
+App, nicht ihre Vorstufe. Auf Stufe 1 wird es salbeigrün, die Farbe der
 gesetzten Haken.
 
 Gespeichert wird er als Einstellung `vorsatz` mit dem Wert `<habit>,<tage>`;
@@ -110,7 +116,7 @@ Render aus dem Log:
 | Zustand | wann | was die Karte anbietet |
 | --- | --- | --- |
 | `morgen` | gesetzt, gilt ab morgen | Wenn-dann-Satz schreiben, etwas anderes wählen |
-| `laeuft` | heute ist er dran | die Zeile zum Abhaken — oder „Aufschreiben" |
+| `laeuft` | heute ist er dran | die Zeile zum Abhaken — oder „Aufschreiben"; die Kopfzeile sagt „Tag 2 von 3" |
 | `erfuellt` | die vorgenommenen Tage stehen | nochmal, einen mehr, oder etwas anderes |
 | `verfallen` | ein Tag verging ohne Haken **und** ohne Zeile | nochmal morgen |
 
@@ -126,11 +132,17 @@ es kommt nur ein Häkchen dazu. Das ist der ganze Unterschied zum verworfenen
 
 ### Die Leiter
 
-Stufe 2 bleibt zu, bis ein Eintagesvorsatz wirklich gestanden hat, und länger
-als `vorsatz-best + 1` Tage geht nie — man kommt immer genau **einen Schritt**
-weiter als das, was schon stand. Freigespielt wird am Haken, nicht am
-Kalender: `vorsatzFreispielen()` hängt an `change()`, nicht am Rendern. Ein
+Länger als `vorsatz-best + 1` Tage geht nie — man kommt immer genau **einen
+Schritt** weiter als das, was schon stand. Freigespielt wird am Haken, nicht
+am Kalender: `vorsatzFreispielen()` hängt an `change()`, nicht am Rendern. Ein
 Blick auf die Karte schaltet nichts frei.
+
+Die Leiter greift an **einer** Stelle: der Tageswahl im Bogen. Vorher waren es
+zwei — ein verschlossener Knopf „Mehrere Tage 🔒" *und* eine gekappte Liste im
+Bogen, die dasselbe sagten. Am Anfang, wenn nur ein Tag möglich ist, fällt die
+Tageswahl ganz weg; an ihrer Stelle steht die Auskunft, die vorher das Schloss
+trug: *„Ein Tag für den Anfang. Längere gehen auf, sobald einer wirklich
+gestanden hat."*
 
 ### Vorsatz und Favorit sind zwei Dinge
 
@@ -245,7 +257,7 @@ du gerade. Sie sind jetzt **eine Fläche mit drei Zeilen** darin:
     dabei
     ●●●●●●●●●○○○○           9 von 13 Tagen
     ────────────────────────────────────────────────────
-    ( Nichts muss )  ( Ein Tag )  ( Mehrere Tage 🔒 )
+    ( Nichts muss )  ( Vorsatz )
     ☑ Du bist da.                      🕯 Feiertag
       (Satz des Tages)   (Markierungen)
 

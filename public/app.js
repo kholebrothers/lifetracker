@@ -2852,11 +2852,22 @@
     h.push(wahlHtml("vor-wann", [{v:"heute", t:"Ab heute"}, {v:"morgen", t:"Ab morgen"}],
       w.wann, "leise", "Ab wann"));
 
-    if(w.n > 1 || maxN > 1){
+    /* Die Laenge faengt immer bei einem Tag an. Sie fing einmal bei zwei an,
+       wenn man ueber den Knopf "Mehrere Tage" hereinkam — den gibt es nicht
+       mehr, und damit auch nicht den Fall, in dem "Ein Tag" fehlt. */
+    if(maxN > 1 || w.n > 1){
       var tage = [];
-      for(var i = (w.n > 1 ? 2 : 1); i <= Math.max(maxN, w.n); i++)
+      for(var i = 1; i <= Math.max(maxN, w.n); i++)
         tage.push({v:i, t:(i === 1 ? "Ein Tag" : i + " Tage")});
       h.push(wahlHtml("vor-tage", tage, w.n, "leise", "Wie viele Tage"));
+    } else {
+      /* Am Anfang gibt es nichts zu waehlen — und ohne die Zeile hier auch
+         keinen Hinweis darauf, dass es laengere ueberhaupt gibt. Den trug
+         vorher das Schloss am Knopf "Mehrere Tage"; der Knopf ist weg, die
+         Auskunft bleibt. */
+      h.push('<p class="min-lead">Ein Tag für den Anfang. Längere gehen auf, ' +
+        'sobald einer wirklich gestanden hat — immer einer mehr als der ' +
+        'längste, den du gehalten hast.</p>');
     }
 
     h.push('<div class="min-list">');
@@ -3286,12 +3297,16 @@
       '" role="group"' + (label ? ' aria-label="' + esc(label) + '"' : "") + '>'];
     opts.forEach(function(o){
       var an = String(o.v) === String(aktiv);
-      h.push('<button class="wahl-b' + (an ? " on" : "") + (o.zu ? " zu" : "") +
+      /* Ein verschlossener Zustand war hier einmal vorgesehen — das Schloss
+         am Knopf "Mehrere Tage". Den Knopf gibt es nicht mehr, und die
+         Leiter greift jetzt an genau einer Stelle, im Bogen. Eine Option,
+         die niemand mehr setzt, laesst den naechsten Leser raten, wofuer
+         sie da ist. */
+      h.push('<button class="wahl-b' + (an ? " on" : "") +
         '" data-act="' + act + '" data-v="' + esc(String(o.v)) + '"' +
         ' aria-pressed="' + an + '"' +
         (o.titel ? ' title="' + esc(o.titel) + '"' : "") + '>' +
         esc(o.t) +
-        (o.zu ? ' <span class="schloss" aria-hidden="true">🔒</span>' : "") +
         (o.n ? '<span class="wahl-n">' + esc(String(o.n)) + '</span>' : "") +
         '</button>');
     });
@@ -3411,17 +3426,27 @@
   /* ==================================================================
      Der Vorsatz in der Oberflaeche
 
-     Eine Karte, drei Stufen, ein Regler darunter.
+     Eine Karte, zwei Stufen, ein Regler darunter.
 
-       0  Nichts muss      ein Haekchen, irgendeins, und der Tag zaehlt
-       1  Ein Tag          eine Sache, fuer heute oder morgen
-       2  Mehrere Tage     verschlossen, bis ein Eintagesvorsatz wirklich steht
+       0  Nichts muss   ein Haekchen, irgendeins, und der Tag zaehlt
+       1  Vorsatz       eine Sache, fuer so viele Tage, wie du waehlst
+
+     Es waren drei: "Ein Tag" und "Mehrere Tage" standen nebeneinander und
+     entschieden dasselbe — ob ich mir etwas vornehme. Sie unterschieden sich
+     nur in einer Zahl, und die wurde zwei Zeilen tiefer im Bogen ohnehin noch
+     einmal gewaehlt. Ein Vorsatz ueber drei Tage ist kein anderes Verfahren
+     als einer ueber einen; er ist laenger. Also ein Knopf, und die Laenge
+     steht da, wo alle anderen Einzelheiten stehen: im Bogen.
+
+     Damit gibt es auch nur noch eine Stelle, an der die Leiter greift. Vorher
+     waren es zwei — ein verschlossener Knopf *und* eine gekappte Liste im
+     Bogen, die dasselbe sagten.
 
      Der Regler steht immer da, in jeder Tageszeit und ab dem ersten Tag. Er
      ist keine Aufforderung: ein Regler auf Stufe 0 fragt nichts.
 
      Die Farbe folgt der Stufe. Stufe 0 ist beerenfarben — sie ist das Herz
-     dieser App, nicht ihre Vorstufe. Erst ab Stufe 1 wird es salbeigruen.
+     dieser App, nicht ihre Vorstufe. Auf Stufe 1 wird es salbeigruen.
 
      Zwischendurch war das hier eine Reiterleiste "Ich bin da · Favoriten ·
      Gern", die zwischen drei Listen umschaltete — und damit eine zweite
@@ -3433,10 +3458,7 @@
      Was ausserdem geblieben ist: der Satz zum Tag und die Markierungen
      stehen unter der Karte, auf jeder Stufe. Sie gehoeren zum Tag, nicht
      zum Vorsatz. */
-  function vorsatzStufe(pid){
-    var v = vorsatz(pid);
-    return !v ? 0 : (v.n > 1 ? 2 : 1);
-  }
+  function vorsatzStufe(pid){ return vorsatz(pid) ? 1 : 0; }
   /* Die hoechste je geschaffte Laenge. Sie schaltet die naechste frei — man
      kommt immer genau einen Schritt weiter als das, was schon stand. */
   function vorsatzBest(pid){
@@ -3462,7 +3484,10 @@
         rechts = '<span class="v-von">Tag ' + Math.min(s.v.n, s.getan + 1) + ' von ' + s.v.n + '</span>';
       else if(s.zustand === "morgen") rechts = '<span class="v-von">ab morgen</span>';
       else if(s.zustand === "erfuellt") rechts = '<span class="v-von">gehalten</span>';
-      h.push('<div class="v-eyebrow">Vorsatz' + rechts + '</div>');
+      /* Hier stand "Vorsatz" und rechts daneben der Stand. Seit der Knopf
+         darunter "Vorsatz" heisst und an ist, sagt das Wort nichts mehr, was
+         nicht schon dasteht — die Zeile traegt nur noch den Stand. */
+      if(rechts) h.push('<div class="v-eyebrow">' + rechts + '</div>');
     }
 
     /* Der Regler steht direkt unter der Kopfzeile, nicht am Fuss: unten
@@ -3546,16 +3571,13 @@
     return h.join("");
   }
 
-  /* Der Waehler. Stufe 2 bleibt zu, bis ein Eintagesvorsatz wirklich stand —
-
-     freigespielt wird am Haken, nicht am Kalender. */
+  /* Der Waehler: nehme ich mir etwas vor, ja oder nein. Wie lang, steht im
+     Bogen — und wie lang hoechstens, entscheidet die Leiter dort. */
   function vorsatzWahlHtml(stufe){
-    var zu = vorsatzBest(me) < 1;
     return wahlHtml("vor-stufe", [
       {v:0, t:"Nichts muss"},
-      {v:1, t:"Ein Tag"},
-      {v:2, t:"Mehrere Tage", zu:zu, titel:zu ? "Erst einen Tag schaffen" : ""}
-    ], stufe, "leise", "Wie weit du dich festlegst");
+      {v:1, t:"Vorsatz"}
+    ], stufe, "leise", "Ob du dir etwas vornimmst");
   }
 
   /* Aussuchen: wann, wie lang, und welche Sache. Favoriten zuerst. */
@@ -4225,17 +4247,16 @@
     /* Der Waehler. Stufe 0 heisst: den Vorsatz weglegen — das ist kein
        Scheitern und wird deshalb weder gefeiert noch vermerkt. */
     if(act === "vor-stufe"){
-      var st = +el.getAttribute("data-v");
-      if(st === 0){
+      if(+el.getAttribute("data-v") === 0){
         if(vorsatz(me)) loescheVorsatz();
         render();
         return;
       }
-      if(st === 2 && vorsatzBest(me) < 1){
-        flash("Erst einen Tag schaffen — dann geht das auf.", false, 3200);
-        return;
-      }
-      vorSheet = {n: st === 2 ? Math.min(2, vorsatzMaxN(me)) : 1, wann: vorsatzWannVor()};
+      /* Steht schon einer, kommt der Bogen mit seiner Laenge hoch — sonst
+         setzte ein Tipp auf den Knopf, auf dem man ohnehin steht, die
+         gewaehlten Tage stillschweigend auf eins zurueck. */
+      var lv = vorsatz(me);
+      vorSheet = {n: lv ? lv.n : 1, wann: vorsatzWannVor()};
       render();
       return;
     }
@@ -4411,8 +4432,7 @@
     if(!s || s.zustand !== "erfuellt" || s.v.n <= vorsatzBest(me)) return;
     setSetting("vorsatz-best", s.v.n);
     render();
-    flash(s.v.n === 1 ? "Geschafft. „Mehrere Tage“ ist jetzt offen."
-                      : "Geschafft. " + (s.v.n + 1) + " Tage sind jetzt möglich.", false, 4200);
+    flash("Geschafft. " + (s.v.n + 1) + " Tage sind jetzt möglich.", false, 4200);
   }
 
   /* Meilensteine: einmal pro Tag und Schwelle, nicht bei jedem Klick. */
