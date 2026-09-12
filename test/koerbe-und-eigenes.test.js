@@ -250,7 +250,7 @@ test("Drei Orte, und ein Tipp wechselt sie", async () => {
   assert.ok(/<h2>Immer wieder/.test(tippen("ort", "heute")), "und zurück in den Tag");
 });
 
-test("Der Kopf ist der Check-in — und sonst nichts zum Umschalten", async () => {
+test("Genau eine Navigationsleiste, und der Kopf ist keine", async () => {
   const a = app(20, (i) => (i >= 18 ? { beeren: true } : { wasser: true }),
     { favoriten: "wasser" });
   await ruhe();
@@ -258,11 +258,16 @@ test("Der Kopf ist der Check-in — und sonst nichts zum Umschalten", async () =
   const h = a.dom.elemente.get("root").innerHTML;
   const kopf = h.slice(0, h.indexOf("</header>"));
 
-  assert.ok(/Ich bin da/.test(kopf), "der Check-in steht immer da");
-  assert.ok(!/wahl haupt|wahl fein/.test(kopf),
-    "und keine zweite Umschaltleiste über der einen");
+  assert.ok(/Ich bin da/.test(kopf), "der Check-in steht auf Stufe 0 da");
+  // Im Kopf sitzt der Stufenregler — eine Einstellung ("fein"), keine
+  // Navigation. Die Reiterleiste, die zwischen drei Listen umschaltete, ist
+  // das, was nicht wiederkommt.
+  assert.ok(!/wahl haupt/.test(kopf), "keine zweite Schiene über der einen");
+  assert.strictEqual((kopf.match(/class="wahl fein"/g) || []).length, 1,
+    "und genau ein Regler, nicht zwei");
+  assert.ok(!/data-act="kopfteil"/.test(h), "die alten Reiter sind weg");
   assert.strictEqual((h.match(/class="wahl haupt"/g) || []).length, 1,
-    "genau eine Umschaltleiste auf der ganzen Seite");
+    "genau eine Navigationsleiste auf der ganzen Seite");
 
   // Was läuft, steht jetzt als erste Karte im Tag — nicht mehr hinter einem
   // Reiter im Kopf.

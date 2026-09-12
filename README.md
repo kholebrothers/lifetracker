@@ -70,8 +70,8 @@ weiter `minimum`, damit die vorhandenen Zeilen ohne Wanderung passen.
 ### Was nur das Gerät weiß
 
 Daneben gibt es einen dritten Ort, der nie zum Server geht: den
-`localStorage`. Dort steht, wer an diesem Telefon angemeldet ist, welcher
-Reiter und welcher Ort zuletzt offen standen, welche Effekte schon vorkamen,
+`localStorage`. Dort steht, wer an diesem Telefon angemeldet ist, welcher Ort
+zuletzt offen stand, welche Effekte schon vorkamen,
 wie oft die Katze gestreichelt wurde — und die Warteschlange der Häkchen, die
 offline gesetzt wurden.
 
@@ -81,18 +81,80 @@ die nie werfen: `hol`, `merk`, `vergiss`, `holJson`. Fällt der Speicher aus,
 liest die App ihre Standardwerte und schreibt ins Leere; sie läuft dann ohne
 Gedächtnis weiter. Das ist in Ordnung — nichts davon ist ein Nutzdatum.
 
-## Der Vorsatz — ausgebaut
+## Der Vorsatz
 
-Es gab drei Stufen (nichts muss · ein Tag · mehrere Tage), einen
-Wenn-dann-Plan je Kleinigkeit, einen Rückmeldebogen mit vier Fragen und ein
-Häkchen „Hingeschaut, statt es zu schaffen". Zwei Begriffe meinten dasselbe:
-*Vorsatz* und *Favorit* waren beide „das, was ich mir vorgenommen habe".
+Eine Karte im Kopf, **drei Stufen**, ein Regler darunter. Der Regler steht
+immer da, in jeder Tageszeit und ab dem ersten Tag. Er ist keine
+Aufforderung: ein Regler auf Stufe 0 fragt nichts.
 
-Geblieben ist einer. „Bewusst fokussiert" heißt jetzt schlicht **Favorit**, und
-die Pillenzeile im Kopf steuert nicht mehr, wie weit man sich festlegt, sondern
-was darunter steht. Alte Einträge (`vorsatz`, `plan-*`, `bereit`, `v-*`) bleiben
-im Log stehen und zählen weiter für ihre Tage — sie tauchen nur nirgends mehr
-auf. `test/alte-daten.test.js` hält das fest.
+| Stufe | heißt | was in der Karte steht |
+| --- | --- | --- |
+| **0** | Nichts muss | der Check-in: ein Häkchen, irgendeins, und der Tag zählt |
+| **1** | Ein Tag | eine Sache, für heute oder morgen |
+| **2** | Mehrere Tage | dieselbe Sache, mehrere Tage in Folge |
+
+Die Farbe folgt der Stufe. Stufe 0 ist beerenfarben — sie ist das Herz dieser
+App, nicht ihre Vorstufe. Erst ab Stufe 1 wird es salbeigrün, die Farbe der
+gesetzten Haken.
+
+Gespeichert wird er als Einstellung `vorsatz` mit dem Wert `<habit>,<tage>`;
+das vorhandene `ab` trägt den ersten Tag, für den er gilt. Ein Tageseintrag
+könnte das nicht — die API verbietet Einträge in der Zukunft, und ein Vorsatz
+für morgen ist genau das.
+
+### Vier Zustände, alle gerechnet
+
+Gespeichert ist nur die Verabredung; wie es um sie steht, rechnet jeder
+Render aus dem Log:
+
+| Zustand | wann | was die Karte anbietet |
+| --- | --- | --- |
+| `morgen` | gesetzt, gilt ab morgen | Wenn-dann-Satz schreiben, etwas anderes wählen |
+| `laeuft` | heute ist er dran | die Zeile zum Abhaken — oder „Aufschreiben" |
+| `erfuellt` | die vorgenommenen Tage stehen | nochmal, einen mehr, oder etwas anderes |
+| `verfallen` | ein Tag verging ohne Haken **und** ohne Zeile | nochmal morgen |
+
+**Auslaufen lässt ihn das Schweigen, nicht das Nichtschaffen.** Wer schreibt,
+nimmt ihn mit in den nächsten Tag. Das ist die ganze Idee: Bereitschaft
+genügt. Der Rückmeldebogen hat vier Fragen, keine davon Pflicht; steht auch
+nur ein Satz darin, setzt er `bereit` — **ein** Häkchen, nicht vier, damit der
+Tag einmal zählt und nicht viermal.
+
+Keiner dieser Wege kann einen Tag entwerten. `dabei()` wird nicht angefasst,
+es kommt nur ein Häkchen dazu. Das ist der ganze Unterschied zum verworfenen
+„Minimum", das als unbefristete, unsichtbare Bedingung über allen Tagen lag.
+
+### Die Leiter
+
+Stufe 2 bleibt zu, bis ein Eintagesvorsatz wirklich gestanden hat, und länger
+als `vorsatz-best + 1` Tage geht nie — man kommt immer genau **einen Schritt**
+weiter als das, was schon stand. Freigespielt wird am Haken, nicht am
+Kalender: `vorsatzFreispielen()` hängt an `change()`, nicht am Rendern. Ein
+Blick auf die Karte schaltet nichts frei.
+
+### Vorsatz und Favorit sind zwei Dinge
+
+Sie wurden einmal zusammengelegt, weil beide „das, was ich mir vorgenommen
+habe" bedeuteten — der Vorsatz war vier Wochen lang ganz ausgebaut. Der
+Unterschied ist aber genau der, um den es hier geht:
+
+- Ein **Favorit** ist eine Sortierung. Er sagt: *das steht oben.*
+- Ein **Vorsatz** ist eine Festlegung. Er sagt: *das nehme ich mir vor, für
+  so viele Tage, ab dann* — und danach fragt er nach.
+
+Ohne ihn lag zwischen der Unterschrift an Tag 1 und dem Häkchen an Tag 16
+nichts, worauf man sich festlegt. In der Zeit ohne ihn wurde nichts gelöscht:
+`vorsatz`, `plan-*`, `vorsatz-best`, `bereit` und `v-*` standen unberührt im
+Log, und deshalb findet der zurückgebaute Vorsatz seinen alten Stand wieder
+vor. `test/alte-daten.test.js` hält das fest, `test/vorsatz.test.js` den Rest.
+
+### Der Wenn-dann-Satz
+
+An jeder Zeile hängt ein kleiner Griff (`+`, mit Satz `✎`). Dahinter steht ein
+Satz mit Ankerpunkt: *„Nach dem Zähneputzen …"*, *„Sobald der Kaffee durch
+ist …"*. Konkrete Vorsätze dieser Form werden nachweislich deutlich häufiger
+umgesetzt als Vorsätze ohne Ankerpunkt. Er steht als Einstellung
+`plan-<habit>` und ersetzt in der Zeile den Hinweistext.
 
 ## Die Kette
 
@@ -171,7 +233,8 @@ Rückblickzeile sprengen sie die Zeile, deshalb gibt es daneben ein kurzes
 
 ## Der Kopf
 
-Titelzeile, Lauf und Vorsatz standen einmal als drei Blöcke untereinander:
+Titelzeile, Lauf und Vorsatz standen einmal als drei Blöcke untereinander —
+und stehen heute wieder als eine Fläche zusammen:
 drei Ränder, drei Schatten, drei Abstände für eine einzige Aussage — wo stehst
 du gerade. Sie sind jetzt **eine Fläche mit drei Zeilen** darin:
 
@@ -182,6 +245,7 @@ du gerade. Sie sind jetzt **eine Fläche mit drei Zeilen** darin:
     dabei
     ●●●●●●●●●○○○○           9 von 13 Tagen
     ────────────────────────────────────────────────────
+    ( Nichts muss )  ( Ein Tag )  ( Mehrere Tage 🔒 )
     ☑ Du bist da.                      🕯 Feiertag
       (Satz des Tages)   (Markierungen)
 
@@ -189,7 +253,7 @@ Der Kopf **klebt dafür nicht mehr oben** — dazu ist er zu hoch geworden. Beim
 Scrollen bleibt stattdessen die Ortsleiste stehen, und die ist auch das
 Einzige, was man unterwegs braucht.
 
-### Die Reiter im Kopf sind wieder weg
+### Die Reiter im Kopf gab es nur kurz
 
 Unter dem Lauf standen eine Zeit lang drei Pillen — **Ich bin da · Favoriten ·
 Gern** —, und sie steuerten, was darunter steht. Zwölf Pixel tiefer stand die
@@ -208,9 +272,14 @@ ein Satz, eine Markierung. Die anderen beiden sind Listen. Eine Handlung, die
 man jeden Tag macht, gehört hinter keinen Reiter; und sobald sie davorsteht
 statt darin, braucht der Kopf überhaupt kein Menü mehr.
 
-Also: der Check-in steht fest im Kopf, die zwei Listen sind nach unten zu den
-anderen Listen gezogen, und es gibt wieder **genau eine Umschaltleiste auf der
-Seite**. An alten Tagen steht im Kopf, was war.
+Also: die Listen sind nach unten zu den anderen Listen gezogen. Im Kopf steht
+seitdem wieder der Vorsatz mit seinem Stufenregler, und auf Stufe 0 ist das
+der Check-in.
+
+Der Regler ist **kein** Widerspruch zu dem, was hier gerade stand: er wählt
+keinen Ort, er stellt etwas ein — `fein`, nicht `haupt`. Es gibt weiterhin
+**genau eine Navigationsleiste auf der Seite**, und das ist geprüft. An alten
+Tagen gibt es den Regler nicht: dort steht, was war.
 
 ### Was nachgemessen dabei herauskam
 
@@ -248,8 +317,9 @@ allein: Lauf und Reiter gibt es dort noch nicht.
 
 Eine Reihe Knöpfe, einer ist an. Davon gab es drei Bauarten, die dasselbe
 taten und sich in nichts einig waren: die Orte oben, der Stufenregler im
-Vorsatz und die Segmente beim Anlegen. Wer zwei davon untereinander sah, sah
-zweimal dasselbe Ding und musste raten, welches wofür zuständig ist.
+Vorsatz, die Segmente im Vorsatzbogen und beim Anlegen. Wer zwei davon
+untereinander sah, sah zweimal dasselbe Ding und musste raten, welches wofür
+zuständig ist.
 
 Jetzt ist es ein Bauteil (`wahlHtml(act, opts, aktiv, art, label)`) mit zwei
 Gewichten:
@@ -257,7 +327,7 @@ Gewichten:
 | `art` | Aussehen | Bedeutung | wo |
 | --- | --- | --- | --- |
 | `haupt` | gefüllte Schiene, breit, klebend | „hier wechselst du den Ort" | genau einmal auf der Seite |
-| `leise` | Umrissknöpfe, dürfen umbrechen | „hier stellst du etwas ein" | Tageszeit beim Anlegen |
+| `leise` | Umrissknöpfe, dürfen umbrechen | „hier stellst du etwas ein" | der Stufenregler, Ab-wann und Wie-lang im Vorsatzbogen, Tageszeit beim Anlegen |
 
 Sie sehen bewusst **nicht** gleich aus. Eine Schiene ist Navigation, Umrisse
 sind eine Einstellung — vorher standen zwei fast identische Reihen

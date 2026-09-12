@@ -113,15 +113,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   padding:var(--luft) 0;
   column-gap:14px;row-gap:10px;
 }
-/* Der Check-in schließt den Kopf ab. Er hatte einen eigenen grauen Grund und
+/* Der Vorsatz schließt den Kopf ab. Er hatte einen eigenen grauen Grund und
    las sich dadurch wie eine zweite Karte im Kopf — jetzt trennt ihn ein
    Haarstrich, und der Kopf bleibt eine Fläche. */
 .top-vor{margin:0 -14px;padding:0 14px;border-top:1px solid var(--line)}
-.top-vor .kopf-teil{
+.top-vor .vorsatz{
   max-width:640px;margin:0 auto;
   border:0;border-radius:0;background:none;
   padding:11px 0 12px;gap:9px;
 }
+/* Der Regler ist eine Einstellung, kein Hauptdarsteller: eine Spur enger als
+   dieselben Knöpfe in einer Karte. */
+.top-vor .wahl.fein{gap:5px;padding-bottom:10px;margin-bottom:0}
+.top-vor .wahl.fein .wahl-b{padding:6px 12px;font-size:13px}
+.top-vor .v-eyebrow{margin-bottom:-2px}
 .top .mark{
   /* Die Wortmarke ist der kleinste der drei Serifenauftritte: sie nennt die
      App, der Lauf nennt die Zahl, der Tagessatz nennt den Stand. Drei Rollen,
@@ -365,17 +370,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    eine einzige Variable, damit die Regeln darunter vom Reiter nichts wissen
    müssen.
 
-   Die Karte hieß einmal „Der Vorsatz" und trug seinen Stufenregler, danach
-   eine Reiterleiste mit drei Teilen. Beides ist ausgebaut; was blieb, ist
-   die Fläche, der Check-in darin — und der Präfix `v-` an seinen Zeilen.
+   Zwischendurch war die Karte eine Reiterleiste mit drei Teilen und hieß
+   `.kopf-teil`; die Stufen sind zurück, und mit ihnen der Name.
    --------------------------------------------------------------- */
-.kopf-teil{
-  --v:var(--berry);
+.vorsatz{
+  --v:var(--sage);
   border:1.5px solid color-mix(in oklab,var(--v) 45%,var(--line));
   background:color-mix(in oklab,var(--v) 8%,var(--surface));
   border-radius:var(--r-lg);padding:14px 17px 12px;
   display:flex;flex-direction:column;gap:8px;
 }
+.vorsatz.stufe-0{--v:var(--berry)}
+.v-eyebrow{
+  display:flex;align-items:center;gap:8px;
+  font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--v);font-weight:700;
+}
+.v-von{
+  margin-left:auto;letter-spacing:.04em;font-variant-numeric:tabular-nums;
+  color:var(--muted);font-weight:600;
+}
+
+/* Stufe 0: derselbe Eintrag wie eh und je (id "kein-druck"), nur ohne
 /* Der Check-in: derselbe Eintrag wie eh und je (id "kein-druck"), nur ohne
    eigene Karte drumherum. Er spricht Karla, nicht Fraunces — im Kopf standen
    sonst vier Serifengrößen übereinander: Wortmarke, Lauf, Tagessatz und hier.
@@ -426,11 +442,58 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .befinden textarea:focus-visible{border-color:var(--v);outline:none}
 
+.v-name{
+  font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600;
+  line-height:1.25;text-wrap:balance;
+}
+.v-plan,.v-anlauf{font-size:13px;line-height:1.45;color:var(--v);font-style:italic}
+.v-anlauf{
+  border-left:2px solid color-mix(in oklab,var(--v) 40%,var(--line));
+  padding-left:10px;
+}
+.v-sub{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.v-frag{
+  font-size:13px;line-height:1.5;color:var(--muted);
+  border-top:1px dashed var(--line);padding-top:9px;
+}
+.v-frag b{color:var(--ink)}
+.v-notiz{
+  font-size:13.5px;line-height:1.5;background:var(--surface-2);
+  border-radius:var(--r-sm);padding:9px 11px;
+}
+/* Die Zeile ist dieselbe wie ueberall — nur ohne Kartenrand und ohne die
+   seitliche Polsterung, die hier die Karte schon mitbringt. */
+/* Die Zeile ist dieselbe wie ueberall — nur ohne Kartenrand und ohne die
+   seitliche Polsterung, die hier die Karte schon mitbringt. */
+.vorsatz .row{border-top:0;padding-left:0;padding-right:0}
+.v-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.v-go{
+  background:var(--ink);color:var(--bg);border-radius:11px;
+  padding:10px 15px;font-size:14px;font-weight:700;
+}
+.v-go.mehr{background:var(--sage)}
 .v-lnk{
   background:none;border:0;padding:8px 2px;font:inherit;font-size:12.5px;
   color:var(--muted);text-decoration:underline;text-underline-offset:3px;
   cursor:pointer;
 }
+
+
+/* Der Regler steht unter der Kopfzeile und trennt sich von ihr mit einer
+   Linie, nicht mit Abstand — er gehört zur Karte, nicht zwischen sie und
+   die nächste. */
+.vorsatz .wahl.fein{
+  padding-bottom:9px;margin-bottom:2px;
+  border-bottom:1px solid color-mix(in oklab,var(--v) 22%,var(--line));
+}
+
+.v-feld{display:flex;flex-direction:column;gap:5px}
+.v-feld > span{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.35}
+.v-feld textarea,.rucksheet textarea{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);
+  padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);resize:none;
+}
+.v-feld textarea:focus-visible{border-color:var(--sage);outline:none}
 
 /* ---------------------------------------------------------------
    Gruppen & Zeilen
@@ -735,11 +798,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 
 /* ---------------------------------------------------------------
-   Der zweite Knopf in einem Bogen
-
-   Er stammt aus den Wenn-dann-Plänen, die ausgebaut sind; heute steht er
-   im Abschluss („Erstmal so lassen") neben dem Hauptknopf.
+   Wenn-dann-Pläne
    --------------------------------------------------------------- */
+.planbtn{
+  flex:0 0 auto;width:24px;height:24px;border-radius:8px;
+  display:grid;place-items:center;color:var(--muted);font-size:13px;
+  background:none;border:0;padding:0;margin:0;font-family:inherit;cursor:pointer;
+  opacity:.45;transition:opacity .15s, background .15s;
+}
+.row:hover .planbtn,.planbtn:focus-visible{opacity:1;background:var(--surface-2)}
+.hint.plan{color:var(--sage);font-style:italic}
+.plansheet textarea{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);
+  padding:11px 13px;font:inherit;font-size:15px;color:var(--ink);resize:none;
+}
+.plansheet textarea:focus{outline:none;border-color:var(--sage)}
+.plan-btns{display:flex;gap:9px;align-items:center;margin-top:12px}
+.plan-btns .min-done{margin-top:0}
 .plan-del{
   flex:0 0 auto;padding:13px 15px;border-radius:12px;border:1.5px solid var(--line);
   font-size:14px;color:var(--muted);

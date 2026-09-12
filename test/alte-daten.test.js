@@ -1,13 +1,14 @@
 /**
- * Was übrig bleibt, wenn ein Verfahren verschwindet.
+ * Daten überleben Verfahren.
  *
- * Der Vorsatz ist ausgebaut: Stufen, Wenn-dann-Plan, Rückmeldebogen. Im Log
- * stehen die Einträge von damals aber weiter — `vorsatz`, `plan-*`,
+ * Der Vorsatz war eine Weile ausgebaut und ist wieder da. In der Zwischenzeit
+ * standen seine Einträge unberührt im Log — `vorsatz`, `plan-*`,
  * `vorsatz-best` in den Einstellungen, `bereit` und `v-was` an den Tagen.
  *
- * Gelöscht wird davon nichts: alte Tage sollen weiter zählen, was sie gezählt
- * haben. Sichtbar sein soll es auch nicht mehr. Diese Tests halten beides
- * fest — und dass nichts davon die App umwirft.
+ * Gelöscht wurde nichts, und genau deshalb findet der zurückgebaute Vorsatz
+ * seinen alten Stand wieder vor. Diese Tests halten beides fest: dass die
+ * alten Zahlen weiter stimmen, und dass die alten Einstellungen wieder
+ * greifen statt nur herumzuliegen.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -29,7 +30,7 @@ function alteWelt() {
   log[tag(-1)].p1["kein-druck"] = true;
 
   return ladeApp(["render", "dabei", "doneCount", "personStreak", "dailyHabits",
-                  "habitById", "koerbe", "get"], {
+                  "habitById", "koerbe", "get", "ansichtSetzen"], {
     speicher: { "kur.me": "p1" },
     fetch: () => Promise.resolve(antwort({
       people: [{ id: "p1", name: "Kim", created_at: 0 }],
@@ -46,15 +47,28 @@ function alteWelt() {
   });
 }
 
-test("Alte Vorsatz-Einstellungen werfen nichts um", async () => {
+test("Ein Vorsatz von damals wird wieder aufgenommen", async () => {
   const a = alteWelt();
   await ruhe();
+  // Ab der Kurmitte steht die App beim ersten Aufmachen im Rückblick. Hier
+  // geht es um den Tag.
+  a.ansichtSetzen("heute");
   a.render();
   const html = a.dom.elemente.get("root").innerHTML;
   assert.ok(html.length > 2000, "die Seite steht");
-  assert.ok(!/Wenn-dann/.test(html), "der Plan taucht nicht mehr auf");
-  assert.ok(!/Mehrere Tage/.test(html), "und der Stufenregler auch nicht");
-  assert.ok(!/planbtn/.test(html), "kein Griff mehr an den Zeilen");
+
+  // "wasser,3" ab Tag −5, und Wasser stand an allen Tagen: drei von drei.
+  assert.ok(/Mehrere Tage/.test(html), "der Stufenregler ist zurück");
+  assert.ok(/data-act="vor-stufe" data-v="2"/.test(html), "mit allen drei Stufen");
+  assert.ok(/gehalten/.test(html), "und der alte Stand ist ausgerechnet: erfüllt");
+
+  // "vorsatz-best": 2 war schon geschafft — Stufe 2 steht offen, nicht zu.
+  const stufe2 = /data-act="vor-stufe" data-v="2"[^>]*>/.exec(html)[0];
+  assert.ok(!/ zu"/.test(stufe2), "und was einmal geschafft war, bleibt offen");
+
+  assert.ok(/planbtn/.test(html), "der Griff hängt wieder an den Zeilen");
+  assert.ok(/Nach dem Aufstehen\./.test(html),
+    "und der Wenn-dann-Satz von damals steht wieder an seiner Zeile");
 });
 
 test("Ein Tag, den „Hingeschaut“ getragen hat, zählt weiter", async () => {
@@ -74,11 +88,12 @@ test("Die Textfelder des Bogens zählen weiter nicht als Kleinigkeit", async () 
     "geschrieben bleibt geschrieben");
 });
 
-test("Der alte Vorsatz macht aus einer Kleinigkeit keinen Favoriten mehr", async () => {
+test("Der Vorsatz macht aus einer Kleinigkeit keinen Favoriten", async () => {
   const a = alteWelt();
   await ruhe();
   const k = a.koerbe();
   // "wasser" ist Favorit — aber weil es in `minimum` steht, nicht weil ein
-  // Vorsatz darauf lief.
+  // Vorsatz darauf läuft. Die beiden sind getrennt, auch wenn sie sich hier
+  // überschneiden.
   assert.deepStrictEqual(k.fokus.map((hb) => hb.id).sort(), ["lesen", "wasser"]);
 });
