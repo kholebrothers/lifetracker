@@ -408,12 +408,18 @@
      ueberlebt ihr Ende. Danach uebernimmt die Heatmap.
 
      Der Lauf toleriert einen einzelnen Leertag (wie personStreak); der ist
-     dann als leerer Punkt zu sehen, statt die Kette zu beenden. */
+     dann als leerer Punkt zu sehen, statt die Kette zu beenden.
+
+     Der laufende Tag zaehlt dabei nicht als Leertag, solange nichts drin
+     steht — genau wie bei personStreak. Sonst war er am Morgen nach einem
+     freien Tag schon die zweite Luecke: daneben stand "14 Tage dabei" und
+     die Kette zeigte fuenf Punkte, drei davon voll. */
   var LEITER = [5, 8, 13, 21, 34];
   function kettenFenster(pid, bis){
-    var d = bis, luecke = 0, weit = 0, max = LEITER[LEITER.length-1];
-    for(var i=0;i<max;i++){
-      if(dabei(d, pid)){ luecke = 0; weit = i + 1; }
+    var d = bis, luecke = 0, weit = 0, max = LEITER[LEITER.length-1], ab = 0;
+    if(!dabei(d, pid)){ d = shift(d,-1); ab = 1; }   // heute ist noch offen
+    for(var i=0;i<max-ab;i++){
+      if(dabei(d, pid)){ luecke = 0; weit = ab + i + 1; }
       else { luecke++; if(luecke >= 2) break; }
       d = shift(d,-1);
     }

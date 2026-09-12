@@ -88,3 +88,22 @@ test("Ein Leertag beendet die Kette nicht, er steht drin", async () => {
   assert.strictEqual(k.punkte, 13, "der Lauf reicht darueber hinweg");
   assert.strictEqual(k.voll, 11, "und der leere Tag bleibt sichtbar leer");
 });
+
+/**
+ * Der Morgen nach einem freien Tag: heute steht noch nichts, gestern war
+ * nichts. Beobachtet als: "14 Tage dabei" und daneben "3 von 5 Tagen",
+ * fuenf Punkte. Der laufende Tag war als zweite Luecke gezaehlt worden und
+ * hat die Kette beendet, obwohl die Straehne weiterlief.
+ */
+test("Heute noch offen, gestern frei: die Kette bleibt so lang wie der Lauf", async () => {
+  const k = await hero(15, [0, 1]);        // heute offen, gestern frei, davor 13
+  assert.strictEqual(k.punkte, 21, "der Lauf von 13 sprengt die 13er-Stufe");
+  assert.strictEqual(k.voll, 13, "und die beiden Leertage stehen vorn leer drin");
+  assert.ok(/13 von 21 Tagen/.test(k.sub), "die Zahl daneben sagt dasselbe");
+});
+
+test("Heute noch offen, gestern dabei: unveraendert", async () => {
+  const k = await hero(11, [0]);           // heute offen, davor 10 am Stueck
+  assert.strictEqual(k.punkte, 13);
+  assert.strictEqual(k.voll, 10);
+});
