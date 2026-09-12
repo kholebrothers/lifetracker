@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototyp — Seitenaufbau</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<style>
+/* ---------------------------------------------------------------
+   PROTOTYP — zum Wegwerfen. Gehört nicht in die App.
+
+   Zwei Varianten des Seitenaufbaus, umschaltbar über ?v=a und ?v=b und
+   über die Leiste unten. In beiden gleich: die Reiterleiste im Kopf ist
+   weg, der Check-in steht fest.
+
+     a   zwei Orte. Was nicht läuft, ist eine Zeile mit Knopf; der Knopf
+         macht einen Bogen auf, so wie "Favoriten ändern".
+     b   drei Orte. "Vorrat" kommt als eigener Ort in die Leiste zurück.
+
+   Die Daten sind erfunden, aber echt dicht: der vollständige Katalog aus
+   app.js, Tag 16 von 28, zwei Favoriten, ein paar eingespielte Sachen.
+   Nichts wird gespeichert, nichts geht an den Server.
+   --------------------------------------------------------------- */
+.pt-bar{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(12px + env(safe-area-inset-bottom));z-index:200;
+  display:flex;align-items:center;gap:2px;
+  background:#1b1d16;color:#f4f5f0;border-radius:999px;padding:4px;
+  box-shadow:0 8px 28px rgba(0,0,0,.34);
+  font:600 13px/1.2 Karla,system-ui,sans-serif;
+}
+.pt-bar button{
+  background:none;border:0;color:inherit;font:inherit;cursor:pointer;
+  padding:8px 11px;border-radius:999px;
+}
+.pt-bar button:hover{background:rgba(255,255,255,.14)}
+.pt-bar .pt-lab{padding:8px 6px;white-space:nowrap;opacity:.95}
+.pt-bar .pt-lab b{font-weight:700}
+.pt-note{
+  max-width:640px;margin:0 auto;padding:10px 14px 0;
+  font-size:12px;line-height:1.5;color:var(--muted);font-style:italic;
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="pt-bar" id="ptbar"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---- Der echte Katalog aus app.js, wörtlich kopiert ---------------- */
+var GROUPS = [
+  {id:"morgen", title:"Morgens", habits:[
+    {id:"wasser",     name:"Warmes Wasser nach dem Aufstehen", ziel:2, fenster:3},
+    {id:"eier",       name:"Zwei Eier", type:"count", target:2},
+    {id:"aepfel",     name:"Geköchelte Äpfel mit Zimt", hint:"weckt den Verdauungstrakt"},
+    {id:"meditation", name:"Meditation"},
+    {id:"spaz-m",     name:"Morgens spazieren"}
+  ]},
+  {id:"tag", title:"Tagsüber", habits:[
+    {id:"walnuesse",  name:"Walnüsse", hint:"eine Handvoll"},
+    {id:"sprossen",   name:"Brokkoli-Sprossen"},
+    {id:"beeren",     name:"Beeren"},
+    {id:"fermentiert",name:"Fermentiertes", hint:"Sauerkraut, Kimchi, Kefir, Joghurt"},
+    {id:"schoko",     name:"Dunkle Schokolade", hint:"ein, zwei Stücke"},
+    {id:"bewegen",    name:"Etwas Bewegung"},
+    {id:"leere",      name:"An nichts denken", type:"count", target:4, hint:"2–3 Minuten, alle 2–3 Stunden"},
+    {id:"furz",       name:"Ab und zu furzen"},
+    {id:"finanzen",   name:"Finanzberater sprechen & Ziel klarmachen"},
+    {id:"verrueckt",  name:"Etwas machen, „das man nicht macht“", hint:"ruhig ein bisschen peinlich"}
+  ]},
+  {id:"abend", title:"Abends", habits:[
+    {id:"spaz-a",     name:"Abends spazieren"},
+    {id:"kuscheln",   name:"Kuscheln und umarmen"},
+    {id:"liebe",      name:"Liebe rein- und rauslassen"},
+    {id:"revue",      name:"Den Tag Revue passieren lassen"},
+    {id:"emotionen",  name:"Emotionen verarbeiten"},
+    {id:"erinnerung", name:"Positive Erinnerungen erinnern"},
+    {id:"lesen",      name:"Lesen"},
+    {id:"outlook",    name:"Positiver Outlook", hint:"eine kleine Sache für morgen, auf die du dich freust"},
+    {id:"chia",       name:"Chia + Flohsamen + Ballaststoffe", hint:"für morgen früh einlegen"},
+    {id:"pause",      name:"10–12 Stunden Verdauungspause", hint:"jetzt nichts mehr essen"}
+  ]}
+];
+var WOCHE = [
+  {id:"sport",   name:"Sport", ziel:2, fenster:3, mass:"🌙", n:1},
+  {id:"hiit",    name:"HIIT-Training", hint:"kurz und knackig", ziel:2, fenster:9, mass:"T", n:0},
+  {id:"kreativ", name:"Etwas Kreatives, 1+ Stunde", ziel:2, fenster:9, mass:"T", n:1}
+];
+var EIGENE = [
+  {id:"e-gitarre", name:"Gitarre üben"},
+  {id:"e-tagebuch", name:"Tagebuch"}
+];
+
+/* ---- Ein erfundener, aber dichter Stand: Tag 16 ------------------- */
+var FAVORITEN = ["wasser","lesen"];
+var EINGESPIELT = ["e-gitarre","bewegen"];        // Korb "taeglich"
+var ANGEFANGEN  = ["meditation","spaz-a","e-tagebuch"]; // Korb "waere" — "Gern"
+var GETAN = {wasser:true, lesen:true, "e-gitarre":true, eier:1, leere:2};
+
+function alleTages(){
+  var out = [];
+  GROUPS.forEach(function(g){ g.habits.forEach(function(h){ out.push(h); }); });
+  EIGENE.forEach(function(h){ out.push(h); });
+  return out;
+}
+function korb(id){
+  return alleTages().filter(function(h){
+    if(FAVORITEN.indexOf(h.id) >= 0)   return id === "fokus";
+    if(EINGESPIELT.indexOf(h.id) >= 0) return id === "taeglich";
+    if(ANGEFANGEN.indexOf(h.id) >= 0)  return id === "waere";
+    return id === "nie";
+  });
+}
+function getan(h){
+  var v = GETAN[h.id];
+  return h.type === "count" ? (v || 0) >= h.target : !!v;
+}
+function stand(liste){
+  return liste.length ? liste.filter(getan).length + "/" + liste.length : "";
+}
+
+/* ---- Markup: dieselben Klassen wie in app.js ---------------------- */
+var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 12.5 9.5 18 20 6.5"/></svg>';
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+function taktHtml(hb){
+  if(hb.ziel === undefined) return "";
+  var marks = [], i;
+  for(i=0;i<Math.max(hb.ziel, hb.n||0);i++) marks.push('<span class="mk'+((i<(hb.n||0))?" on":"")+'"></span>');
+  return '<span class="weekly'+(((hb.n||0)>=hb.ziel)?" voll":"")+'"><span class="marks">'+marks.join("")+
+    '</span><span class="wk">'+(hb.n||0)+'/'+hb.ziel+'<span class="fw">'+(hb.mass||"T")+'</span></span></span>';
+}
+function rowHtml(hb){
+  var name = '<span class="name"><span class="n">'+esc(hb.name)+'</span>'+
+    (hb.hint ? '<span class="hint">'+esc(hb.hint)+'</span>' : '')+'</span>';
+  if(hb.type === "count"){
+    var n = GETAN[hb.id] || 0, pips = [], i;
+    for(i=0;i<hb.target;i++) pips.push('<span class="pip'+(i<n?" on":"")+'"></span>');
+    return '<div class="row'+(n>=hb.target?" done":"")+'" data-row="'+hb.id+'">'+
+      '<span class="check ghost"></span>'+name+
+      '<span class="stepper"><span class="pips">'+pips.join("")+'</span>'+
+      '<button class="step" data-act="dec" data-h="'+hb.id+'">−</button>'+
+      '<span class="count">'+n+'<span class="of">/'+hb.target+'</span></span>'+
+      '<button class="step" data-act="inc" data-h="'+hb.id+'">+</button></span></div>';
+  }
+  var v = !!GETAN[hb.id];
+  return '<div class="row'+(v?" done":"")+'" data-row="'+hb.id+'">'+
+    '<button class="row-main" data-act="bool" data-h="'+hb.id+'" aria-pressed="'+v+'">'+
+    '<span class="check">'+CHECK+'</span>'+name+'</button>'+taktHtml(hb)+'</div>';
+}
+function kartenHtml(titel, liste, fuss){
+  if(!liste.length && !fuss) return "";
+  return '<section class="group"><h2>'+esc(titel)+
+    (liste.length ? '<span class="of">'+stand(liste)+'</span>' : '')+
+    '</h2><div class="card">'+liste.map(rowHtml).join("")+(fuss||"")+'</div></section>';
+}
+function wahlHtml(act, opts, aktiv){
+  return '<div class="wahl haupt" role="group" aria-label="Wo du hinschaust">'+
+    opts.map(function(o){
+      var an = o.v === aktiv;
+      return '<button class="wahl-b'+(an?" on":"")+'" data-act="'+act+'" data-v="'+o.v+'"'+
+        ' aria-pressed="'+an+'">'+esc(o.t)+
+        (o.n ? '<span class="wahl-n">'+esc(String(o.n))+'</span>' : '')+'</button>';
+    }).join("")+'</div>';
+}
+
+/* ---- Der Kopf: in beiden Varianten gleich, ohne Reiterleiste ------ */
+function kopfHtml(){
+  var kette = [], i;
+  for(i=0;i<21;i++){
+    var voll = i < 18 && i !== 4 && i !== 11;
+    kette.push('<span class="dot'+(voll?" voll":"")+(i>=18?" kommt":"")+(i===17?" heute":"")+
+      '" style="'+(voll?"background:#7a8b5a":"")+'" aria-hidden="true"></span>');
+  }
+  return '<header class="top" id="top"><div class="top-in">'+
+    '<div class="mark">Kur<span class="day">Tag 16/28</span></div>'+
+    '<button class="avatar" style="background:#7a8b5a;--ring:#7a8b5a">K</button>'+
+    '</div>'+
+    '<div class="hero" id="hero">'+
+      '<div class="streak an"><span class="n">18</span><span class="u">Tage<br>dabei</span></div>'+
+      '<div class="txt"><span class="line">Der Tag zählt.</span>'+
+      '<span class="sub"><span>3 Kleinigkeiten — alles weitere ist Zugabe.</span></span></div>'+
+      '<div class="chain-zeile"><div class="chain" role="img" aria-label="Dein Lauf">'+
+        kette.join("")+'</div><span class="sieben">18 von 21 Tagen</span></div>'+
+    '</div>'+
+    /* Der Check-in — fest, hinter keinem Knopf. */
+    '<div class="top-vor"><section class="kopf-teil teil-da">'+
+      '<div class="v-da">'+
+        '<button class="v-nichts" data-act="bool" data-h="kein-druck" aria-pressed="false">'+
+          '<span class="check">'+CHECK+'</span>'+
+          '<span class="t"><b>Ich bin da</b>'+
+          '<span>Kein Anspruch. Kein Erwartungsdruck. Nichts erreichen müssen.</span>'+
+          '</span></button>'+
+        '<button class="v-frei" aria-pressed="false" title="Bewusst frei">🕯<span>Feiertag</span></button>'+
+      '</div>'+
+      '<div class="befinden"><textarea rows="1" placeholder="Wie war der Tag? Ein Satz reicht."></textarea></div>'+
+      '<div class="marken">'+
+        '<button class="chip on">Körper</button>'+
+        '<button class="chip on">Ruhe</button>'+
+        '<button class="mark-auf" aria-expanded="false">ändern</button>'+
+      '</div>'+
+    '</section></div>'+
+  '</header>';
+}
+
+/* ---- Die Karten, die beide Varianten teilen ----------------------- */
+function favoritenHtml(){
+  return kartenHtml("Favoriten", korb("fokus").concat(korb("taeglich")),
+    '<button class="mehr" data-act="min-open">Favoriten ändern</button>');
+}
+function immerWiederHtml(){ return kartenHtml("Immer wieder", WOCHE); }
+function neuHtml(){
+  return '<section class="group"><h2>Etwas Neues<span class="of">'+EIGENE.length+'</span></h2>'+
+    '<div class="card"><div class="neu">'+
+    '<input maxlength="60" placeholder="Was möchtest du dir vornehmen?">'+
+    '<div class="wahl fein" role="group">'+
+      '<button class="wahl-b">Morgens</button>'+
+      '<button class="wahl-b on">Tagsüber</button>'+
+      '<button class="wahl-b">Abends</button></div>'+
+    '<button class="min-done">Anlegen</button></div>'+
+    EIGENE.map(function(hb){
+      return '<div class="rb-rz eigen"><span class="k">'+esc(hb.name)+'</span>'+
+        '<button class="v-lnk">löschen</button></div>';
+    }).join("")+'</div></section>';
+}
+function andereHtml(){
+  return '<section class="group"><h2>Die anderen<span class="of">1/2</span></h2>'+
+    '<div class="card others-box"><div class="others-body">'+
+    '<div class="other"><div class="hd"><span class="dot" style="background:#b5763f"></span>'+
+      '<span class="nm">Robin</span><span class="cnt da">war da</span></div>'+
+      '<div class="tags"><span class="tag">Lesen</span><span class="tag">Beeren</span></div></div>'+
+    '<div class="other"><div class="hd"><span class="dot" style="background:#6f7fa8"></span>'+
+      '<span class="nm">Alex</span><span class="cnt">noch nicht</span></div>'+
+      '<button class="stups">👋 Zuwinken</button></div>'+
+    '</div></div></section>';
+}
+function gernHtml(){ return kartenHtml("Gern", korb("waere")); }
+function nieHtml(){ return kartenHtml("Noch nie dran", korb("nie")); }
+
+/* ================================================================
+   VARIANTE A — zwei Orte, der Vorrat liegt hinter einem Knopf
+   ================================================================ */
+var ORTE_A = [{v:"tag", t:"Der Tag"}, {v:"bogen", t:"Der Bogen"}];
+function variantA(ort){
+  var h = [kopfHtml(), '<div class="wrap">',
+    wahlHtml("ort-a", ORTE_A, ort)];
+  if(ort === "bogen"){ h.push(bogenHtml()); }
+  else {
+    h.push(favoritenHtml());
+    h.push(immerWiederHtml());
+    /* Was nicht läuft: eine Zeile, kein Block. */
+    var wartet = korb("waere").length + korb("nie").length;
+    h.push('<section class="group"><h2>Noch nicht drin</h2><div class="card">'+
+      '<button class="mehr" data-act="vorrat-auf">'+
+      wartet+' Kleinigkeiten warten — davon '+korb("waere").length+
+      ' schon einmal dagewesen. Ansehen →</button></div></section>');
+    h.push(neuHtml());
+    h.push(andereHtml());
+    h.push('<p class="note">Alles freiwillig. Ein leerer Tag ist auch ein Tag.</p>');
+  }
+  h.push('</div>');
+  if(vorratOffen) h.push(vorratBogenHtml());
+  return h.join("");
+}
+function vorratBogenHtml(){
+  return '<div class="sheet-bg" data-act="vorrat-zu"></div><div class="sheet">'+
+    '<h2>Noch nicht drin</h2>'+
+    '<p class="min-lead">Was du angefangen hast, und was noch nie dran war. '+
+    'Ein Häkchen hier zählt genau wie oben.</p>'+
+    '<div style="max-height:62vh;overflow-y:auto;margin:0 -4px;padding:0 4px">'+
+    gernHtml()+nieHtml()+'</div>'+
+    '<button class="min-done" data-act="vorrat-zu">Fertig</button></div>';
+}
+
+/* ================================================================
+   VARIANTE B — drei Orte, der Vorrat kommt in die Leiste zurück
+   ================================================================ */
+function ORTE_B(){
+  return [{v:"tag", t:"Der Tag"},
+          {v:"vorrat", t:"Vorrat", n:korb("waere").length + korb("nie").length},
+          {v:"bogen", t:"Der Bogen"}];
+}
+function variantB(ort){
+  var h = [kopfHtml(), '<div class="wrap">', wahlHtml("ort-b", ORTE_B(), ort)];
+  if(ort === "bogen") h.push(bogenHtml());
+  else if(ort === "vorrat"){
+    h.push('<p class="leise" style="margin:-6px 0 -6px;font-style:italic">'+
+      'Was noch nicht läuft. Ein Häkchen hier zählt genau wie im Tag.</p>');
+    h.push(gernHtml());
+    h.push(nieHtml());
+    h.push(neuHtml());
+  } else {
+    h.push(favoritenHtml());
+    h.push(immerWiederHtml());
+    h.push(andereHtml());
+    h.push('<p class="note">Alles freiwillig. Ein leerer Tag ist auch ein Tag.</p>');
+  }
+  h.push('</div>');
+  return h.join("");
+}
+
+/* ---- Der Bogen: in beiden gleich, nur angedeutet ------------------ */
+function bogenHtml(){
+  return '<section class="group"><h2>Der Bogen</h2><div class="card rueck">'+
+    '<div class="tr-row"><span class="tr-k">Dritte Woche · Tag 15–21</span></div>'+
+    '<p class="tr-sub">16 von 16 Tagen dabei · längster Lauf 18 Tage.</p>'+
+    '</div></section>'+
+    '<section class="group"><h2>Was trägt<span class="of">Tag 15–21</span></h2>'+
+    '<div class="card rueck">'+
+      '<div class="tr-row"><span class="tr-k">Lesen</span><span class="tr-v">6×</span></div>'+
+      '<div class="tr-row"><span class="tr-k">Warmes Wasser</span><span class="tr-v">5×</span></div>'+
+      '<div class="tr-row"><span class="tr-k">Gitarre üben</span><span class="tr-v">4×</span></div>'+
+    '</div></section>'+
+    '<p class="note">(im Prototyp nur angedeutet — der Bogen ändert sich nicht)</p>';
+}
+
+/* ---- Umschalter ---------------------------------------------------- */
+var VARIANTEN = [
+  {k:"a", name:"zwei Orte, Vorrat hinter einem Knopf"},
+  {k:"b", name:"drei Orte, Vorrat in der Leiste"}
+];
+var v = (location.search.match(/[?&]v=([ab])/) || [])[1] || "a";
+var ortA = "tag", ortB = "tag", vorratOffen = false;
+
+function zeichne(){
+  var root = document.getElementById("root");
+  root.innerHTML = v === "b" ? variantB(ortB) : variantA(ortA);
+  var i = v === "a" ? 0 : 1;
+  document.getElementById("ptbar").innerHTML =
+    '<button data-pt="-1" aria-label="vorherige Variante">←</button>'+
+    '<span class="pt-lab"><b>'+VARIANTEN[i].k.toUpperCase()+'</b> — '+VARIANTEN[i].name+'</span>'+
+    '<button data-pt="1" aria-label="nächste Variante">→</button>';
+}
+function setze(k){
+  v = k; vorratOffen = false;
+  history.replaceState(null, "", "?v=" + k);
+  zeichne();
+}
+document.addEventListener("click", function(e){
+  var pt = e.target.closest("[data-pt]");
+  if(pt){
+    var i = (v === "a" ? 0 : 1) + (+pt.dataset.pt);
+    setze(VARIANTEN[(i + VARIANTEN.length) % VARIANTEN.length].k);
+    return;
+  }
+  var b = e.target.closest("[data-act]");
+  if(!b) return;
+  var act = b.dataset.act;
+  if(act === "ort-a"){ ortA = b.dataset.v; zeichne(); }
+  else if(act === "ort-b"){ ortB = b.dataset.v; zeichne(); }
+  else if(act === "vorrat-auf"){ vorratOffen = true; zeichne(); }
+  else if(act === "vorrat-zu"){ vorratOffen = false; zeichne(); }
+  else if(act === "bool"){
+    var id = b.dataset.h;
+    GETAN[id] = !GETAN[id];
+    zeichne();
+  }
+  else if(act === "inc" || act === "dec"){
+    var h2 = b.dataset.h;
+    GETAN[h2] = Math.max(0, (GETAN[h2] || 0) + (act === "inc" ? 1 : -1));
+    zeichne();
+  }
+});
+document.addEventListener("keydown", function(e){
+  if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if(e.key === "ArrowLeft")  setze(v === "a" ? "b" : "a");
+  if(e.key === "ArrowRight") setze(v === "a" ? "b" : "a");
+});
+
+zeichne();
+})();
+</script>
+</body>
+</html>
