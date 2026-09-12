@@ -213,6 +213,29 @@ Kein Erwartungsdruck. Nichts erreichen müssen."). Mitten in einer
 Rückblickzeile sprengen sie die Zeile, deshalb gibt es daneben ein kurzes
 `kurz` — die `id` und der lange Name bleiben, wie sie sind.
 
+## Der Kopf
+
+Titelzeile, Lauf und Vorsatz standen einmal als drei Blöcke untereinander:
+drei Ränder, drei Schatten, drei Abstände für eine einzige Aussage — wo stehst
+du gerade. Sie sind jetzt **eine Fläche mit drei Zeilen** darin:
+
+    Kur  TAG 18/28                          🔥 9   (K)
+    ────────────────────────────────────────────────────
+     9    Der Tag zählt. 9 am Stück.
+    Tage  2 Kleinigkeiten — alles weitere ist Zugabe.
+    dabei 9 von 13 Tagen      🤝 9 gemeinsam
+    ●●●●●●●●●○○○○
+    ────────────────────────────────────────────────────
+    VORSATZ                                    Tag 2/3
+    ☐ Meditation …
+
+Der Kopf **klebt dafür nicht mehr oben** — dazu ist er zu hoch geworden. Beim
+Scrollen bleibt stattdessen die Ortsleiste stehen, und die ist auch das
+Einzige, was man unterwegs braucht.
+
+Auf der Personenwahl und vor der Unterschrift bleibt der Kopf die Titelzeile
+allein: Lauf und Vorsatz gibt es dort noch nicht.
+
 ## Die drei Orte
 
 Die App hatte eine Weile neun Klappbereiche untereinander — Rückblick, Zahlen,

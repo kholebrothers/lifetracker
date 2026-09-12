@@ -2480,56 +2480,23 @@
   /* ==================================================================
      Anzeige
      ================================================================== */
-  function render(){
-    if(!loaded) return;
-    nachzuholen = false;
-    var t = today();
-    var h = [];
+  /* Der Kopf ist ein Stueck: Titelzeile, Lauf und Vorsatz.
 
-    var dn = dayNumber(t);
-    h.push('<header class="top" id="top"><div class="top-in">');
-    h.push('<div class="mark">Kur' +
-      (dn >= 1 && dn <= 28 ? '<span class="day">Tag ' + dn + '/28</span>' : "") + '</div>');
-    if(me){
-      var ps = personStreak(me);
-      if(ps > 0) h.push('<div class="flame">' + FLAME + ps + '</div>');
-      h.push('<button class="avatar" data-act="sheet" aria-label="Person wechseln" ' +
-        'style="background:' + colorOf(me) + ';color:' + colorOf(me) + '">' +
-        esc(initials(personName(me))) + '</button>');
-    }
-    h.push('</div></header>');
+     Sie standen einmal als drei Bloecke untereinander — die Titelzeile klebte
+     oben, darunter kam die Heldenkarte, darunter die Vorsatzkarte. Drei
+     Raender, drei Schatten, drei Abstaende fuer eine einzige Aussage: wo
+     stehst du gerade. Jetzt ist es eine Flaeche mit drei Zeilen darin.
 
-    h.push('<div class="wrap">');
+     Der Kopf klebt dafuer nicht mehr oben — dazu ist er zu hoch geworden.
+     Beim Scrollen bleibt stattdessen die Ortsleiste stehen, und die ist auch
+     das Einzige, was man unterwegs braucht. */
 
-    if(!me){
-      h.push('<div class="gate"><h2>Wer bist du?</h2>' +
-        '<p>Alle mit diesem Link tracken gemeinsam. Wähl dich aus — das merkt sich dein Gerät.</p>' +
-        '<div class="who-list">');
-      state.people.forEach(function(p){
-        h.push('<button class="who-btn" data-act="me" data-id="' + p.id + '" style="color:' + colorOf(p.id) + '">' +
-          '<span class="avatar" style="background:' + colorOf(p.id) + ';box-shadow:none">' +
-          esc(initials(p.name)) + '</span><span class="nm">' + esc(p.name) + '</span></button>');
-      });
-      h.push('<button class="who-add" data-act="add">+ Ich bin neu hier</button>');
-      h.push('</div></div></div>');
-      root.innerHTML = h.join("");
-      return;
-    }
-
-    if(!hasPledged(me) && !hasAnything(me)){
-      h.push(pledgeHtml());
-      h.push('</div>');
-      root.innerHTML = h.join("");
-      var sig = root.querySelector("#sig");
-      if(sig) sig.focus();
-      return;
-    }
-
-    if(!catStarted){ catStarted = true; setTimeout(cat.start, 900); tracker.start(); }
-
+  function heroHtml(t){
     var done = doneCount(viewDate, me);
     var st = personStreak(me);
-    h.push('<section class="hero" id="hero">');
+    /* Die id bleibt: der Blitz beim Meilenstein und die Punkte, die die Katze
+       anstupst, suchen sie. */
+    var h = ['<div class="hero" id="hero">'];
     var lauf = kettenLauf(me, t), fenster = lauf.fenster;
     var dabeiTage = dabeiIn(me, t, lauf.weit);
     h.push('<div class="streak' + (st ? " an" : "") + '">' +
@@ -2585,9 +2552,67 @@
         (fenster > lauf.weit ? " — dann noch " + (fenster - lauf.weit) +
           " Tage bis " + fenster : "")) + '">' +
       kette.join("") + '</div>');
-    h.push('</section>');
+    h.push('</div>');
+    return h.join("");
+  }
 
-    h.push(vorsatzHtml());
+  function render(){
+    if(!loaded) return;
+    nachzuholen = false;
+    var t = today();
+    var h = [];
+
+    var dn = dayNumber(t);
+    h.push('<header class="top" id="top"><div class="top-in">');
+    h.push('<div class="mark">Kur' +
+      (dn >= 1 && dn <= 28 ? '<span class="day">Tag ' + dn + '/28</span>' : "") + '</div>');
+    if(me){
+      var ps = personStreak(me);
+      if(ps > 0) h.push('<div class="flame">' + FLAME + ps + '</div>');
+      h.push('<button class="avatar" data-act="sheet" aria-label="Person wechseln" ' +
+        'style="background:' + colorOf(me) + ';color:' + colorOf(me) + '">' +
+        esc(initials(personName(me))) + '</button>');
+    }
+    h.push('</div>');
+
+    /* Lauf und Vorsatz gehoeren in den Kopf — aber erst, wenn jemand da ist
+       und unterschrieben hat. Auf der Personenwahl und vor der Unterschrift
+       bleibt der Kopf die Titelzeile. */
+    var imKopf = me && (hasPledged(me) || hasAnything(me));
+    if(imKopf){
+      h.push(heroHtml(t));
+      h.push('<div class="top-vor">' + vorsatzHtml() + '</div>');
+    }
+    h.push('</header>');
+
+    h.push('<div class="wrap">');
+
+    if(!me){
+      h.push('<div class="gate"><h2>Wer bist du?</h2>' +
+        '<p>Alle mit diesem Link tracken gemeinsam. Wähl dich aus — das merkt sich dein Gerät.</p>' +
+        '<div class="who-list">');
+      state.people.forEach(function(p){
+        h.push('<button class="who-btn" data-act="me" data-id="' + p.id + '" style="color:' + colorOf(p.id) + '">' +
+          '<span class="avatar" style="background:' + colorOf(p.id) + ';box-shadow:none">' +
+          esc(initials(p.name)) + '</span><span class="nm">' + esc(p.name) + '</span></button>');
+      });
+      h.push('<button class="who-add" data-act="add">+ Ich bin neu hier</button>');
+      h.push('</div></div></div>');
+      root.innerHTML = h.join("");
+      return;
+    }
+
+    if(!hasPledged(me) && !hasAnything(me)){
+      h.push(pledgeHtml());
+      h.push('</div>');
+      root.innerHTML = h.join("");
+      var sig = root.querySelector("#sig");
+      if(sig) sig.focus();
+      return;
+    }
+
+    if(!catStarted){ catStarted = true; setTimeout(cat.start, 900); tracker.start(); }
+
     h.push(abschlussHtml());
 
     /* Ein Ort nach dem anderen. Die Kette und der Vorsatz stehen darüber:
@@ -4244,11 +4269,6 @@
   }
   nachtModus();
   setInterval(nachtModus, 300000);
-
-  addEventListener("scroll", function(){
-    var top = document.getElementById("top");
-    if(top) top.classList.toggle("stuck", scrollY > 6);
-  }, {passive:true});
 
   /* Der Service Worker macht die App vom Homescreen aus startfaehig, auch
      ohne Netz. Er ist Beiwerk: geht die Anmeldung schief, laeuft alles
