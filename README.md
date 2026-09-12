@@ -55,7 +55,8 @@ Häkchen, Notizen und Messwerte stehen in `entries`, unter dem Tag, zu dem sie
 gehören. `/api/state` liefert davon 90 Tage — für eine Heatmap reicht das.
 
 Was dauerhaft gilt, steht dagegen in `settings`: das Startdatum, die eigenen
-Favoriten, die Wenn-dann-Pläne und die Unterschrift. Je Person und Schlüssel ein
+Favoriten, die Wenn-dann-Pläne, die selbst angelegten Kleinigkeiten und die
+Unterschrift. Je Person und Schlüssel ein
 Wert plus `ab` — der Tag, ab dem er gilt. Diese Tabelle wird ohne Datumsgrenze
 gelesen; sonst wäre nach zwei „Nochmal"-Runden das Startdatum weg und die Kur
 fiele auf den fest eingebauten Termin zurück.
@@ -223,41 +224,76 @@ neben, zahl, inhalt)`; `neben` und `zahl` sind fertiges HTML, weil im Reiter
 
 | Reiter | was drin ist |
 | --- | --- |
-| **Rückblick** | die Kur als Ganzes — siehe unten |
-| **Zahlen** | die Wochenkarte, der gemeinsame Lauf samt Heatmap, was automatisch gemessen wird |
+| **Rückblick** | die Kur als Ganzes, die Wochenkarte, der gemeinsame Lauf samt Heatmap, was automatisch gemessen wird |
 | **Die anderen** | wer sonst noch dabei ist, mit Zuwinken |
 
+Es gab kurz einen zweiten Reiter „Zahlen" neben dem Rückblick. Das waren zwei
+Namen für dasselbe: wer zurückschaut, will nicht zwischen zwei Reitern suchen,
+in welchem die Woche steht. Sie sind jetzt einer.
+
 Wie man einen Reiter lässt, so bleibt er: `localStorage`, `kur.band.<id>`,
-nicht im Log. Vor Tag 12 gibt es keine Reiter — dann stehen dieselben Karten
-im Tag, wo sie immer standen. Wer zwei Wochen dabei ist, hat sie gesehen; wer
-zwei Tage dabei ist, findet sie sonst nie.
+nicht im Log. Vor Tag 12 gibt es den Rückblick nicht — dann stehen dieselben
+Karten im Tag, wo sie immer standen.
 
-Damit bleibt im Tag selbst nur, was heute zu tun ist: die Kette, der Vorsatz,
-die Favoriten, die Gruppen, das Selbst-Rad und der Satz zum Tag.
+Unten im Tag steht dieselbe Mechanik als **Karte** (`art:"karte"`): die Körbe,
+„Immer wieder", das Selbst-Rad und „Etwas Neues". Oben stapeln sich Bänder
+über die volle Breite, unten Karten mit Rand und Schatten.
 
-## Routine
+## Die Körbe
 
-Die Kur hat 25 Tageskleinigkeiten, drei wiederkehrende Ziele und elf Felder im
-Selbst-Rad. Am Anfang ist das ein Angebot: man weiß noch nicht, was einem
-liegt, und probiert. Ab der Mitte ist es eine Wand — wer längst weiß, was er
-tut, sucht seine fünf Zeilen zwischen dreißig anderen.
+Die Kur hatte ihre Kleinigkeiten nach der Tageszeit sortiert: Morgens,
+Tagsüber, Abends. Das ist die Ordnung eines Kochbuchs — richtig, wenn man
+etwas nachschlagen will, nutzlos, wenn man wissen will, wo man steht.
+Fünfundzwanzig Zeilen in drei Kästen sehen alle gleich wichtig aus, und keine
+sagt, ob sie läuft.
 
-Ab derselben Stufe wie die Reiter zeigen die Tagesgruppen deshalb nur noch,
-**was trägt**. Der Rest ist nicht weg: er steht hinter „+ 7 weitere", einen
-Tipp entfernt, und wie man es lässt, so bleibt es (`kur.mehr.<gruppe>`).
+Sortiert wird deshalb nach der **Rolle, die etwas gerade spielt** — vier
+Körbe, jeder ein Reiter:
 
-Was trägt, ändert sich langsam: **drei Mal in vierzehn Tagen**. Ein kürzeres
-Fenster ließe die Liste von Tag zu Tag flackern, und eine Oberfläche, die
-jeden Morgen anders aussieht, ist das Gegenteil von Routine. Dazu kommt immer,
+| Korb | wer darin liegt | Vorgabe |
+| --- | --- | --- |
+| **Im Fokus** | Favoriten und der laufende Vorsatz | offen |
+| **Täglich** | an ≥ 3 der letzten 14 Tage dagewesen | offen |
+| **Wäre schön** | in der Kur schon dagewesen, aber noch nicht eingespielt | zu |
+| **Noch nie dran** | nie dagewesen — ausprobieren oder ausmisten | zu |
 
-- was **heute schon angehakt** ist — sonst verschwände unter der Hand, was man
-  gerade tut,
-- was **Favorit** ist,
-- was im **Vorsatz** steht.
+Jede Kleinigkeit liegt in **genau einem** Korb, und sie wandern von allein: was
+man dreimal tut, rutscht nach oben. Die Oberfläche erzählt damit denselben Weg,
+den die Kur meint.
 
-„Immer wieder" bleibt ganz: drei Zeilen sind keine Wand. Das Selbst-Rad steht
-in der Routine zu (`kur.selbst`) — elf Knöpfe auf einmal sind genau das, was
-hier weniger werden sollte.
+Vierzehn Tage sind die Schwelle, weil kürzere Fenster die Liste von Tag zu Tag
+flackern lassen — und eine Oberfläche, die jeden Morgen anders aussieht, ist
+das Gegenteil von Routine.
+
+Am ersten Tag liegt alles in „Noch nie dran". Das ist kein Mangel, das ist der
+Vorrat: der Korb geht dann von selbst auf, man klappt ihn durch und fängt an.
+Deshalb braucht der Anfang auch keine zweite Oberfläche.
+
+„Immer wieder" bleibt daneben ein eigener Reiter: seine drei Zeilen haben einen
+Takt und ein Fenster, und das gehört nicht in eine Sortierung nach Täglichkeit.
+
+## Etwas Neues
+
+Die Kur bringt 25 Tageskleinigkeiten mit. Was fehlt, ist das, was nur diese
+Person betrifft — und das lässt sich nicht vorher wissen. Im Reiter „Etwas
+Neues" genügen zwei Angaben: wie es heißt, und wann am Tag es dran ist. Alles
+andere — Zähler, Takt, Fenster — wäre eine Einstellung zu viel für etwas, das
+man in zehn Sekunden anlegen können soll.
+
+Eigene liegen als Einstellung `eigene`: eine JSON-Liste aus `{id, name, when}`,
+höchstens zwölf. Kein Tageseintrag, denn sie gelten ab dem Tag, an dem sie
+angelegt werden, und dürfen nicht mit dem Log verfallen. Die `id` beginnt mit
+`e` und trägt den Anlegezeitpunkt — eindeutig, ohne dass jemand mitzählen muss,
+und niemals eine Kollision mit einer eingebauten `id`.
+
+Von da an ist eine eigene Kleinigkeit wie jede andere: sie zählt in
+`dailyHabits()`, hält den Tag, kann Favorit werden, bekommt einen
+Wenn-dann-Plan und liegt im Korb, in den ihre Häufigkeit sie bringt.
+
+**Gelöscht wird die Kleinigkeit, nicht ihre Vergangenheit.** Alte Häkchen
+bleiben im Log stehen, sie tauchen nur nirgends mehr auf. Aus den Favoriten
+fliegt sie beim Löschen mit raus — sonst stünde dort eine `id`, die niemand
+mehr auflösen kann.
 
 ## Der Rückblick
 
@@ -694,7 +730,9 @@ Wahrheit mehr los ist — genau das ist beim Nachmessen einmal passiert.
 
 ## Die Gewohnheiten ändern
 
-Alles steht oben in `public/app.js` in `GROUPS` und `SELBST`. Ein Eintrag ist
+Alles steht oben in `public/app.js` in `GROUPS` und `SELBST` — das ist der
+Vorrat, den jede Person mitbekommt. Wer nur für sich etwas hinzufügen will,
+braucht den Code nicht: dafür gibt es den Reiter „Etwas Neues". Ein Eintrag ist
 entweder ein Häkchen (nichts weiter angeben), ein Zähler
 (`type:"count", target:2`) oder ein Häkchen mit Takt.
 

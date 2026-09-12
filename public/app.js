@@ -356,18 +356,76 @@
   }
   logGeaendert();
 
-  var DAILY = null;
+  /* ---- Eigene Kleinigkeiten ----------------------------------------
+     Die Kur bringt 25 Tageskleinigkeiten mit. Was fehlt, ist das, was nur
+     diese Person betrifft — und das laesst sich nicht vorher wissen.
+
+     Eigene liegen als Einstellung "eigene": eine JSON-Liste aus {id, name,
+     when}. Kein Tageseintrag, denn sie gelten ab dem Tag, an dem sie
+     angelegt werden, und duerfen nicht mit dem Log verfallen. Die id
+     beginnt mit "e" und traegt den Anlegezeitpunkt — sie ist damit
+     eindeutig, ohne dass irgendwer mitzaehlen muss, und kollidiert nie mit
+     einer eingebauten id.
+
+     Geloescht wird die Kleinigkeit, nicht ihre Vergangenheit: alte Haekchen
+     bleiben im Log stehen. Sie tauchen dann nur nirgends mehr auf. */
+  var EIGEN_MAX = 12;
+  function eigeneRoh(){
+    var v = setting(me, "eigene");
+    return typeof v === "string" ? v : "";
+  }
+  function eigeneHabits(){
+    var roh = eigeneRoh();
+    if(!roh) return [];
+    var liste;
+    try { liste = JSON.parse(roh); } catch(e){ return []; }
+    if(!liste || !liste.length) return [];
+    return liste.filter(function(x){ return x && x.id && x.name; })
+      .slice(0, EIGEN_MAX)
+      .map(function(x){
+        return {id:String(x.id), name:String(x.name), eigen:true,
+                when:(x.when === "morgen" || x.when === "abend") ? x.when : "tag"};
+      });
+  }
+  function eigeneSichern(liste){
+    setSetting("eigene", liste.length ? JSON.stringify(liste.map(function(x){
+      return {id:x.id, name:x.name, when:x.when};
+    })) : undefined);
+    DAILY = null;
+  }
+  function eigeneAnlegen(name, when){
+    var liste = eigeneHabits();
+    if(liste.length >= EIGEN_MAX) return null;
+    var neu = {id:"e" + Date.now().toString(36), name:name.slice(0, 60),
+               when:when, eigen:true};
+    liste.push(neu);
+    eigeneSichern(liste);
+    return neu;
+  }
+  function eigeneLoeschen(hid){
+    eigeneSichern(eigeneHabits().filter(function(x){ return x.id !== hid; }));
+    var fav = minimum(me).filter(function(x){ return x !== hid; });
+    if(fav.length !== minimum(me).length)
+      setSetting("minimum", fav.length ? fav.join(",") : undefined);
+  }
+
+  /* Der Speicher haelt nur, solange die eigene Liste dieselbe ist — sonst
+     fehlte eine gerade angelegte Kleinigkeit ueberall, wo gezaehlt wird. */
+  var DAILY = null, DAILY_KEY = null;
   function dailyHabits(){
-    if(DAILY) return DAILY;
+    var key = eigeneRoh();
+    if(DAILY && DAILY_KEY === key) return DAILY;
     var out = [NICHTS, BEREIT];
     GROUPS.forEach(function(g){
       g.habits.forEach(function(h){ if(h.type !== "weekly") out.push(h); });
     });
+    eigeneHabits().forEach(function(h){ out.push(h); });
     DAILY = out;
+    DAILY_KEY = key;
     return out;
   }
-  /* Sucht in allen Gruppen, auch den Wochenzielen — sonst stehen bei den
-     anderen rohe ids statt Namen. */
+  /* Sucht in allen Gruppen, auch den Wochenzielen und den eigenen — sonst
+     stehen bei den anderen rohe ids statt Namen. */
   function habitById(hid){
     if(hid === NICHTS.id) return NICHTS;
     if(hid === BEREIT.id) return BEREIT;
@@ -375,6 +433,7 @@
     GROUPS.forEach(function(g){
       g.habits.forEach(function(h){ if(h.id === hid) found = h; });
     });
+    if(!found) eigeneHabits().forEach(function(h){ if(h.id === hid) found = h; });
     return found;
   }
   /* Ein Render fragt denselben Tag mehrfach: die Heatmap einmal fuer die
@@ -666,7 +725,7 @@
      drei gewaehlten Kleinigkeiten allein: wer an einem Tag acht andere Dinge
      tat und keine davon, bekam "Gestern war frei" zu lesen und sah die Kette
      stehenbleiben. Die Auswahl ist deshalb eine Sortierung geworden
-     (Favoriten, siehe favoritenHtml) und keine Bedingung mehr. */
+     (der Korb "Im Fokus") und keine Bedingung mehr. */
   function dabei(date, pid){
     pid = pid || me;
     return doneCount(date, pid) > 0;
@@ -2445,7 +2504,6 @@
        Kopf und .wrap — und faellt in der Personenwahl und vor der
        Unterschrift von selbst weg (siehe rbSichtbar). */
     h.push(rueckBandHtml());
-    h.push(zahlenBandHtml());
     h.push(andereBandHtml());
 
     h.push('<div class="wrap">');
@@ -2475,13 +2533,6 @@
     }
 
     if(!catStarted){ catStarted = true; setTimeout(cat.start, 900); tracker.start(); }
-
-    /* Ab derselben Stufe wie die Reiter zeigen die Tagesgruppen nur noch,
-       was traegt. Einmal je Render gerechnet — gruppeHtml fragt es je
-       Gruppe, und jede Frage kostet vierzehn Tage mal fuenfundzwanzig
-       Kleinigkeiten. */
-    var routineAn = rbSichtbar();
-    var routine = routineAn ? routineIds() : {};
 
     var done = doneCount(viewDate, me);
     var st = personStreak(me);
@@ -2544,75 +2595,19 @@
     h.push('</section>');
 
     h.push(vorsatzHtml());
-
     h.push(abschlussHtml());
-    h.push(favoritenHtml());
 
-    /* Die Wochenliste steht direkt unter "Gemeinsam" — sie gehoert zum
-       Ueberblick, nicht zwischen die Tagesabschnitte. Das Selbst-Rad schliesst
-       den Tag ab und steht deshalb hinter "Abends". */
-    var jetztPhase = phase() === "nacht" ? "abend" : phase();
-    function gruppeHtml(g){
-      if(!g) return "";
-      var gd = groupDone(g, viewDate, me);
-      var jetzt = viewDate === t && g.when === jetztPhase;
-
-      /* "Immer wieder" sind drei Zeilen — daran erstickt niemand. Gekuerzt
-         werden nur die Tagesgruppen, und auch die nur in der Routine. */
-      var kuerzen = routineAn && g.id !== "woche";
-      var offen = kuerzen && mehrOffen(g.id);
-      var still = kuerzen ? g.habits.filter(function(hb){ return !routine[hb.id]; }) : [];
-      var zeigen = (!kuerzen || offen) ? g.habits
-        : g.habits.filter(function(hb){ return !!routine[hb.id]; });
-
-      var a = ['<section class="group' + (jetzt ? " jetzt" : "") + '"><h2>' + esc(g.title) +
-        (jetzt ? '<span class="nun">jetzt</span>' : '') +
-        (gd ? '<span class="of">' + gd + '</span>' : '') + '</h2><div class="card">'];
-      zeigen.forEach(function(hb){ a.push(rowHtml(hb)); });
-      if(!zeigen.length)
-        a.push('<p class="leise">Hier hat sich noch nichts eingespielt.</p>');
-      if(still.length)
-        a.push('<button class="mehr" data-act="mehr" data-g="' + g.id +
-          '" aria-expanded="' + !!offen + '">' +
-          (offen ? "weniger zeigen" : "+ " + still.length + " weitere") + '</button>');
-      a.push('</div></section>');
-      return a.join("");
-    }
-    function selbstHtml(){
-      var picked = get(viewDate, me, "selbst") || [];
-      var a = ['<section class="group"><h2>Das Selbst-Rad<span class="of">' +
-        picked.length + '/' + SELBST.length + '</span></h2><div class="card selbst">'];
-      if(routineAn && !selbstOffen()){
-        a.push('<button class="mehr" data-act="selbst-auf" aria-expanded="false">' +
-          (picked.length ? "Elf Felder zeigen" : "Was hast du heute berührt?") + '</button>');
-        a.push('</div></section>');
-        return a.join("");
-      }
-      a.push('<div class="lead"><span class="t">Was hast du heute berührt?</span>' +
-        '<span class="c">' + picked.length + '</span></div><div class="chips">');
-      SELBST.forEach(function(s,i){
-        a.push('<button class="chip' + (picked.indexOf(i)>=0?" on":"") + '" data-act="selbst" data-i="' + i +
-          '" aria-pressed="' + (picked.indexOf(i)>=0) + '">' +
-          esc(s) + '</button>');
-      });
-      a.push('</div>');
-      if(routineAn) a.push('<button class="mehr" data-act="selbst-auf" aria-expanded="true">' +
-        'weniger zeigen</button>');
-      a.push('</div></section>');
-      return a.join("");
-    }
-    function gruppe(id){
-      for(var i=0;i<GROUPS.length;i++) if(GROUPS[i].id === id) return GROUPS[i];
-      return null;
-    }
-
-    h.push(gruppeHtml(gruppe("woche")));
-    ["morgen", "tag", "abend"].forEach(function(id){ h.push(gruppeHtml(gruppe(id))); });
-    h.push(selbstHtml());
+    /* Die Kleinigkeiten, sortiert nach der Rolle, die sie gerade spielen —
+       siehe die Koerbe weiter oben. Danach, was einen eigenen Takt hat, das
+       Selbst-Rad, und der Ort, an dem Neues entsteht. */
+    h.push(koerbeHtml());
+    h.push(wochenBandHtml());
+    h.push(selbstBandHtml());
+    h.push(neuBandHtml());
 
     h.push(notizHtml());
-    /* Die Zahlen stehen im Reiter, sobald es ihn gibt — sonst hier, wo sie
-       immer standen. */
+    /* Die Zahlen stehen im Rückblick, sobald es ihn gibt — sonst hier, wo
+       sie immer standen. */
     if(!rbSichtbar()){
       h.push(rueckblickHtml());
       h.push(gemeinsamHtml());
@@ -2775,35 +2770,6 @@
     return "color-mix(in oklab, var(--flame) " + pct + "%, var(--surface-2))";
   }
 
-
-  /* Bis zu drei eigene Kleinigkeiten, die den Tag zaehlen lassen. */
-  function favoritenHtml(){
-    var min = minimum(me);
-    if(!min.length){
-      // Erst ab dem zweiten Tag fragen — am ersten ist genug los.
-      if(dayNumber(today()) < 2) return "";
-      return '<section class="group"><div class="card minbox leer">' +
-        '<div class="min-txt"><b>Was ist dir wichtig?</b>' +
-        '<span>Wähl bis zu drei Kleinigkeiten. Sie stehen dann ganz oben, ' +
-        'wo du sie ohne Suchen findest.</span></div>' +
-        '<button class="min-go" data-act="min-open">Aussuchen</button>' +
-        '</div></section>';
-    }
-    var getan = min.filter(function(id){
-      var hb = habitById(id), v = get(viewDate, me, id);
-      return hb && hb.type === "count" ? v >= hb.target : !!v;
-    }).length;
-    var voll = getan === min.length;
-    var h = ['<section class="group"><h2>Favoriten<span class="of">' +
-      getan + '/' + min.length + '</span></h2><div class="card minbox' + (voll ? " voll" : "") + '">'];
-    min.forEach(function(id){
-      var hb = habitById(id);
-      if(hb) h.push(rowHtml(hb));
-    });
-    h.push('<button class="min-edit" data-act="min-open">ändern</button>');
-    h.push('</div></section>');
-    return h.join("");
-  }
 
   /* Wenn-dann-Plan schreiben. */
   function planSheetHtml(){
@@ -3157,21 +3123,6 @@
       heatmap(t) + '</div></section>';
   }
 
-  /* Der Reiter "Zahlen": alles Gemessene an einem Ort, zugeklappt. Die
-     Wochenkarte, der gemeinsame Lauf samt Heatmap, und was die App von
-     allein misst. Vor Tag 12 gibt es den Reiter noch nicht — dann stehen
-     dieselben Karten im Tag, wo sie immer standen. Wer zwei Wochen dabei
-     ist, hat sie gesehen; wer zwei Tage dabei ist, findet sie sonst nie. */
-  function zahlenBandHtml(){
-    if(!rbSichtbar()) return "";
-    var t = today();
-    return bandHtml("zahlen", "Zahlen",
-      esc("Die Woche · Gemeinsam · Nächte"),
-      '<span aria-label="' + esc(letzteSieben(me, t) + " von sieben Tagen dabei") + '">' +
-        letzteSieben(me, t) + '/7</span>',
-      function(){ return rueckblickHtml() + gemeinsamHtml() + trackerHtml(); });
-  }
-
   /* Was war die Woche? Zaehlen ohne zu bewerten.
 
      Die Karte nannte drei Saetze und eine Zahl. Was fehlte, war die Form der
@@ -3304,77 +3255,175 @@
   }
 
   /* ==================================================================
-     Routine
+     Die Koerbe
 
-     Die Kur hat 25 Tageskleinigkeiten, drei wiederkehrende Ziele und elf
-     Felder im Selbst-Rad. Am Anfang ist das ein Angebot: man weiss noch
-     nicht, was einem liegt, und probiert. Ab der Mitte ist es eine Wand —
-     wer laengst weiss, was er tut, sucht seine fuenf Zeilen zwischen
-     dreissig anderen.
+     Die Kur hatte ihre Kleinigkeiten nach der Tageszeit sortiert: Morgens,
+     Tagsueber, Abends. Das ist die Ordnung eines Kochbuchs — richtig, wenn
+     man etwas nachschlagen will, nutzlos, wenn man wissen will, wo man
+     steht. Fuenfundzwanzig Zeilen in drei Kaesten sehen alle gleich wichtig
+     aus, und keine sagt, ob sie laeuft.
 
-     Ab derselben Stufe wie das Rueckblickband (Tag 12) zeigen die
-     Tagesgruppen deshalb nur noch, was traegt. Der Rest ist nicht weg: er
-     steht hinter "+ n weitere", einen Tipp entfernt, und wie man es laesst,
-     so bleibt es — gemerkt im Geraet, nicht im Log.
+     Sortiert wird deshalb nach der Rolle, die etwas im Leben gerade spielt:
 
-     Was traegt, aendert sich langsam: drei Mal in vierzehn Tagen. Ein
-     kuerzeres Fenster liesse die Liste von Tag zu Tag flackern, und eine
-     Oberflaeche, die jeden Morgen anders aussieht, ist das Gegenteil von
-     Routine. Dazu kommt immer, was heute schon angehakt ist (sonst
-     verschwaende unter der Hand, was man gerade tut), was Favorit ist, und
-     was im Vorsatz steht. */
+       Im Fokus      was du dir vorgenommen hast — Favoriten und Vorsatz
+       Täglich       was laeuft: an drei der letzten vierzehn Tage dagewesen
+       Wäre schön    angefangen, aber noch nicht eingespielt
+       Noch nie dran nie dagewesen — ausprobieren oder ausmisten
+
+     Jede Kleinigkeit liegt in genau einem Korb, und sie wandern von allein:
+     was man dreimal tut, rutscht nach oben. Die Oberflaeche erzaehlt damit
+     denselben Weg, den die Kur meint.
+
+     Vierzehn Tage sind die Schwelle, weil kuerzere Fenster die Liste von Tag
+     zu Tag flackern lassen — und eine Oberflaeche, die jeden Morgen anders
+     aussieht, ist das Gegenteil von Routine.
+
+     Am ersten Tag liegt alles in "Noch nie dran". Das ist kein Mangel, das
+     ist der Vorrat: man klappt ihn auf und faengt an. Deshalb braucht es
+     auch keine zweite Oberflaeche fuer den Anfang. */
   var ROUTINE_TAGE = 14, ROUTINE_MAL = 3;
-  function routineIds(){
-    var t = today(), zahl = {}, out = {};
+  var KOERBE = [
+    {id:"fokus", titel:"Im Fokus", neben:"vorgenommen",
+     leer:"Noch nichts vorgenommen. Such dir bis zu drei Kleinigkeiten aus, die oben stehen sollen."},
+    {id:"taeglich", titel:"Täglich", neben:"läuft",
+     leer:"Noch nichts eingespielt. Was an drei der letzten vierzehn Tage dastand, steht hier."},
+    {id:"waere", titel:"Wäre schön", neben:"angefangen",
+     leer:"Nichts angefangen, was noch wartet."},
+    {id:"nie", titel:"Noch nie dran", neben:"ausprobieren oder ausmisten",
+     leer:"Alles war schon einmal dran."}
+  ];
+
+  /* Wer wohin gehoert. Einmal je Render gerechnet — jede Frage kostet
+     vierzehn Tage mal fuenfundzwanzig Kleinigkeiten, und der Tag fragt
+     viermal. */
+  function koerbe(){
+    var t = today(), start = startDatum();
+    var alle = dailyHabits().filter(function(hb){
+      return hb.id !== NICHTS.id && hb.id !== BEREIT.id;
+    });
+
+    var fokus = {}, neulich = {}, jemals = {};
+    minimum(me).forEach(function(id){ fokus[id] = 1; });
+    var v = vorsatz(me);
+    if(v) fokus[v.hid] = 1;
+
     for(var i=0; i<ROUTINE_TAGE; i++){
       var d = shift(t, -i);
-      dailyHabits().forEach(function(hb){
-        if(get(d, me, hb.id)) zahl[hb.id] = (zahl[hb.id] || 0) + 1;
-      });
+      alle.forEach(function(hb){ if(get(d, me, hb.id)) neulich[hb.id] = (neulich[hb.id] || 0) + 1; });
     }
-    for(var id in zahl) if(zahl[id] >= ROUTINE_MAL) out[id] = 1;
-    minimum(me).forEach(function(mid){ out[mid] = 1; });
-    var v = vorsatz(me);
-    if(v) out[v.hid] = 1;
-    dailyHabits().forEach(function(hb){ if(get(viewDate, me, hb.id)) out[hb.id] = 1; });
+    for(var d2 = start > t ? t : start; d2 <= t; d2 = shift(d2, 1)){
+      alle.forEach(function(hb){ if(get(d2, me, hb.id)) jemals[hb.id] = 1; });
+    }
+
+    var out = {fokus:[], taeglich:[], waere:[], nie:[]};
+    alle.forEach(function(hb){
+      if(fokus[hb.id]) out.fokus.push(hb);
+      else if((neulich[hb.id] || 0) >= ROUTINE_MAL) out.taeglich.push(hb);
+      else if(jemals[hb.id]) out.waere.push(hb);
+      else out.nie.push(hb);
+    });
     return out;
   }
-  /* Aufgeklappt bleibt aufgeklappt — je Gruppe, im Geraet. */
-  function mehrOffen(gid){
-    try { return localStorage.getItem("kur.mehr." + gid) === "1"; } catch(e){ return false; }
-  }
-  function mehrSchalten(gid){
-    try { localStorage.setItem("kur.mehr." + gid, mehrOffen(gid) ? "0" : "1"); } catch(e){}
-  }
-  /* Das Selbst-Rad ist elf Knoepfe auf einmal. In der Routine steht es zu,
-     bis jemand es aufmacht. */
-  function selbstOffen(){
-    try { return localStorage.getItem("kur.selbst") === "auf"; } catch(e){ return false; }
-  }
-  function selbstSchalten(){
-    try { localStorage.setItem("kur.selbst", selbstOffen() ? "zu" : "auf"); } catch(e){}
+
+  /* Steht die Kleinigkeit am gezeigten Tag? Bei Zaehlern erst, wenn das Ziel
+     erreicht ist — dieselbe Regel wie in doneCount. */
+  function getanHeute(hb){
+    var val = get(viewDate, me, hb.id);
+    return hb.type === "count" ? val >= hb.target : !!val;
   }
 
-  /* ==================================================================
-     Das Rueckblickband unter dem Kopf
+  function koerbeHtml(){
+    var k = koerbe(), h = [];
+    KOERBE.forEach(function(korb){
+      var liste = k[korb.id];
+      /* "Noch nie dran" geht am ersten Tag von selbst auf — sonst stuende
+         der Tag leer da und der Vorrat versteckt sich. */
+      var vorgabe = korb.id === "fokus" || korb.id === "taeglich" ||
+        (korb.id === "nie" && !k.fokus.length && !k.taeglich.length);
+      var getan = liste.filter(getanHeute).length;
+      h.push(bandHtml("korb-" + korb.id, korb.titel, esc(korb.neben),
+        liste.length ? getan + "/" + liste.length : "",
+        function(){
+          if(!liste.length) return '<p class="leise">' + esc(korb.leer) + '</p>';
+          var a = [];
+          liste.forEach(function(hb){ a.push(rowHtml(hb)); });
+          if(korb.id === "fokus")
+            a.push('<button class="mehr" data-act="min-open">Favoriten ändern</button>');
+          return a.join("");
+        }, "karte", vorgabe));
+    });
+    return h.join("");
+  }
 
-     Der Wochenrueckblick weiter unten zaehlt die letzten sieben Tage. Was
-     ihm fehlt, ist die Kur als Ganzes: ab der Mitte hat man genug hinter
-     sich, dass sich ein Muster zeigt, und noch genug vor sich, dass eine
-     Entscheidung etwas aendert. Genau dort — ab Tag 12 — klappt unter dem
-     Kopf ein Band auf, das drei Fragen beantwortet:
+  /* "Immer wieder" behaelt seinen eigenen Reiter: die drei Zeilen dort haben
+     einen Takt und ein Fenster, und das gehoert nicht in einen Korb, der
+     nach Taegleichkeit sortiert. */
+  function wochenBandHtml(){
+    var ziele = wochenZiele();
+    var getan = ziele.filter(function(hb){ return weeklyStand(hb) >= (hb.ziel || 1); }).length;
+    return bandHtml("woche", "Immer wieder", esc("mit Takt"),
+      getan + "/" + ziele.length,
+      function(){ return ziele.map(rowHtml).join(""); }, "karte");
+  }
+  function weeklyStand(hb){
+    return hb.takt === "mond"
+      ? mondDone(viewDate, me, hb.id, fensterVon(hb))
+      : weeklyDone(viewDate, me, hb.id);
+  }
 
-       Bisher          wie die vier Viertel der Kur bis jetzt aussehen
-       Diese Woche     wo die wiederkehrenden Ziele im laufenden Viertel stehen
-       Naechste Woche  was im kommenden Viertel gilt — und was rotieren koennte
+  function selbstBandHtml(){
+    var picked = get(viewDate, me, "selbst") || [];
+    return bandHtml("selbst", "Das Selbst-Rad", esc("was du berührt hast"),
+      picked.length + "/" + SELBST.length,
+      function(){
+        var a = ['<div class="card selbst"><div class="chips">'];
+        SELBST.forEach(function(x, i){
+          a.push('<button class="chip' + (picked.indexOf(i) >= 0 ? " on" : "") +
+            '" data-act="selbst" data-i="' + i +
+            '" aria-pressed="' + (picked.indexOf(i) >= 0) + '">' + esc(x) + '</button>');
+        });
+        a.push('</div></div>');
+        return a.join("");
+      }, "karte");
+  }
 
-     Es bewertet nichts und verlangt nichts. Die einzigen Knoepfe darin
-     aendern die Favoriten, und auch die nur auf Zuruf: die App legt von
-     allein nichts ab und nimmt von allein nichts auf.
+  /* Der Reiter, in dem etwas Neues entsteht. Zwei Angaben genuegen: wie es
+     heisst, und wann am Tag es dran ist. Alles andere — Zaehler, Takt,
+     Fenster — waere eine Einstellung zu viel fuer etwas, das man in zehn
+     Sekunden anlegen koennen soll.
 
-     Zugeklappt ist es eine Zeile. Beim Wechsel in ein neues Viertel geht es
-     einmal von selbst auf — einmal, gemerkt im Geraet, nicht im Log.
-     ================================================================== */
+     Der getippte Name ueberlebt einen Render: er steht in `neuName`, nicht
+     nur im Feld. Sonst waere er weg, sobald jemand die Tageszeit antippt. */
+  var neuName = "", neuWann = "tag";
+  var WANN = [{id:"morgen", t:"Morgens"}, {id:"tag", t:"Tagsüber"}, {id:"abend", t:"Abends"}];
+
+  function neuBandHtml(){
+    var eigene = eigeneHabits();
+    return bandHtml("neu", "Etwas Neues", esc("eine eigene Kleinigkeit"),
+      eigene.length ? String(eigene.length) : "",
+      function(){
+        var a = ['<div class="neu">'];
+        a.push('<input id="neuName" maxlength="60" value="' + esc(neuName) +
+          '" placeholder="Was möchtest du dir vornehmen?">');
+        a.push('<div class="v-seg">' + WANN.map(function(w){
+          return '<button class="v-segb' + (neuWann === w.id ? " on" : "") +
+            '" data-act="neu-wann" data-w="' + w.id + '" aria-pressed="' +
+            (neuWann === w.id) + '">' + w.t + '</button>';
+        }).join("") + '</div>');
+        a.push('<button class="min-done" data-act="neu-save">Anlegen</button>');
+        if(eigene.length){
+          a.push('<p class="tr-sub">Deine eigenen:</p>');
+          eigene.forEach(function(hb){
+            a.push('<div class="rb-rz"><span class="k">' + esc(hb.name) + '</span>' +
+              '<button class="v-lnk" data-act="eigen-weg" data-h="' + hb.id +
+              '">löschen</button></div>');
+          });
+        }
+        a.push('</div>');
+        return a.join("");
+      }, "karte");
+  }
+
   var RB_AB = 12;
 
   /* ---- Der Reiter als Bauteil --------------------------------------
@@ -3386,17 +3435,25 @@
      `neben` und `zahl` sind fertiges HTML, keine Texte — in einem Reiter
      stehen Gesichter (siehe andereBandHtml). Wer dort Text uebergibt,
      escaped ihn selbst. */
-  function bandOffen(id){
-    try { return localStorage.getItem("kur.band." + id) === "auf"; } catch(e){ return false; }
+  function bandOffen(id, vorgabe){
+    try {
+      var v = localStorage.getItem("kur.band." + id);
+      if(v) return v === "auf";
+    } catch(e){}
+    return !!vorgabe;
   }
-  function bandSchalten(id){
-    try { localStorage.setItem("kur.band." + id, bandOffen(id) ? "zu" : "auf"); } catch(e){}
+  function bandSchalten(id, vorgabe){
+    try { localStorage.setItem("kur.band." + id, bandOffen(id, vorgabe) ? "zu" : "auf"); } catch(e){}
   }
-  function bandHtml(id, titel, neben, zahl, inhalt){
-    var offen = bandOffen(id);
-    var h = ['<div class="band' + (offen ? " offen" : "") + '" data-band="' + id + '">'];
+  /* `art` ist "band" (volle Breite, unter dem Kopf) oder "karte" (im Tag,
+     mit Rand und Schatten wie jede andere Karte). Dieselbe Mechanik, zwei
+     Orte: oben stapeln sich Baender, unten Karten. */
+  function bandHtml(id, titel, neben, zahl, inhalt, art, vorgabe){
+    var offen = bandOffen(id, vorgabe);
+    var h = ['<div class="band' + (art === "karte" ? " band-karte" : "") +
+      (offen ? " offen" : "") + '" data-band="' + id + '">'];
     h.push('<button class="band-head" data-act="band" data-b="' + id +
-      '" aria-expanded="' + offen + '">' +
+      '" data-vor="' + (vorgabe ? "1" : "") + '" aria-expanded="' + offen + '">' +
       '<span class="band-ttl">' + esc(titel) + '</span>' +
       '<span class="band-now">' + (neben || "") + '</span>' +
       (zahl ? '<span class="band-zahl">' + zahl + '</span>' : "") +
@@ -3475,6 +3532,14 @@
     h.push('</section>');
 
     h.push('<p class="tr-sub ruhig">Keine Wertung. Nur, was war und was kommt.</p>');
+
+    /* Die gemessenen Karten stehen im selben Reiter und nicht in einem
+       zweiten daneben: "Rückblick" und "Zahlen" waren zwei Namen für
+       dasselbe, und wer zurückschaut, will nicht zwischen zwei Reitern
+       suchen, in welchem die Woche steht. */
+    h.push(rueckblickHtml());
+    h.push(gemeinsamHtml());
+    h.push(trackerHtml());
     return h.join("");
   }
 
@@ -3830,9 +3895,35 @@
       return;
     }
     if(act === "min-open"){ minOpen = true; render(); return; }
-    if(act === "band"){ bandSchalten(el.getAttribute("data-b")); render(); return; }
-    if(act === "mehr"){ mehrSchalten(el.getAttribute("data-g")); render(); return; }
-    if(act === "selbst-auf"){ selbstSchalten(); render(); return; }
+    if(act === "band"){
+      bandSchalten(el.getAttribute("data-b"), el.getAttribute("data-vor") === "1");
+      render();
+      return;
+    }
+    /* Etwas Neues anlegen. Der getippte Name wird bei jedem Klick im Reiter
+       mitgenommen, nicht erst beim Speichern — sonst waere er weg, sobald
+       jemand die Tageszeit antippt und neu gerendert wird. */
+    if(act === "neu-wann" || act === "neu-save"){
+      var feld = root.querySelector("#neuName");
+      if(feld && typeof feld.value === "string") neuName = feld.value.slice(0, 60);
+    }
+    if(act === "neu-wann"){ neuWann = el.getAttribute("data-w"); render(); return; }
+    if(act === "neu-save"){
+      var wie = neuName.trim();
+      if(!wie){ flash("Ein Name fehlt noch.", false, 2000); return; }
+      var angelegt = eigeneAnlegen(wie, neuWann);
+      if(!angelegt){ flash("Zwölf eigene reichen erst mal.", false, 2600); return; }
+      neuName = "";
+      render();
+      flash("„" + wie + "“ steht jetzt unter „Noch nie dran“.", false, 3200);
+      return;
+    }
+    if(act === "eigen-weg"){
+      eigeneLoeschen(hid);
+      render();
+      flash("Gelöscht. Alte Häkchen bleiben stehen.", false, 2600);
+      return;
+    }
     /* Rotation. Sie fasst nur die Favoriten an — die Kleinigkeit selbst
        bleibt in ihrer Gruppe stehen und ist jederzeit wieder anzuhaken. */
     if(act === "rb-ab"){

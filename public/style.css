@@ -153,16 +153,42 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .band-body .group{gap:0}
 .band-body .others-box{border:0}
 
-/* "+ 7 weitere" am Fuß einer gekürzten Gruppe, und derselbe Knopf am
-   Selbst-Rad. Er ist kein Häkchen und sieht auch nicht so aus. */
+/* Dieselbe Mechanik als Karte: die Körbe im Tag. Oben stapeln sich Bänder
+   über die volle Breite, unten stehen Karten mit Rand und Schatten. */
+.band-karte{
+  background:var(--surface);border:0;border-radius:var(--r);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.band-karte .band-head{padding:0 16px;min-height:54px}
+.band-karte .band-ttl{font-size:16.5px}
+.band-karte .band-body{padding:0;gap:0;max-width:none}
+.band-karte.offen{background:var(--surface)}
+/* Die erste Zeile bekommt ihren Strich zurück — sie grenzt hier an die
+   Kopfzeile, nicht an den Kartenrand. */
+.band-karte .band-body > .row:first-child{border-top:1px solid var(--line)}
+
+/* Ein Knopf am Fuß einer Karte. Kein Häkchen, und er sieht auch nicht so aus. */
 .mehr{
   display:block;width:100%;text-align:left;
-  padding:11px 16px;font-size:13.5px;color:var(--muted);
+  padding:13px 16px;font-size:13.5px;color:var(--muted);
   border-top:1px solid var(--line);
 }
-.card > .mehr:first-child{border-top:0}
 .mehr:active{background:var(--surface-2)}
-.leise{margin:0;padding:13px 16px;font-size:13.5px;color:var(--muted);font-style:italic}
+.leise{margin:0;padding:14px 16px;font-size:13.5px;color:var(--muted);
+  font-style:italic;line-height:1.5;border-top:1px solid var(--line)}
+
+/* Etwas Neues anlegen */
+.neu{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;
+  border-top:1px solid var(--line)}
+.neu input{
+  font:inherit;color:var(--ink);background:var(--surface-2);
+  border:1.5px solid var(--line);border-radius:var(--r-sm);
+  padding:11px 12px;width:100%;
+}
+.neu input:focus-visible{border-color:var(--sage);outline:none}
+.neu .min-done{align-self:flex-start;width:auto;padding-left:28px;padding-right:28px}
+.neu .rb-rz{padding-top:2px}
+.band-karte .selbst{box-shadow:none;border-radius:0;border-top:1px solid var(--line)}
 .rb-teil{display:flex;flex-direction:column;gap:5px}
 .rb-teil h3{
   margin:0;font-family:Karla,sans-serif;font-size:11px;font-weight:700;

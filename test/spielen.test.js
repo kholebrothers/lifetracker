@@ -109,10 +109,23 @@ test("Verstecken legt die Karten vor sie — und nimmt das wieder zurueck", asyn
 test("Die Reihenfolge der Abschnitte steht fest", () => {
   const app = require("node:fs").readFileSync(
     require("node:path").join(__dirname, "..", "public", "app.js"), "utf8");
-  // "Diese neun Tage" direkt unter "Gemeinsam", das Selbst-Rad hinter "Abends".
-  const i = app.indexOf('h.push(gruppeHtml(gruppe("woche")));');
-  const j = app.indexOf('["morgen", "tag", "abend"].forEach');
-  const k = app.indexOf("h.push(selbstHtml());");
-  assert.ok(i > 0 && j > i, "die Wochenliste steht vor den Tagesabschnitten");
-  assert.ok(k > j, "das Selbst-Rad steht hinter Abends");
+  // Erst die Körbe, dann was einen eigenen Takt hat, dann das Selbst-Rad,
+  // und ganz unten der Ort, an dem Neues entsteht.
+  const reihe = ["h.push(koerbeHtml());", "h.push(wochenBandHtml());",
+                 "h.push(selbstBandHtml());", "h.push(neuBandHtml());"];
+  let vor = -1;
+  reihe.forEach((zeile) => {
+    const i = app.indexOf(zeile);
+    assert.ok(i > 0, zeile + " steht im Tag");
+    assert.ok(i > vor, zeile + " steht an der richtigen Stelle");
+    vor = i;
+  });
+});
+
+test("Die Körbe stehen nach Nähe sortiert, nicht nach Tageszeit", () => {
+  const app = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "..", "public", "app.js"), "utf8");
+  const ids = [...app.matchAll(/\{id:"(fokus|taeglich|waere|nie)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(ids, ["fokus", "taeglich", "waere", "nie"],
+    "vom Vorgenommenen zum nie Angefassten");
 });

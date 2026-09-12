@@ -73,9 +73,21 @@ function klick(a, act, mehr) {
 
 const voll = () => ({ wasser: true, lesen: true });
 
-/** Der Rückblick-Reiter — es gibt ab Tag 12 noch andere daneben. */
-const REITER = '<div class="band';
-const reiter = (h) => /data-band="rueckblick"/.test(h);
+/** Der Rückblick-Reiter — es gibt inzwischen mehrere Reiter auf der Seite,
+    und die Körbe unten benutzen dieselben Klassen. Geprüft wird deshalb nur
+    das Stück vom Rückblick bis zum nächsten Reiter. */
+const REITER = 'data-band="rueckblick"';
+const reiter = (h) => h.includes(REITER);
+function rbTeil(h) {
+  const i = h.indexOf(REITER);
+  if (i < 0) return "";
+  const j = h.indexOf('data-band="', i + REITER.length);
+  return j < 0 ? h.slice(i) : h.slice(i, j);
+}
+const rbKoerper = (h) => {
+  const m = /<div class="band-body">([\s\S]*)$/.exec(rbTeil(h));
+  return m ? m[1] : "";
+};
 
 test("Vor der Mitte der Kur gibt es das Band noch nicht", async () => {
   const h = await html(11, voll);
@@ -96,10 +108,10 @@ test("Nach Tag 28 ist die Kur vorbei und das Band weg", async () => {
 
 test("Ein neues Viertel zeigt sich einmal von selbst, danach bleibt es zu", async () => {
   const offen = await html(15, voll);
-  assert.ok(/band-body/.test(offen), "der Sprung in das dritte Viertel klappt es auf");
+  assert.ok(rbKoerper(offen), "der Sprung in das dritte Viertel klappt es auf");
 
   const zu = await html(15, voll, { schonGesehen: true });
-  assert.ok(reiter(zu) && !/band-body/.test(zu), "beim zweiten Mal steht es zu");
+  assert.ok(reiter(zu) && !rbKoerper(zu), "beim zweiten Mal steht es zu");
 });
 
 test("Zugeklappt sagt es, in welchem Viertel die Kur steht und wie viele Tage stehen", async () => {
@@ -114,15 +126,15 @@ test("Zugeklappt sagt es, in welchem Viertel die Kur steht und wie viele Tage st
 
 test("Ein Klick klappt es auf und wieder zu", async () => {
   const { a, html: zu } = await gestartet(15, voll, { schonGesehen: true });
-  assert.ok(!/band-body/.test(zu));
-  assert.ok(/band-body/.test(klick(a, "band", { "data-b": "rueckblick" })), "auf");
-  assert.ok(!/band-body/.test(klick(a, "band", { "data-b": "rueckblick" })), "und zu");
+  assert.ok(!rbKoerper(zu));
+  assert.ok(rbKoerper(klick(a, "band", { "data-b": "rueckblick" })), "auf");
+  assert.ok(!rbKoerper(klick(a, "band", { "data-b": "rueckblick" })), "und zu");
 });
 
 test("Aufgeklappt zeigt es die vier Viertel, nicht sieben Tage", async () => {
   // Erstes Viertel voll, zweites halb, drittes läuft.
   const h = await html(16, (i) => (i < 7 || i % 2 === 0 ? voll() : null));
-  const koerper = /<div class="band-body">[\s\S]*$/.exec(h)[0];
+  const koerper = rbKoerper(h);
   const balken = koerper.match(/class="rb-ph[ "]/g) || [];
   assert.strictEqual(balken.length, 4, "vier Viertel, eines je Woche der Kur");
   assert.ok(/rb-ph jetzt/.test(koerper), "das laufende ist markiert");
@@ -132,7 +144,7 @@ test("Aufgeklappt zeigt es die vier Viertel, nicht sieben Tage", async () => {
 
 test("Die wiederkehrenden Ziele stehen mit ihrem Takt für dieses Viertel", async () => {
   const h = await html(16, (i) => (i === 14 ? { ...voll(), sport: true } : voll()));
-  const koerper = /<div class="band-body">[\s\S]*$/.exec(h)[0];
+  const koerper = rbKoerper(h);
   assert.ok(/Sport<\/span><span class="v">1× <small>von 2<\/small>/.test(koerper),
     "einmal Sport von zwei im Takt");
   assert.ok(/Mitnehmen: Sport 2×/.test(koerper), "und was in die kommende Woche mitgeht");
@@ -142,7 +154,7 @@ test("Die wiederkehrenden Ziele stehen mit ihrem Takt für dieses Viertel", asyn
 test("Die Ernte schaut zuerst auf das, was getragen hat", async () => {
   // Wasser an allen Tagen des Viertels, Lesen an jedem zweiten.
   const h = await html(18, (i) => (i % 2 === 0 ? voll() : { wasser: true }));
-  const koerper = /<div class="band-body">[\s\S]*$/.exec(h)[0];
+  const koerper = rbKoerper(h);
   assert.ok(/<h3>Ernte/.test(koerper), "der dritte Abschnitt ist die Ernte");
   const zeile = /Getragen hat diese Woche: ([^<]*)\./.exec(koerper);
   assert.ok(zeile, "sie nennt, was getragen hat");
@@ -160,10 +172,10 @@ test("Was diese Woche stillag, darf abgelegt werden — und verschwindet nur aus
 
   const nachher = klick(a, "rb-ab", { "data-h": "meditation" });
   assert.deepStrictEqual(a.minimum("p1"), ["wasser"], "aus den Favoriten ist sie raus");
-  assert.ok(!/Meditation/.test(nachher), "im Tag steht sie nicht mehr vorn");
-  // Verschwunden ist sie trotzdem nicht: sie wartet hinter "+ n weitere".
-  const auf = klick(a, "mehr", { "data-g": "morgen" });
-  assert.ok(/Meditation/.test(auf), "aufgeklappt steht sie weiter in ihrer Gruppe");
+  // Verschwunden ist sie trotzdem nicht: sie rutscht aus dem Fokus in den
+  // Korb, in den sie nach ihrer Häufigkeit gehört.
+  const auf = klick(a, "band", { "data-b": "korb-nie" });
+  assert.ok(/Meditation/.test(auf), "aufgeklappt steht sie in ihrem Korb");
 });
 
 test("Was noch nie dastand, darf einziehen — solange Platz ist", async () => {
@@ -177,7 +189,7 @@ test("Was noch nie dastand, darf einziehen — solange Platz ist", async () => {
 test("Drei Favoriten sind voll — dann schlägt es vor, ohne einen Knopf danebenzustellen", async () => {
   const h = await html(16, () => ({ wasser: true, lesen: true, beeren: true }),
     { favoriten: "wasser,lesen,beeren" });
-  const koerper = /<div class="band-body">[\s\S]*$/.exec(h)[0];
+  const koerper = rbKoerper(h);
   assert.ok(/Drei Favoriten sind gewählt — erst müsste eine fallen/.test(koerper),
     "der Hinweis steht");
   assert.ok(!/data-act="rb-auf"/.test(koerper), "aber kein Knopf, der ins Leere führt");

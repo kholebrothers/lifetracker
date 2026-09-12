@@ -36,9 +36,10 @@ function gerendert() {
     // Selbst-Rad. Sonst prueft der Test das halbe Markup.
     speicher: {
       "kur.me": "p1",
-      "kur.band.rueckblick": "auf", "kur.band.zahlen": "auf", "kur.band.andere": "auf",
-      "kur.selbst": "auf",
-      "kur.mehr.morgen": "1", "kur.mehr.tag": "1", "kur.mehr.abend": "1",
+      "kur.band.rueckblick": "auf", "kur.band.andere": "auf",
+      "kur.band.korb-fokus": "auf", "kur.band.korb-taeglich": "auf",
+      "kur.band.korb-waere": "auf", "kur.band.korb-nie": "auf",
+      "kur.band.woche": "auf", "kur.band.selbst": "auf", "kur.band.neu": "auf",
     },
     fetch: () => Promise.resolve(antwort({ people, log, settings: {} })),
   });
