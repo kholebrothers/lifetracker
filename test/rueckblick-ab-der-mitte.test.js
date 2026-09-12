@@ -131,8 +131,19 @@ test("Die wiederkehrenden Ziele stehen mit ihrem Takt für dieses Viertel", asyn
   const koerper = /<div class="rb-body">[\s\S]*$/.exec(h)[0];
   assert.ok(/Sport<\/span><span class="v">1× <small>von 2<\/small>/.test(koerper),
     "einmal Sport von zwei im Takt");
-  assert.ok(/Nächste Woche/.test(koerper), "und was in der kommenden Woche gilt");
-  assert.ok(/Tag 22–28/.test(koerper), "mit ihrer Spanne");
+  assert.ok(/Mitnehmen: Sport 2×/.test(koerper), "und was in die kommende Woche mitgeht");
+  assert.ok(/für Tag 22–28/.test(koerper), "mit ihrer Spanne");
+});
+
+test("Die Ernte schaut zuerst auf das, was getragen hat", async () => {
+  // Wasser an allen Tagen des Viertels, Lesen an jedem zweiten.
+  const h = await html(18, (i) => (i % 2 === 0 ? voll() : { wasser: true }));
+  const koerper = /<div class="rb-body">[\s\S]*$/.exec(h)[0];
+  assert.ok(/<h3>Ernte/.test(koerper), "der dritte Abschnitt ist die Ernte");
+  const zeile = /Getragen hat diese Woche: ([^<]*)\./.exec(koerper);
+  assert.ok(zeile, "sie nennt, was getragen hat");
+  assert.ok(/^Warmes Wasser \(4×\)/.test(zeile[1]), "das Häufigste zuerst: " + zeile[1]);
+  assert.ok(/Lesen \(2×\)/.test(zeile[1]), "und was daneben stand");
 });
 
 test("Was diese Woche stillag, darf abgelegt werden — und verschwindet nur aus den Favoriten", async () => {
@@ -140,8 +151,8 @@ test("Was diese Woche stillag, darf abgelegt werden — und verschwindet nur aus
   // nichts vor — an Tag eins eines Viertels liegt alles still.
   const { a, html: h } = await gestartet(18, () => ({ wasser: true }),
     { favoriten: "wasser,meditation" });
-  assert.ok(/„Meditation“ lag diese Woche still/.test(h), "sie lag still");
-  assert.ok(!/„Warmes Wasser[\s\S]*?lag diese Woche still/.test(h), "das Wasser nicht");
+  assert.ok(/„Meditation“ hat diese Woche nicht getragen/.test(h), "sie hat nicht getragen");
+  assert.ok(!/„Warmes Wasser[\s\S]*?nicht getragen/.test(h), "das Wasser schon");
 
   const nachher = klick(a, "rb-ab", "meditation");
   assert.deepStrictEqual(a.minimum("p1"), ["wasser"], "aus den Favoriten ist sie raus");
@@ -160,13 +171,32 @@ test("Drei Favoriten sind voll — dann schlägt es vor, ohne einen Knopf danebe
   const h = await html(16, () => ({ wasser: true, lesen: true, beeren: true }),
     { favoriten: "wasser,lesen,beeren" });
   const koerper = /<div class="rb-body">[\s\S]*$/.exec(h)[0];
-  assert.ok(/Drei Favoriten sind voll/.test(koerper), "der Hinweis steht");
+  assert.ok(/Drei Favoriten sind gewählt — erst müsste eine fallen/.test(koerper),
+    "der Hinweis steht");
   assert.ok(!/data-act="rb-auf"/.test(koerper), "aber kein Knopf, der ins Leere führt");
 });
 
-test("Am Anfang eines Viertels lag noch nichts still", async () => {
+test("Am Anfang eines Viertels hat noch nichts nicht getragen", async () => {
   const h = await html(15, () => ({ wasser: true }), { favoriten: "wasser,meditation" });
-  assert.ok(!/lag diese Woche still/.test(h), "der erste Tag beurteilt niemanden");
+  assert.ok(!/nicht getragen/.test(h), "der erste Tag beurteilt niemanden");
+});
+
+test("Eingeladen wird immer nur eine Sache, nicht drei", async () => {
+  // Zwei Favoriten liegen still — abgeworfen werden darf trotzdem nur einer.
+  const h = await html(18, () => ({ wasser: true }),
+    { favoriten: "wasser,meditation,lesen" });
+  const knoepfe = (h.match(/data-act="rb-(ab|auf)"/g) || []);
+  assert.strictEqual(knoepfe.length, 1, "genau eine Einladung");
+  assert.strictEqual((h.match(/darf fallen|darf dazukommen|wartet/g) || []).length, 1,
+    "und genau ein Satz dazu");
+});
+
+test("Stillliegen geht vor Säen: erst Platz machen, dann Neues", async () => {
+  // Ein stiller Favorit und Platz für einen weiteren — die Einladung gilt
+  // trotzdem dem stillen.
+  const h = await html(18, () => ({ wasser: true }), { favoriten: "wasser,meditation" });
+  assert.ok(/data-act="rb-ab"/.test(h), "abwerfen wird angeboten");
+  assert.ok(!/data-act="rb-auf"/.test(h), "aufnehmen nicht gleichzeitig");
 });
 
 test("Die Kur rechnet in eigenen Vierteln, nicht in Kalenderwochen", async () => {

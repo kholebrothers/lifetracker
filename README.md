@@ -240,27 +240,43 @@ ohne Mond steht, ist das Kurviertel gemeint.
   wie oft etwas in diesen sieben Tagen dastand, und daneben die Zahl aus dem
   Ziel als *Takt*, nicht als Soll. Verbindlich bleibt die Zeile im Abschnitt
   „Immer wieder".
-- **Nächste Woche** — derselbe Takt für das kommende Viertel, mit seiner
-  Tagesspanne. Im letzten Viertel steht dort „Danach" und der Hinweis, dass am
-  Ende nichts mehr zu planen ist.
+- **Ernte** — der Herbst der Kur, siehe unten.
 
-### Rotieren
+### Die Ernte
 
-Im dritten Abschnitt schlägt das Band vor, die Favoriten umzustellen:
+Der dritte Abschnitt ist ein Herbst: erst das Eingefahrene, dann das Mitnehmen,
+dann ein einziges Loslassen.
 
-- ein **Favorit, der im laufenden Viertel kein einziges Mal dastand** —
-  „ablegen". Erst ab dem dritten Tag eines Viertels; an Tag eins liegt alles
-  still, und dafür soll niemand beurteilt werden.
-- eine **Kleinigkeit, die es in der ganzen Kur noch nie gab** — „aufnehmen".
-  Es sind meist mehrere; genommen werden zwei, und welche zwei, hängt am
-  Viertel, damit über die Kur verschiedene zur Sprache kommen statt immer
-  dieselben. Sind schon drei Favoriten gewählt, steht der Vorschlag ohne
-  Knopf da — ein Knopf, der ins Leere führt, wäre schlimmer als keiner.
+- **Getragen hat diese Woche** — die drei häufigsten Kleinigkeiten des
+  laufenden Viertels, mit ihrer Zahl. Was nur einmal dastand, fällt weg, sobald
+  es etwas gibt, das zweimal dastand; gab es nur Einzelfunde, sind sie die
+  Ernte und bleiben stehen.
+- **Mitnehmen** — der Takt der wiederkehrenden Ziele für das kommende Viertel,
+  mit dessen Tagesspanne in der Überschrift. Im letzten Viertel steht dort
+  stattdessen, dass am Ende nichts mehr zu planen ist.
+- **Eine Einladung** — genau eine.
 
-Rotiert wird nur auf Knopfdruck, und rotiert werden nur die **Favoriten**. Die
-Kleinigkeit selbst verschwindet nie: sie steht weiter in ihrer Gruppe und ist
-jederzeit wieder anzuhaken. Gespeichert wird in derselben Einstellung wie
-bisher (`minimum`), es gibt also keinen zweiten Ort für dieselbe Sache.
+Genau eine, und das ist der Punkt: drei Vorschläge nebeneinander sind eine
+Liste von Mängeln, einer ist eine Einladung. Welche es ist, entscheidet der
+Stand:
+
+| Fall | Satz | Knopf |
+| --- | --- | --- |
+| ein Favorit hat das Viertel über nicht getragen | „Eine Sache darf fallen" | abwerfen |
+| etwas stand in der ganzen Kur noch nie da, und es ist Platz | „Eine Sache darf dazukommen" | aufnehmen |
+| dasselbe, aber drei Favoriten sind gewählt | „Eine Sache wartet" | keiner |
+| nichts davon | „Nichts drängt auf Veränderung." | keiner |
+
+Abwerfen geht vor Säen — erst Platz machen, dann Neues. Liegen mehrere
+Favoriten still, kommt der dran, der am längsten aus dem Blick ist. Beurteilt
+wird erst ab dem dritten Tag eines Viertels: an Tag eins liegt alles still, und
+dafür soll niemand dastehen müssen. Ein Knopf, der ins Leere führt, wäre
+schlimmer als keiner — deshalb steht der vierte Fall ohne einen da.
+
+Angefasst werden dabei ausschließlich die **Favoriten**. Die Kleinigkeit selbst
+verschwindet nie: sie steht weiter in ihrer Gruppe und ist jederzeit wieder
+anzuhaken. Gespeichert wird in derselben Einstellung wie bisher (`minimum`), es
+gibt also keinen zweiten Ort für dieselbe Sache.
 
 ### Es geht einmal von selbst auf
 

@@ -167,6 +167,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .rb-ziel .rest{font-size:11.5px;color:var(--muted);flex:0 0 auto}
 .rb-ziel.voll .v{color:var(--sage)}
 
+/* Die Ernte ist der Herbst der Kur: warm, und das einzige, was im Band die
+   Farbe wechselt. */
+.rb-teil.ernte h3{color:var(--yolk)}
+.rb-rz b{color:var(--ink);font-weight:600}
+
 .rb-rot{display:flex;flex-direction:column;gap:6px;margin-top:2px}
 .rb-rz{display:flex;align-items:baseline;gap:9px;font-size:13px;line-height:1.45}
 .rb-rz .k{flex:1;min-width:0;color:var(--muted);text-wrap:pretty}

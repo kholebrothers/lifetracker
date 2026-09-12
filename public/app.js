@@ -3312,21 +3312,13 @@
     h.push('<section class="rb-teil"><h3>Bisher</h3>');
     h.push(rbPhasenHtml(stands, ph));
 
-    var alles = {}, arten = 0;
+    var gesehen = {}, arten = 0;
     stands.forEach(function(st){
-      for(var id in st.zahl){
-        if(!alles[id]) arten++;
-        alles[id] = (alles[id] || 0) + st.zahl[id];
-      }
+      for(var id in st.zahl) if(!gesehen[id]){ gesehen[id] = 1; arten++; }
     });
-    var top = null, topN = 0;
-    for(var tid in alles) if(alles[tid] > topN){ topN = alles[tid]; top = tid; }
-
-    var satz = "Längster Lauf: " + bestStreak(me) + (bestStreak(me) === 1 ? " Tag" : " Tage") +
-      " · " + arten + " verschiedene Kleinigkeiten.";
-    h.push('<p class="tr-sub">' + esc(satz) + '</p>');
-    if(top) h.push('<p class="tr-sub">Am häufigsten: ' + esc(kurzName(habitById(top))) +
-      ' (' + topN + '×).</p>');
+    var lauf = bestStreak(me);
+    h.push('<p class="tr-sub">' + esc("Längster Lauf: " + lauf + (lauf === 1 ? " Tag" : " Tage") +
+      " · " + arten + " verschiedene Kleinigkeiten.") + '</p>');
     h.push('</section>');
 
     /* Diese Woche — wo die wiederkehrenden Ziele im laufenden Viertel stehen. */
@@ -3336,19 +3328,12 @@
     h.push(rbZieleHtml(jetzt, ph, t));
     h.push('</section>');
 
-    /* Naechste Woche — derselbe Takt, und was rotieren koennte. */
-    h.push('<section class="rb-teil">');
-    if(ph < PHASEN){
-      h.push('<h3>Nächste Woche <small>' + esc(phaseSpanne(ph + 1)) + '</small></h3>');
-      h.push('<p class="tr-sub">Der Takt bleibt: ' + esc(wochenZiele().map(function(hb){
-        return kurzName(hb) + " " + (hb.ziel || 1) + "×";
-      }).join(", ")) + '.</p>');
-    } else {
-      h.push('<h3>Danach</h3>');
-      h.push('<p class="tr-sub">Die letzte Woche läuft. Was danach weiterträgt, ' +
-        'entscheidest du am Ende — hier ist nichts mehr zu planen.</p>');
-    }
-    h.push(rbRotationHtml(jetzt, t));
+    /* Ernte — der Herbst der Kur. */
+    h.push('<section class="rb-teil ernte">');
+    h.push('<h3>Ernte' +
+      (ph < PHASEN ? ' <small>' + esc("für " + phaseSpanne(ph + 1)) + '</small>' : '') +
+      '</h3>');
+    h.push(rbErnteHtml(jetzt, ph, t));
     h.push('</section>');
 
     h.push('<p class="tr-sub ruhig">Keine Wertung. Nur, was war und was kommt.</p>');
@@ -3417,16 +3402,75 @@
     return h.join("");
   }
 
-  /* Rotieren: was im laufenden Viertel stillag, und was ueberhaupt noch nie
-     dastand. Beides sind Vorschlaege an die Favoriten — die Kleinigkeiten
-     selbst verschwinden nie, sie stehen weiter in ihrer Gruppe. Abgelegt und
-     aufgenommen wird nur auf Knopfdruck, und alles ist einen Knopf weit
-     zurueckzunehmen. */
-  function rbRotationHtml(stand, t){
-    var fav = minimum(me);
+  /* Die Ernte: was in diesem Viertel getragen hat — und die eine Sache, die
+     zur Veraenderung einlaedt.
+
+     Ein Herbst wirft nicht alles ab, was mager war. Er schaut zuerst auf das,
+     was gewachsen ist, nimmt es mit, und laesst genau eine Sache los. Deshalb
+     stehen hier nicht drei Vorschlaege nebeneinander, aus denen man sich
+     etwas aussucht: drei Vorschlaege sind eine Liste von Maengeln, einer ist
+     eine Einladung. Welcher es ist, entscheidet der Stand — und angenommen
+     wird sie nur per Knopf.
+
+     Angefasst werden dabei ausschliesslich die Favoriten. Die Kleinigkeit
+     selbst verschwindet nie: sie steht weiter in ihrer Gruppe und ist
+     jederzeit wieder anzuhaken. */
+  function rbErnteHtml(stand, ph, t){
+    var h = [];
+
+    var liste = [];
+    for(var id in stand.zahl) liste.push({id:id, n:stand.zahl[id]});
+    liste.sort(function(a, b){ return b.n - a.n || (a.id < b.id ? -1 : 1); });
+    /* Was einmal dastand, ist keine Ernte — sobald etwas zweimal dastand,
+       fallen die Einzelfunde weg. Gab es nur Einzelfunde, sind sie das, was
+       getragen hat, und bleiben stehen. */
+    var traeger = liste.filter(function(x){ return x.n > 1; });
+    var drei = (traeger.length ? traeger : liste).slice(0, 3);
+
+    if(drei.length) h.push('<p class="tr-sub">Getragen hat diese Woche: ' +
+      esc(drei.map(function(x){
+        return kurzName(habitById(x.id)) + " (" + x.n + "×)";
+      }).join(", ")) + '.</p>');
+    else h.push('<p class="tr-sub">Diese Woche hat noch nichts getragen. ' +
+      'Auch das ist ein Stand.</p>');
+
+    if(ph < PHASEN) h.push('<p class="tr-sub">Mitnehmen: ' +
+      esc(wochenZiele().map(function(hb){
+        return kurzName(hb) + " " + (hb.ziel || 1) + "×";
+      }).join(", ")) + '.</p>');
+    else h.push('<p class="tr-sub">Die letzte Woche läuft. Was danach weiterträgt, ' +
+      'entscheidest du am Ende.</p>');
+
+    h.push(rbEinladungHtml(stand, t));
+    return h.join("");
+  }
+
+  /* Genau eine Einladung, oder keine:
+
+       ab    ein Favorit hat dieses Viertel nicht getragen — er darf fallen
+       auf   etwas stand in der ganzen Kur noch nie da und es ist Platz
+       voll  dasselbe, aber drei Favoriten sind schon gewaehlt
+
+     "ab" geht vor: erst Platz machen, dann saeen. Liegt mehr als ein Favorit
+     still, kommt der dran, der am laengsten aus dem Blick ist. */
+  function rbEinladung(stand, t){
+    var still = rotStill(stand);
+    if(still.length){
+      var weit = still.slice().sort(function(a, b){
+        var da = daysSince(me, a.id, shift(t, 1)), db = daysSince(me, b.id, shift(t, 1));
+        return (db < 0 ? 999 : db) - (da < 0 ? 999 : da);
+      });
+      return {art:"ab", hb:weit[0]};
+    }
+    var frisch = rotFrisch(t);
+    if(!frisch.length) return null;
+    return {art:(minimum(me).length < 3 ? "auf" : "voll"), hb:frisch[0]};
+  }
+
+  function rbEinladungHtml(stand, t){
     var h = ['<div class="rb-rot">'];
 
-    if(!fav.length){
+    if(!minimum(me).length){
       h.push('<p class="tr-sub">Noch keine Favoriten gewählt — drei Kleinigkeiten, ' +
         'die oben stehen sollen.</p>');
       h.push('<div class="rb-btns"><button class="v-lnk" data-act="min-open">Aussuchen</button></div>');
@@ -3434,26 +3478,22 @@
       return h.join("");
     }
 
-    var still = rotStill(stand), frisch = rotFrisch(t);
-    still.forEach(function(hb){
-      h.push('<div class="rb-rz"><span class="k">„' + esc(kurzName(hb)) +
-        '“ lag diese Woche still.</span>' +
-        '<button class="v-lnk" data-act="rb-ab" data-h="' + hb.id + '">ablegen</button></div>');
-    });
-    if(fav.length < 3){
-      frisch.forEach(function(hb){
-        h.push('<div class="rb-rz"><span class="k">Noch nie dagewesen: „' +
-          esc(kurzName(hb)) + '“.</span>' +
-          '<button class="v-lnk" data-act="rb-auf" data-h="' + hb.id + '">aufnehmen</button></div>');
-      });
-    } else if(frisch.length){
-      h.push('<div class="rb-rz"><span class="k">Noch nie dagewesen: ' +
-        esc(frisch.map(function(hb){ return "„" + kurzName(hb) + "“"; }).join(", ")) +
-        '. Drei Favoriten sind voll — erst eine ablegen.</span></div>');
+    var ein = rbEinladung(stand, t);
+    if(!ein){
+      h.push('<p class="tr-sub">Nichts drängt auf Veränderung. Es kann so bleiben.</p>');
+    } else if(ein.art === "ab"){
+      h.push('<div class="rb-rz"><span class="k"><b>Eine Sache darf fallen:</b> „' +
+        esc(kurzName(ein.hb)) + '“ hat diese Woche nicht getragen.</span>' +
+        '<button class="v-lnk" data-act="rb-ab" data-h="' + ein.hb.id + '">abwerfen</button></div>');
+    } else if(ein.art === "auf"){
+      h.push('<div class="rb-rz"><span class="k"><b>Eine Sache darf dazukommen:</b> „' +
+        esc(kurzName(ein.hb)) + '“ stand in dieser Kur noch nie da.</span>' +
+        '<button class="v-lnk" data-act="rb-auf" data-h="' + ein.hb.id + '">aufnehmen</button></div>');
+    } else {
+      h.push('<div class="rb-rz"><span class="k"><b>Eine Sache wartet:</b> „' +
+        esc(kurzName(ein.hb)) + '“ stand in dieser Kur noch nie da. ' +
+        'Drei Favoriten sind gewählt — erst müsste eine fallen.</span></div>');
     }
-    if(!still.length && !frisch.length)
-      h.push('<p class="tr-sub">Nichts lag still, und Neues ist gerade nichts übrig. ' +
-        'Der Satz kann so bleiben.</p>');
 
     h.push('<div class="rb-btns"><button class="v-lnk" data-act="min-open">Favoriten ändern</button></div>');
     h.push('</div>');
@@ -3660,7 +3700,7 @@
       var ohne = minimum(me).filter(function(x){ return x !== hid; });
       setSetting("minimum", ohne.length ? ohne.join(",") : undefined);
       render();
-      flash("Abgelegt. Steht weiter in der Liste.", false, 2600);
+      flash("Abgeworfen. Steht weiter in der Liste.", false, 2600);
       return;
     }
     if(act === "rb-auf"){
