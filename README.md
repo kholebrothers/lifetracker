@@ -212,13 +212,61 @@ Kein Erwartungsdruck. Nichts erreichen müssen."). Mitten in einer
 Rückblickzeile sprengen sie die Zeile, deshalb gibt es daneben ein kurzes
 `kurz` — die `id` und der lange Name bleiben, wie sie sind.
 
-## Das Rückblickband unter dem Kopf
+## Die Reiter unter dem Kopf
+
+Alles, was nicht der heutige Tag ist, wohnt **ab Tag 12** in einem
+zugeklappten Reiter unter dem Kopf. Es gibt drei, und sie sehen alle gleich
+aus — Kopfzeile mit Titel, einer Nebenangabe, einer Zahl und einem Pfeil;
+Körper nur, wenn er offen ist. Gebaut werden sie von `bandHtml(id, titel,
+neben, zahl, inhalt)`; `neben` und `zahl` sind fertiges HTML, weil im Reiter
+„Die anderen" Gesichter stehen.
+
+| Reiter | was drin ist |
+| --- | --- |
+| **Rückblick** | die Kur als Ganzes — siehe unten |
+| **Zahlen** | die Wochenkarte, der gemeinsame Lauf samt Heatmap, was automatisch gemessen wird |
+| **Die anderen** | wer sonst noch dabei ist, mit Zuwinken |
+
+Wie man einen Reiter lässt, so bleibt er: `localStorage`, `kur.band.<id>`,
+nicht im Log. Vor Tag 12 gibt es keine Reiter — dann stehen dieselben Karten
+im Tag, wo sie immer standen. Wer zwei Wochen dabei ist, hat sie gesehen; wer
+zwei Tage dabei ist, findet sie sonst nie.
+
+Damit bleibt im Tag selbst nur, was heute zu tun ist: die Kette, der Vorsatz,
+die Favoriten, die Gruppen, das Selbst-Rad und der Satz zum Tag.
+
+## Routine
+
+Die Kur hat 25 Tageskleinigkeiten, drei wiederkehrende Ziele und elf Felder im
+Selbst-Rad. Am Anfang ist das ein Angebot: man weiß noch nicht, was einem
+liegt, und probiert. Ab der Mitte ist es eine Wand — wer längst weiß, was er
+tut, sucht seine fünf Zeilen zwischen dreißig anderen.
+
+Ab derselben Stufe wie die Reiter zeigen die Tagesgruppen deshalb nur noch,
+**was trägt**. Der Rest ist nicht weg: er steht hinter „+ 7 weitere", einen
+Tipp entfernt, und wie man es lässt, so bleibt es (`kur.mehr.<gruppe>`).
+
+Was trägt, ändert sich langsam: **drei Mal in vierzehn Tagen**. Ein kürzeres
+Fenster ließe die Liste von Tag zu Tag flackern, und eine Oberfläche, die
+jeden Morgen anders aussieht, ist das Gegenteil von Routine. Dazu kommt immer,
+
+- was **heute schon angehakt** ist — sonst verschwände unter der Hand, was man
+  gerade tut,
+- was **Favorit** ist,
+- was im **Vorsatz** steht.
+
+„Immer wieder" bleibt ganz: drei Zeilen sind keine Wand. Das Selbst-Rad steht
+in der Routine zu (`kur.selbst`) — elf Knöpfe auf einmal sind genau das, was
+hier weniger werden sollte.
+
+## Der Rückblick
 
 Der Wochenrückblick zählt sieben Tage. Was fehlte, war die Kur als Ganzes:
-**ab Tag 12** klappt unter dem Kopf ein Band auf, das drei Fragen beantwortet.
+**ab Tag 12** beantwortet der erste Reiter drei Fragen.
 Der Zeitpunkt ist die Mitte — davor liegt zu wenig hinter einem, als dass sich
-ein Muster zeigt, danach ändert eine Entscheidung zu wenig. Nach Tag 28 ist es
-weg; dort übernimmt die Abschlusskarte.
+ein Muster zeigt, danach ändert eine Entscheidung zu wenig. Nach Tag 28 sind
+die Reiter weg; dort übernimmt die Abschlusskarte, und der Tag zeigt wieder
+alles.
 
 Es rechnet in **Vierteln der Kur**: vier Blöcke zu sieben Tagen, gezählt ab dem
 eigenen Startdatum (`kurPhase`, `phaseVon`, `phaseStand`). Das ist der einzige
@@ -278,12 +326,12 @@ verschwindet nie: sie steht weiter in ihrer Gruppe und ist jederzeit wieder
 anzuhaken. Gespeichert wird in derselben Einstellung wie bisher (`minimum`), es
 gibt also keinen zweiten Ort für dieselbe Sache.
 
-### Es geht einmal von selbst auf
+### Er geht einmal von selbst auf
 
-Beim Wechsel in ein neues Viertel klappt das Band einmal auf — einmal,
+Beim Wechsel in ein neues Viertel klappt der Rückblick einmal auf — einmal,
 gemerkt in `localStorage` unter `kur.rb.<start>.<viertel>`, nicht im Log. Wer
-es zuklappt, hat es zu. Der Schlüssel hängt am Startdatum, damit „Nochmal vier
-Wochen" wieder von vorn anfängt.
+ihn zuklappt, hat ihn zu. Der Schlüssel hängt am Startdatum, damit „Nochmal
+vier Wochen" wieder von vorn anfängt.
 
 Namen, die im Tagesbogen ganze Sätze sind, sprengen mitten in einer
 Rückblickzeile die Zeile. Dafür gibt es neben dem Namen ein kurzes `kurz` —

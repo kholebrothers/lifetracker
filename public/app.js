@@ -164,7 +164,7 @@
     viewDate = d;
     folgtHeute = d === today();
   }
-  var othersOpen = false, sheetOpen = false, catStarted = false, minOpen = false, planFor = null;
+  var sheetOpen = false, catStarted = false, minOpen = false, planFor = null;
   var vorSheet = null, rueckFor = null;
   var flashOnce = {};
 
@@ -2445,6 +2445,8 @@
        Kopf und .wrap — und faellt in der Personenwahl und vor der
        Unterschrift von selbst weg (siehe rbSichtbar). */
     h.push(rueckBandHtml());
+    h.push(zahlenBandHtml());
+    h.push(andereBandHtml());
 
     h.push('<div class="wrap">');
 
@@ -2473,6 +2475,13 @@
     }
 
     if(!catStarted){ catStarted = true; setTimeout(cat.start, 900); tracker.start(); }
+
+    /* Ab derselben Stufe wie die Reiter zeigen die Tagesgruppen nur noch,
+       was traegt. Einmal je Render gerechnet — gruppeHtml fragt es je
+       Gruppe, und jede Frage kostet vierzehn Tage mal fuenfundzwanzig
+       Kleinigkeiten. */
+    var routineAn = rbSichtbar();
+    var routine = routineAn ? routineIds() : {};
 
     var done = doneCount(viewDate, me);
     var st = personStreak(me);
@@ -2539,13 +2548,6 @@
     h.push(abschlussHtml());
     h.push(favoritenHtml());
 
-    h.push('<section class="group"><h2>Gemeinsam</h2><div class="card heat">');
-    h.push('<div class="top-line"><div class="streak-big">' +
-      (ts > 0 ? "🔥 " : "") + ts + ' <span>' + (ts === 1 ? "Tag gemeinsam" : "Tage gemeinsam") + '</span></div>' +
-      '<div class="best">Bester Lauf: ' + bestTeamStreak() + '</div></div>');
-    h.push(heatmap(t));
-    h.push('</div></section>');
-
     /* Die Wochenliste steht direkt unter "Gemeinsam" — sie gehoert zum
        Ueberblick, nicht zwischen die Tagesabschnitte. Das Selbst-Rad schliesst
        den Tag ab und steht deshalb hinter "Abends". */
@@ -2554,10 +2556,25 @@
       if(!g) return "";
       var gd = groupDone(g, viewDate, me);
       var jetzt = viewDate === t && g.when === jetztPhase;
+
+      /* "Immer wieder" sind drei Zeilen — daran erstickt niemand. Gekuerzt
+         werden nur die Tagesgruppen, und auch die nur in der Routine. */
+      var kuerzen = routineAn && g.id !== "woche";
+      var offen = kuerzen && mehrOffen(g.id);
+      var still = kuerzen ? g.habits.filter(function(hb){ return !routine[hb.id]; }) : [];
+      var zeigen = (!kuerzen || offen) ? g.habits
+        : g.habits.filter(function(hb){ return !!routine[hb.id]; });
+
       var a = ['<section class="group' + (jetzt ? " jetzt" : "") + '"><h2>' + esc(g.title) +
         (jetzt ? '<span class="nun">jetzt</span>' : '') +
         (gd ? '<span class="of">' + gd + '</span>' : '') + '</h2><div class="card">'];
-      g.habits.forEach(function(hb){ a.push(rowHtml(hb)); });
+      zeigen.forEach(function(hb){ a.push(rowHtml(hb)); });
+      if(!zeigen.length)
+        a.push('<p class="leise">Hier hat sich noch nichts eingespielt.</p>');
+      if(still.length)
+        a.push('<button class="mehr" data-act="mehr" data-g="' + g.id +
+          '" aria-expanded="' + !!offen + '">' +
+          (offen ? "weniger zeigen" : "+ " + still.length + " weitere") + '</button>');
       a.push('</div></section>');
       return a.join("");
     }
@@ -2565,6 +2582,12 @@
       var picked = get(viewDate, me, "selbst") || [];
       var a = ['<section class="group"><h2>Das Selbst-Rad<span class="of">' +
         picked.length + '/' + SELBST.length + '</span></h2><div class="card selbst">'];
+      if(routineAn && !selbstOffen()){
+        a.push('<button class="mehr" data-act="selbst-auf" aria-expanded="false">' +
+          (picked.length ? "Elf Felder zeigen" : "Was hast du heute berührt?") + '</button>');
+        a.push('</div></section>');
+        return a.join("");
+      }
       a.push('<div class="lead"><span class="t">Was hast du heute berührt?</span>' +
         '<span class="c">' + picked.length + '</span></div><div class="chips">');
       SELBST.forEach(function(s,i){
@@ -2572,7 +2595,10 @@
           '" aria-pressed="' + (picked.indexOf(i)>=0) + '">' +
           esc(s) + '</button>');
       });
-      a.push('</div></div></section>');
+      a.push('</div>');
+      if(routineAn) a.push('<button class="mehr" data-act="selbst-auf" aria-expanded="true">' +
+        'weniger zeigen</button>');
+      a.push('</div></section>');
       return a.join("");
     }
     function gruppe(id){
@@ -2585,56 +2611,12 @@
     h.push(selbstHtml());
 
     h.push(notizHtml());
-    h.push(rueckblickHtml());
-    h.push(trackerHtml());
-
-    var rest = state.people.filter(function(p){ return p.id !== me; });
-    if(rest.length){
-      h.push('<section class="group"><div class="card others-box">');
-      h.push('<button class="others-head" data-act="others" aria-expanded="' + othersOpen + '">' +
-        '<span class="faces">' + rest.map(function(p){
-          return '<span class="face' + (dabei(viewDate, p.id) ? " da" : "") +
-            '" style="background:' + colorOf(p.id) + '">' +
-            esc(initials(p.name)) + '</span>';
-        }).join("") + '</span>' +
-        '<span class="lbl">Wie es den anderen ' + (viewDate === t ? "heute" : "an dem Tag") + ' geht</span>' +
-        '<span class="caret">⌄</span></button>');
-      if(othersOpen){
-        h.push('<div class="others-body">');
-        rest.forEach(function(p){
-          var e = entry(viewDate, p.id);
-          var da = dabei(viewDate, p.id);
-          var keys = Object.keys(e).filter(function(k){
-            return k !== "app" && k !== "notiz" && k !== "pledge" && k !== "stups" &&
-                   k.indexOf("plan-") !== 0 && k !== "minimum" &&
-                   k.indexOf("v-") !== 0;
-          });
-          h.push('<div class="other"><div class="hd">' +
-            '<span class="dot" style="background:' + colorOf(p.id) + '"></span>' +
-            '<span class="nm">' + esc(p.name) + '</span>' +
-            '<span class="cnt' + (da ? " da" : "") + '">' +
-              (da ? "war da" : "noch nicht") + '</span></div>');
-          if(keys.length){
-            h.push('<div class="tags">' + keys.map(function(k){
-              var hb = habitById(k);
-              var label = hb ? hb.name : k;
-              if(k === "selbst") label = "Selbst-Rad (" + e[k].length + ")";
-              else if(hb && hb.type === "count") label += " " + e[k] + "/" + hb.target;
-              return '<span class="tag">' + esc(label) + '</span>';
-            }).join("") + '</div>');
-          }
-          // Zuwinken statt vergleichen: einmal am Tag, nur wenn noch nichts steht.
-          if(viewDate === t && !da){
-            var schon = get(t, p.id, "stups");
-            h.push('<button class="stups" data-act="stups" data-id="' + p.id + '"' +
-              (schon ? ' disabled' : '') + '>' +
-              (schon ? "schon zugewinkt" : "👋 Zuwinken") + '</button>');
-          }
-          h.push('</div>');
-        });
-        h.push('</div>');
-      }
-      h.push('</div></section>');
+    /* Die Zahlen stehen im Reiter, sobald es ihn gibt — sonst hier, wo sie
+       immer standen. */
+    if(!rbSichtbar()){
+      h.push(rueckblickHtml());
+      h.push(gemeinsamHtml());
+      h.push(trackerHtml());
     }
 
     h.push('<p class="note">Alles freiwillig. Ein leerer Tag ist auch ein Tag.</p>');
@@ -3108,6 +3090,88 @@
       '</div></div></section>';
   }
 
+  /* Die anderen Leute. Frueher eine Klappkarte ganz unten im Tag mit eigener
+     Mechanik (othersOpen) — jetzt ein Reiter wie die anderen, mit den
+     Gesichtern in der Kopfzeile. Eine Klappmechanik im Haus reicht. */
+  function andereHtml(rest){
+    var t = today(), h = [];
+    rest.forEach(function(p){
+      var e = entry(viewDate, p.id);
+      var da = dabei(viewDate, p.id);
+      var keys = Object.keys(e).filter(function(k){
+        return k !== "app" && k !== "notiz" && k !== "pledge" && k !== "stups" &&
+               k.indexOf("plan-") !== 0 && k !== "minimum" &&
+               k.indexOf("v-") !== 0;
+      });
+      h.push('<div class="other"><div class="hd">' +
+        '<span class="dot" style="background:' + colorOf(p.id) + '" aria-hidden="true"></span>' +
+        '<span class="nm">' + esc(p.name) + '</span>' +
+        '<span class="cnt' + (da ? " da" : "") + '">' +
+          (da ? "war da" : "noch nicht") + '</span></div>');
+      if(keys.length){
+        h.push('<div class="tags">' + keys.map(function(k){
+          var hb = habitById(k);
+          var label = hb ? hb.name : k;
+          if(k === "selbst") label = "Selbst-Rad (" + e[k].length + ")";
+          else if(hb && hb.type === "count") label += " " + e[k] + "/" + hb.target;
+          return '<span class="tag">' + esc(label) + '</span>';
+        }).join("") + '</div>');
+      }
+      // Zuwinken statt vergleichen: einmal am Tag, nur wenn noch nichts steht.
+      if(viewDate === t && !da){
+        var schon = get(t, p.id, "stups");
+        h.push('<button class="stups" data-act="stups" data-id="' + p.id + '"' +
+          (schon ? ' disabled' : '') + '>' +
+          (schon ? "schon zugewinkt" : "👋 Zuwinken") + '</button>');
+      }
+      h.push('</div>');
+    });
+    return '<section class="group"><div class="card others-box">' +
+      '<div class="others-body">' + h.join("") + '</div></div></section>';
+  }
+  function andereBandHtml(){
+    var rest = state.people.filter(function(p){ return p.id !== me; });
+    if(!rest.length) return "";
+    var da = rest.filter(function(p){ return dabei(viewDate, p.id); }).length;
+    var gesichter = '<span class="faces">' + rest.map(function(p){
+      return '<span class="face' + (dabei(viewDate, p.id) ? " da" : "") +
+        '" style="background:' + colorOf(p.id) + '">' +
+        esc(initials(p.name)) + '</span>';
+    }).join("") + '</span>';
+    return bandHtml("andere", "Die anderen", gesichter,
+      '<span aria-label="' + esc(da + " von " + rest.length + " waren dabei") + '">' +
+        da + '/' + rest.length + '</span>',
+      function(){ return andereHtml(rest); });
+  }
+
+  /* Der gemeinsame Lauf und die Heatmap. Sie ist nebenbei die Navigation in
+     aeltere Tage — deshalb steht sie im Reiter "Zahlen" und nicht irgendwo
+     ganz unten. */
+  function gemeinsamHtml(){
+    var t = today(), ts = teamStreak();
+    return '<section class="group"><h2>Gemeinsam</h2><div class="card heat">' +
+      '<div class="top-line"><div class="streak-big">' +
+        (ts > 0 ? "🔥 " : "") + ts + ' <span>' +
+        (ts === 1 ? "Tag gemeinsam" : "Tage gemeinsam") + '</span></div>' +
+      '<div class="best">Bester Lauf: ' + bestTeamStreak() + '</div></div>' +
+      heatmap(t) + '</div></section>';
+  }
+
+  /* Der Reiter "Zahlen": alles Gemessene an einem Ort, zugeklappt. Die
+     Wochenkarte, der gemeinsame Lauf samt Heatmap, und was die App von
+     allein misst. Vor Tag 12 gibt es den Reiter noch nicht — dann stehen
+     dieselben Karten im Tag, wo sie immer standen. Wer zwei Wochen dabei
+     ist, hat sie gesehen; wer zwei Tage dabei ist, findet sie sonst nie. */
+  function zahlenBandHtml(){
+    if(!rbSichtbar()) return "";
+    var t = today();
+    return bandHtml("zahlen", "Zahlen",
+      esc("Die Woche · Gemeinsam · Nächte"),
+      '<span aria-label="' + esc(letzteSieben(me, t) + " von sieben Tagen dabei") + '">' +
+        letzteSieben(me, t) + '/7</span>',
+      function(){ return rueckblickHtml() + gemeinsamHtml() + trackerHtml(); });
+  }
+
   /* Was war die Woche? Zaehlen ohne zu bewerten.
 
      Die Karte nannte drei Saetze und eine Zahl. Was fehlte, war die Form der
@@ -3240,6 +3304,58 @@
   }
 
   /* ==================================================================
+     Routine
+
+     Die Kur hat 25 Tageskleinigkeiten, drei wiederkehrende Ziele und elf
+     Felder im Selbst-Rad. Am Anfang ist das ein Angebot: man weiss noch
+     nicht, was einem liegt, und probiert. Ab der Mitte ist es eine Wand —
+     wer laengst weiss, was er tut, sucht seine fuenf Zeilen zwischen
+     dreissig anderen.
+
+     Ab derselben Stufe wie das Rueckblickband (Tag 12) zeigen die
+     Tagesgruppen deshalb nur noch, was traegt. Der Rest ist nicht weg: er
+     steht hinter "+ n weitere", einen Tipp entfernt, und wie man es laesst,
+     so bleibt es — gemerkt im Geraet, nicht im Log.
+
+     Was traegt, aendert sich langsam: drei Mal in vierzehn Tagen. Ein
+     kuerzeres Fenster liesse die Liste von Tag zu Tag flackern, und eine
+     Oberflaeche, die jeden Morgen anders aussieht, ist das Gegenteil von
+     Routine. Dazu kommt immer, was heute schon angehakt ist (sonst
+     verschwaende unter der Hand, was man gerade tut), was Favorit ist, und
+     was im Vorsatz steht. */
+  var ROUTINE_TAGE = 14, ROUTINE_MAL = 3;
+  function routineIds(){
+    var t = today(), zahl = {}, out = {};
+    for(var i=0; i<ROUTINE_TAGE; i++){
+      var d = shift(t, -i);
+      dailyHabits().forEach(function(hb){
+        if(get(d, me, hb.id)) zahl[hb.id] = (zahl[hb.id] || 0) + 1;
+      });
+    }
+    for(var id in zahl) if(zahl[id] >= ROUTINE_MAL) out[id] = 1;
+    minimum(me).forEach(function(mid){ out[mid] = 1; });
+    var v = vorsatz(me);
+    if(v) out[v.hid] = 1;
+    dailyHabits().forEach(function(hb){ if(get(viewDate, me, hb.id)) out[hb.id] = 1; });
+    return out;
+  }
+  /* Aufgeklappt bleibt aufgeklappt — je Gruppe, im Geraet. */
+  function mehrOffen(gid){
+    try { return localStorage.getItem("kur.mehr." + gid) === "1"; } catch(e){ return false; }
+  }
+  function mehrSchalten(gid){
+    try { localStorage.setItem("kur.mehr." + gid, mehrOffen(gid) ? "0" : "1"); } catch(e){}
+  }
+  /* Das Selbst-Rad ist elf Knoepfe auf einmal. In der Routine steht es zu,
+     bis jemand es aufmacht. */
+  function selbstOffen(){
+    try { return localStorage.getItem("kur.selbst") === "auf"; } catch(e){ return false; }
+  }
+  function selbstSchalten(){
+    try { localStorage.setItem("kur.selbst", selbstOffen() ? "zu" : "auf"); } catch(e){}
+  }
+
+  /* ==================================================================
      Das Rueckblickband unter dem Kopf
 
      Der Wochenrueckblick weiter unten zaehlt die letzten sieben Tage. Was
@@ -3260,7 +3376,35 @@
      einmal von selbst auf — einmal, gemerkt im Geraet, nicht im Log.
      ================================================================== */
   var RB_AB = 12;
-  var rbOffen = false;
+
+  /* ---- Der Reiter als Bauteil --------------------------------------
+     Kopfzeile immer da, Koerper nur wenn offen, und wie man ihn laesst, so
+     bleibt er — im Geraet gemerkt, nicht im Log. Alles, was nicht der
+     heutige Tag ist, wohnt in so einem Reiter: der Rueckblick, die Zahlen,
+     die anderen Leute. Was uebrig bleibt, ist der Tag.
+
+     `neben` und `zahl` sind fertiges HTML, keine Texte — in einem Reiter
+     stehen Gesichter (siehe andereBandHtml). Wer dort Text uebergibt,
+     escaped ihn selbst. */
+  function bandOffen(id){
+    try { return localStorage.getItem("kur.band." + id) === "auf"; } catch(e){ return false; }
+  }
+  function bandSchalten(id){
+    try { localStorage.setItem("kur.band." + id, bandOffen(id) ? "zu" : "auf"); } catch(e){}
+  }
+  function bandHtml(id, titel, neben, zahl, inhalt){
+    var offen = bandOffen(id);
+    var h = ['<div class="band' + (offen ? " offen" : "") + '" data-band="' + id + '">'];
+    h.push('<button class="band-head" data-act="band" data-b="' + id +
+      '" aria-expanded="' + offen + '">' +
+      '<span class="band-ttl">' + esc(titel) + '</span>' +
+      '<span class="band-now">' + (neben || "") + '</span>' +
+      (zahl ? '<span class="band-zahl">' + zahl + '</span>' : "") +
+      '<span class="caret" aria-hidden="true">⌄</span></button>');
+    if(offen) h.push('<div class="band-body">' + inhalt() + '</div>');
+    h.push('</div>');
+    return h.join("");
+  }
 
   function rbSichtbar(){
     if(!me) return false;
@@ -3275,8 +3419,8 @@
     try {
       if(localStorage.getItem(key)) return;
       localStorage.setItem(key, "1");
-    } catch(e){ return; }
-    rbOffen = true;
+      localStorage.setItem("kur.band.rueckblick", "auf");
+    } catch(e){}
   }
 
   function rueckBandHtml(){
@@ -3291,21 +3435,15 @@
       da += st.da;
       tage += st.tage;
     }
-
-    var h = ['<div class="rb-band' + (rbOffen ? " offen" : "") + '">'];
-    h.push('<button class="rb-head" data-act="rb" aria-expanded="' + rbOffen + '">' +
-      '<span class="rb-ttl">Rückblick</span>' +
-      '<span class="rb-now">' + esc(phaseName(ph) + " · " + phaseSpanne(ph)) + '</span>' +
-      '<span class="rb-zahl" aria-label="' + esc(da + " von " + tage + " Tagen dabei") + '">' +
-        da + '/' + tage + '</span>' +
-      '<span class="caret" aria-hidden="true">⌄</span></button>');
-    if(rbOffen) h.push(rbKoerperHtml(stands, ph, t));
-    h.push('</div>');
-    return h.join("");
+    return bandHtml("rueckblick", "Rückblick",
+      esc(phaseName(ph) + " · " + phaseSpanne(ph)),
+      '<span aria-label="' + esc(da + " von " + tage + " Tagen dabei") + '">' +
+        da + '/' + tage + '</span>',
+      function(){ return rbKoerperHtml(stands, ph, t); });
   }
 
   function rbKoerperHtml(stands, ph, t){
-    var h = ['<div class="rb-body">'];
+    var h = [];
 
     /* Bisher — die vier Viertel nebeneinander, und was ueber alle hinweg
        zusammenkam. */
@@ -3337,7 +3475,6 @@
     h.push('</section>');
 
     h.push('<p class="tr-sub ruhig">Keine Wertung. Nur, was war und was kommt.</p>');
-    h.push('</div>');
     return h.join("");
   }
 
@@ -3693,7 +3830,9 @@
       return;
     }
     if(act === "min-open"){ minOpen = true; render(); return; }
-    if(act === "rb"){ rbOffen = !rbOffen; render(); return; }
+    if(act === "band"){ bandSchalten(el.getAttribute("data-b")); render(); return; }
+    if(act === "mehr"){ mehrSchalten(el.getAttribute("data-g")); render(); return; }
+    if(act === "selbst-auf"){ selbstSchalten(); render(); return; }
     /* Rotation. Sie fasst nur die Favoriten an — die Kleinigkeit selbst
        bleibt in ihrer Gruppe stehen und ist jederzeit wieder anzuhaken. */
     if(act === "rb-ab"){
@@ -3752,7 +3891,6 @@
       return;
     }
     if(act === "close-sheet"){ sheetOpen = false; render(); return; }
-    if(act === "others"){ othersOpen = !othersOpen; render(); return; }
 
     if(act === "me"){
       me = el.getAttribute("data-id");

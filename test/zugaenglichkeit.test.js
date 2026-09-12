@@ -32,7 +32,14 @@ function gerendert() {
   log[iso(start)].p1.minimum = "wasser,lesen";
 
   const a = ladeApp(["render", "state", "minSheetHtml", "planSheetHtml", "dom"], {
-    speicher: { "kur.me": "p1" },
+    // Alles aufgeklappt: die Reiter, die gekuerzten Tagesgruppen und das
+    // Selbst-Rad. Sonst prueft der Test das halbe Markup.
+    speicher: {
+      "kur.me": "p1",
+      "kur.band.rueckblick": "auf", "kur.band.zahlen": "auf", "kur.band.andere": "auf",
+      "kur.selbst": "auf",
+      "kur.mehr.morgen": "1", "kur.mehr.tag": "1", "kur.mehr.abend": "1",
+    },
     fetch: () => Promise.resolve(antwort({ people, log, settings: {} })),
   });
   return a;

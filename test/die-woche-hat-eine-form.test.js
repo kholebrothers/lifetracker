@@ -33,7 +33,8 @@ function gerendert(tage, bau) {
   const settings = { p1: { start: { wert: start, ab: start } } };
 
   return ladeApp(["render", "dom"], {
-    speicher: { "kur.me": "p1" },
+    // Ab Kurtag 12 steht die Karte im Reiter "Zahlen" statt im Tag.
+    speicher: { "kur.me": "p1", "kur.band.zahlen": "auf" },
     fetch: () => Promise.resolve(antwort({ people, log, settings })),
   });
 }
