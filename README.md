@@ -113,13 +113,24 @@ für morgen ist genau das.
 Gespeichert ist nur die Verabredung; wie es um sie steht, rechnet jeder
 Render aus dem Log:
 
+Auf **jeder** Stufe steht eine Sache, die man antippen kann: auf Stufe 0 der
+Check-in, auf Stufe 1 der Vorsatz selbst — als dieselbe Zeile wie überall
+sonst in der App, mit Haken, Takt und Wenn-dann-Satz darunter. Er stand eine
+Weile nur als Name in fetter Schrift da (außer im Zustand `läuft`); man sah
+ihn und musste zum Abhaken in den Tag hinunterscrollen. Eine Karte, die eine
+Sache nennt und sie nicht anfassen lässt, ist ein Aushang, kein Eintrag.
+
+Ein Vorsatz, der ab morgen gilt, lässt sich heute trotzdem antippen: er ist
+eine ganz gewöhnliche Kleinigkeit, und der Tag zählt sie wie jede andere. Nur
+*für den Vorsatz* zählt sie erst ab morgen.
+
 | Zustand | wann | was die Karte anbietet |
 | --- | --- | --- |
-| `morgen` | gesetzt, gilt ab morgen | Wenn-dann-Satz schreiben, etwas anderes wählen |
+| `morgen` | gesetzt, gilt ab morgen | die Zeile, Wenn-dann-Satz schreiben, etwas anderes wählen |
 
 | `laeuft` | heute ist er dran | die Zeile zum Abhaken — oder „Aufschreiben"; die Kopfzeile sagt „Tag 2 von 3" |
-| `erfuellt` | die vorgenommenen Tage stehen | nochmal, einen mehr, oder etwas anderes |
-| `verfallen` | ein Tag verging ohne Haken **und** ohne Zeile | nochmal morgen |
+| `erfuellt` | die vorgenommenen Tage stehen | die Zeile, nochmal, einen mehr, oder etwas anderes |
+| `verfallen` | ein Tag verging ohne Haken **und** ohne Zeile | die Zeile, nochmal morgen |
 
 **Auslaufen lässt ihn das Schweigen, nicht das Nichtschaffen.** Wer schreibt,
 nimmt ihn mit in den nächsten Tag. Das ist die ganze Idee: Bereitschaft

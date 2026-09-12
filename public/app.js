@@ -3501,6 +3501,20 @@
   }
 
 
+  /* Auf jeder Stufe steht eine Sache, die man antippen kann.
+
+     Auf Stufe 0 ist das "Ich bin da". Auf Stufe 1 war es lange nur ein Name
+     in fetter Schrift — ausser im Zustand "laeuft", wo eine richtige Zeile
+     stand. In den anderen drei Zustaenden sah man den Vorsatz, konnte ihn
+     aber nicht abhaken; man musste erst in den Tag hinunterscrollen und ihn
+     dort suchen. Eine Karte, die eine Sache nennt und sie nicht anfassen
+     laesst, ist ein Aushang, kein Eintrag.
+
+     Es ist deshalb ueberall dieselbe Zeile wie im Rest der App — mit Haken,
+     Zaehler, Takt und dem Wenn-dann-Satz darunter. Ein Vorsatz, der ab
+     morgen gilt, laesst sich heute trotzdem antippen: er ist eine ganz
+     gewoehnliche Kleinigkeit, und der Tag zaehlt sie wie jede andere. Nur
+     fuer den Vorsatz zaehlt sie eben erst ab morgen. */
   function vorsatzKoerper(s, heute){
     /* Stufe 0, und alte Tage: das Haekchen, das sagt, dass nichts muss. Es
        bleibt ein ganz gewoehnlicher Eintrag mit der id "kein-druck" — der
@@ -3509,8 +3523,10 @@
     var v = s.v, h;
 
     if(s.zustand === "morgen"){
-      return '<div class="v-name">' + esc(v.hb.name) + '</div>' +
-        (plan(v.hid) ? '<div class="v-plan">„' + esc(plan(v.hid)) + '“</div>' : '') +
+      /* Der Wenn-dann-Satz stand hier noch einmal als eigene Zeile. Er steht
+         schon in der Zeile selbst, unter dem Namen — wie bei jeder anderen
+         Kleinigkeit auch. */
+      return rowHtml(v.hb) +
         '<div class="v-btns">' +
           '<button class="v-lnk" data-act="plan" data-h="' + v.hid + '">' +
             (plan(v.hid) ? "Satz ändern" : "Wenn-dann-Satz") + '</button>' +
@@ -3520,7 +3536,7 @@
 
     if(s.zustand === "erfuellt"){
       var wort = v.n === 1 ? "Geschafft." : v.n + " Tage in Folge. Geschafft.";
-      h = ['<div class="v-name">' + esc(v.hb.name) + '</div>',
+      h = [rowHtml(v.hb),
         '<p class="v-sub">' + wort + ' Wie soll es weitergehen?</p>',
         '<div class="v-btns weiter">'];
       h.push('<button class="v-go" data-act="vor-nochmal" data-n="' + v.n + '">' +
@@ -3533,7 +3549,7 @@
     }
 
     if(s.zustand === "verfallen"){
-      h = ['<div class="v-name">' + esc(v.hb.name) + '</div>',
+      h = [rowHtml(v.hb),
         '<p class="v-sub">Am ' + esc(longDate(s.offen)) + ' ist er offen geblieben — ' +
           'ohne Haken und ohne Zeile. Das ist in Ordnung.</p>',
         '<div class="v-btns weiter">'];

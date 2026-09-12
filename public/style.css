@@ -446,17 +446,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 .befinden textarea:focus-visible{border-color:var(--v);outline:none}
 
-/* Karla, nicht Fraunces. Der Name stand hier in 17 px Fraunces — genauso
-   groß wie die Wortmarke und direkt unter dem Tagessatz in 19 px. Damit
-   standen vier Serifenauftritte übereinander, wo drei die Regel sind:
-   Wortmarke, Lauf, Tagessatz. Der Vorsatz nennt eine Kleinigkeit, und
-   Kleinigkeiten heißen in dieser App überall Karla. */
-.v-name{
-  font-size:15.5px;font-weight:700;color:var(--ink);
-  line-height:1.3;text-wrap:pretty;
-}
-.v-plan,.v-anlauf{font-size:13px;line-height:1.45;color:var(--v);font-style:italic}
+/* Der Name des Vorsatzes stand hier als eigene Zeile — erst in 17 px
+   Fraunces (ein vierter Serifenauftritt, wo drei die Regel sind), dann in
+   Karla. Beides ist weg: die Karte zeigt jetzt überall dieselbe Zeile wie
+   der Rest der App, mit Haken, Takt und Wenn-dann-Satz. Ein Name, den man
+   nicht antippen kann, war ein Aushang, kein Eintrag. Mit ihm fiel `.v-plan`
+   weg — der Satz steht in der Zeile selbst, wie bei jeder Kleinigkeit. */
 .v-anlauf{
+  font-size:13px;line-height:1.45;color:var(--v);font-style:italic;
   border-left:2px solid color-mix(in oklab,var(--v) 40%,var(--line));
   padding-left:10px;
 }

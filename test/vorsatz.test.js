@@ -15,6 +15,11 @@ const { antwort } = require("./attrappen.js");
 function pad(n){ return n < 10 ? "0" + n : "" + n; }
 function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 function tag(off){ const d = new Date(); d.setDate(d.getDate() + off); return iso(d); }
+/** Nur der Kopf — dort wohnt der Vorsatz. */
+function kopf(a){
+  const h = a.dom.elemente.get("root").innerHTML;
+  return h.slice(0, h.indexOf("</header>"));
+}
 const ruhe = () => new Promise((r) => setTimeout(r, 5));
 
 const NAMEN = ["vorsatz", "vorsatzStand", "vorsatzBest", "vorsatzMaxN",
@@ -127,6 +132,32 @@ test("Nichts muss und der Vorsatz sind eine Karte, kein zweiter Knopf", async ()
   assert.ok(!/class="verbot/.test(html), "der alte Knopf ist weg");
   assert.ok(!/Zwangsverbot/.test(html), "und der Name auch");
   assert.ok(/Bereitschaft genügt/.test(html), "das Credo steht darauf");
+});
+
+test("Auf jeder Stufe steht eine Sache, die man antippen kann", async () => {
+  // Stufe 0 zeigt "Ich bin da" — einen Knopf, der den Tag traegt.
+  const ohne = app({ [tag(0)]: { p1: { lesen: true } } }, null);
+  await ruhe();
+  ohne.render();
+  const k0 = kopf(ohne);
+  assert.match(k0, /data-act="bool" data-h="kein-druck"/, "Stufe 0: der Check-in");
+
+  // Stufe 1 zeigte lange nur einen Namen in fetter Schrift — ausser im
+  // Zustand "laeuft". Man sah den Vorsatz und konnte ihn nicht abhaken.
+  for (const [wert, ab, wie] of [
+    ["wasser,1", tag(1), "ab morgen"],
+    ["wasser,2", tag(-1), "läuft"],
+    ["wasser,1", tag(-1), "erfüllt"],
+  ]) {
+    const a = app({ [tag(0)]: { p1: { lesen: true, wasser: true } },
+                    [tag(-1)]: { p1: { wasser: true } } }, wert, ab);
+    await ruhe();
+    a.render();
+    const kop = kopf(a);
+    assert.match(kop, /data-act="bool" data-h="wasser"/,
+      wie + ": die Zeile laesst sich antippen");
+    assert.ok(!/class="v-name"/.test(kop), wie + ": kein blosser Name mehr");
+  }
 });
 
 test("Der Waehler ist eine Frage mit zwei Antworten", async () => {
