@@ -1,14 +1,19 @@
 /**
- * Die Kette lief in die falsche Richtung.
+ * Die Kette laeuft in Leserichtung.
  *
- * Der Punkt, der sich heute fuellt, stand ganz rechts — am anderen Ende von
- * allem, was sonst ueber heute spricht: der Zahl links, der Zeile daneben.
- * Wer nachsehen wollte, ob der heutige Haken angekommen ist, musste erst ans
- * Ende der Reihe schauen. Und weil die Kette bei 21 oder 34 Punkten umbrach,
- * rutschte heute in die zweite Zeile, an eine Stelle, die nach Anfang aussah.
+ * Zuerst stand heute ganz rechts und die Kette wuchs nach links — der Punkt,
+ * auf den es ankommt, lag am anderen Ende von allem, was sonst ueber heute
+ * spricht. Dagegen wurde sie herumgedreht: heute vorn, dahinter rueckwaerts
+ * in die Vergangenheit.
  *
- * Sie laeuft jetzt herum: heute steht vorn, dahinter geht es zurueck in die
- * Vergangenheit. Der Punkt, auf den es ankommt, ist immer der erste.
+ * Damit war sie zwar vorn verankert, las sich aber gegen die Leserichtung,
+ * und beide Sorten leerer Punkt sahen gleich aus — der ausgelassene Tag im
+ * Lauf und die Tage, die es noch gar nicht gibt. Beobachtet als: "ein
+ * ungetrackter Tag ganz links und mehrere rechts, das ist komisch."
+ *
+ * Jetzt laeuft sie wie ein Balken: ganz links Tag 1 des Laufs, nach rechts
+ * fuellt sie sich, heute ist der letzte Tag mit Vergangenheit. Was dahinter
+ * steht, sind die Tage bis zur naechsten Stufe — blass, als eigene Sorte.
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -55,16 +60,17 @@ async function kette(tage, luecken) {
   };
 }
 
-test("Der erste Punkt ist heute", async () => {
+test("Der letzte gelebte Tag ist heute", async () => {
   const k = await kette(10);
-  assert.ok(/^<span class="dot voll heute"/.test(k.punkte[0]),
-    "vorn steht heute, und heute ist voll");
+  const gelebt = k.punkte.filter((p) => !/ kommt/.test(p));
+  assert.ok(/ heute"/.test(gelebt[gelebt.length - 1]),
+    "heute steht am Ende des Gelebten, davor der Lauf, dahinter das Kommende");
   assert.strictEqual(
     k.punkte.filter((p) => / heute"/.test(p)).length, 1,
     "und nur dieser eine traegt die Markierung");
 });
 
-test("Dahinter geht es rueckwaerts, nicht vorwaerts", async () => {
+test("Von links nach rechts wird es juenger", async () => {
   const k = await kette(10);
   const heute = new Date();
   const tagIm = (i) => {
@@ -75,23 +81,37 @@ test("Dahinter geht es rueckwaerts, nicht vorwaerts", async () => {
 
   // title="12. Mär: dabei" — die Zahl vorn genuegt, um die Reihenfolge zu sehen.
   const tage = k.punkte.map((p) => Number(/title="(\d+)\./.exec(p)[1]));
-  assert.strictEqual(tage[0], tagIm(0), "erster Punkt: heute");
-  assert.strictEqual(tage[1], tagIm(1), "zweiter Punkt: gestern");
-  assert.strictEqual(tage[tage.length - 1], tagIm(tage.length - 1),
-    "letzter Punkt: der aelteste Tag des Fensters");
+  assert.strictEqual(tage[0], tagIm(9), "erster Punkt: Tag 1 des Laufs");
+  assert.strictEqual(tage[9], tagIm(0), "zehnter Punkt: heute");
 });
 
-test("Eine Luecke steht dort, wo sie war — von heute aus gezaehlt", async () => {
+test("Was es noch nicht gibt, ist eine eigene Sorte", async () => {
+  const k = await kette(10);                 // Lauf 10, Stufe 13
+  const kommt = k.punkte.filter((p) => / kommt/.test(p));
+  assert.strictEqual(kommt.length, 3, "drei Tage fehlen bis zur Stufe 13");
+  assert.ok(kommt.every((p) => !/ voll/.test(p)), "und keiner davon ist voll");
+  assert.ok(/steht noch aus/.test(kommt[0]),
+    "sie heissen anders als ein ausgelassener Tag");
+  assert.ok(k.punkte.slice(0, 10).every((p) => !/ kommt/.test(p)),
+    "sie stehen alle hinten, nie im Lauf");
+});
+
+test("Eine Luecke steht dort, wo sie war — im Lauf, nicht dahinter", async () => {
   const k = await kette(12, [3]);            // vor drei Tagen war nichts
-  assert.ok(!/ voll/.test(k.punkte[3]), "der vierte Punkt von vorn ist leer");
-  assert.ok(/ voll/.test(k.punkte[2]) && / voll/.test(k.punkte[4]),
-    "seine beiden Nachbarn nicht");
+  const luecke = k.punkte.findIndex((p) => !/ voll/.test(p));
+  assert.strictEqual(luecke, 8, "vier Punkte von hinten: der Lauf ist 12 lang");
+  assert.ok(!/ kommt/.test(k.punkte[luecke]), "sie ist ein Leertag, kein fehlender");
+  assert.ok(/nicht dabei/.test(k.punkte[luecke]), "und sagt das auch so");
+  assert.ok(/ voll/.test(k.punkte[7]) && / voll/.test(k.punkte[9]),
+    "ihre beiden Nachbarn sind voll");
 });
 
 test("Der Screenreader hoert die Richtung mit", async () => {
   const k = await kette(10);
-  assert.ok(/heute zuerst/.test(k.label),
+  assert.ok(/Tag 1 bis heute/.test(k.label),
     "sonst liest er eine Reihe, deren Anfang er nicht einordnen kann");
+  assert.ok(/dann noch 3 Tage bis 13/.test(k.label),
+    "und erfaehrt, was die blassen Punkte am Ende sind");
 });
 
 test("Die Kette steht neben dem Text, nicht darin", async () => {

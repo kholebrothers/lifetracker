@@ -61,7 +61,7 @@ test("Zehn Tage am Stueck: die Stufe darueber, nicht sieben Punkte", async () =>
   assert.strictEqual(k.punkte, 13, "der Lauf passt ganz hinein, die Stufe ist 13");
   assert.strictEqual(k.voll, 10, "und die drei davor stehen leer davor");
   assert.ok(/10 von 13 Tagen/.test(k.sub), "die Zahl daneben sagt dasselbe Fenster");
-  assert.ok(/Letzte 13 Tage/.test(k.label), "auch fuer den Screenreader");
+  assert.ok(/Tag 1 bis heute/.test(k.label), "auch fuer den Screenreader");
 });
 
 test("Genau auf einer Stufe springt sie nicht weiter", async () => {

@@ -395,7 +395,13 @@
     return n;
   }
 
-  /* Wie viele Tage die Kette zeigt. Sieben Punkte waren eine Gewohnheit aus
+  /* Der Lauf und das Fenster, in dem er steht: {weit, fenster}.
+
+     `weit` ist die Laenge des laufenden Laufs in Tagen, von heute aus
+     zurueckgezaehlt — der erste Punkt der Kette. `fenster` ist die Stufe,
+     bis zu der die Kette reicht.
+
+     Wie viele Tage die Kette zeigt: sieben Punkte waren eine Gewohnheit aus
      dem Kalender, kein Argument: daneben stand "8 Tage dabei" und zaehlte
      weiter, als die Kette laengst aufhoerte — zwei Zahlen zum selben Lauf,
      die sich widersprachen.
@@ -403,7 +409,7 @@
      Die Kette deckt deshalb den ganzen Lauf ab, rastet dabei aber auf der
      Fibonacci-Leiter ein: 5, 8, 13, 21, 34. Sie waechst nicht Tag fuer Tag,
      sondern springt eine Stufe, sobald der Lauf die alte sprengt — und die
-     leeren Punkte am Anfang sind der Weg bis dahin. 34 ist eine Stufe ueber
+     leeren Punkte hinter heute sind die Tage bis dahin. 34 ist eine Stufe ueber
      den 28 Tagen der Kur: die Kur passt ganz hinein, und die letzte Stufe
      ueberlebt ihr Ende. Danach uebernimmt die Heatmap.
 
@@ -415,7 +421,7 @@
      freien Tag schon die zweite Luecke: daneben stand "14 Tage dabei" und
      die Kette zeigte fuenf Punkte, drei davon voll. */
   var LEITER = [5, 8, 13, 21, 34];
-  function kettenFenster(pid, bis){
+  function kettenLauf(pid, bis){
     var d = bis, luecke = 0, weit = 0, max = LEITER[LEITER.length-1], ab = 0;
     if(!dabei(d, pid)){ d = shift(d,-1); ab = 1; }   // heute ist noch offen
     for(var i=0;i<max-ab;i++){
@@ -423,8 +429,9 @@
       else { luecke++; if(luecke >= 2) break; }
       d = shift(d,-1);
     }
-    for(var j=0;j<LEITER.length;j++) if(LEITER[j] >= weit) return LEITER[j];
-    return max;
+    if(weit < 1) weit = 1;                           // heute allein ist auch ein Anfang
+    for(var j=0;j<LEITER.length;j++) if(LEITER[j] >= weit) return { weit:weit, fenster:LEITER[j] };
+    return { weit:weit, fenster:max };
   }
 
   /* Gestern nichts, heute noch nichts — der Moment, in dem es kippt. */
@@ -2406,8 +2413,8 @@
     var done = doneCount(viewDate, me);
     var st = personStreak(me);
     h.push('<section class="hero" id="hero">');
-    var fenster = kettenFenster(me, t);
-    var dabeiTage = dabeiIn(me, t, fenster);
+    var lauf = kettenLauf(me, t), fenster = lauf.fenster;
+    var dabeiTage = dabeiIn(me, t, lauf.weit);
     h.push('<div class="streak' + (st ? " an" : "") + '">' +
       '<span class="n">' + st + '</span>' +
       '<span class="u">' + (st === 1 ? "Tag<br>dabei" : "Tage<br>dabei") + '</span></div>');
@@ -2424,17 +2431,27 @@
     // allein reicht nicht — auf dem Handy gibt es kein Hovern. Die Kette sagt
     // deshalb als Ganzes, was sie zeigt; die Punkte darin sind nur noch Farbe.
     //
-    // Heute steht vorn und die Kette laeuft von dort rueckwaerts. Andersherum
-    // wanderte der Punkt, der sich heute fuellt, ans andere Ende — man musste
-    // ihn jedes Mal suchen, und beim Umbruch stand er in der letzten Zeile.
+    // Sie laeuft wie ein Balken: links Tag 1 des Laufs, nach rechts fuellt sie
+    // sich, heute ist der letzte Tag mit Vergangenheit. Was dahinter kommt,
+    // sind die Tage bis zur naechsten Stufe — sie stehen blass und heissen
+    // "steht noch aus", damit kein leerer Punkt zwei Dinge bedeutet: ein
+    // ausgelassener Tag im Lauf sieht anders aus als ein Tag, den es noch
+    // nicht gibt. Vorher lief die Kette von heute rueckwaerts; dabei sahen
+    // beide gleich aus und die Reihe las sich gegen die Leserichtung.
     var kette = [], ketteText = [];
     for(var ci=0; ci<fenster; ci++){
-      var cd = shift(t,-ci), da = dabei(cd,me);
-      kette.push('<span class="dot' + (da ? " voll" : "") + (cd===t ? " heute" : "") +
+      var cd = shift(t, ci - (lauf.weit - 1));
+      var kommt = ci >= lauf.weit, da = !kommt && dabei(cd,me);
+      kette.push('<span class="dot' + (da ? " voll" : "") + (kommt ? " kommt" : "") +
+        (cd===t ? " heute" : "") +
         '" style="' + (da ? "background:" + colorOf(me) : "") + '" ' +
-        'title="' + esc(longDate(cd) + (da ? ": dabei" : ": nicht dabei")) + '" ' +
+        'title="' + esc(longDate(cd) + (kommt ? ": steht noch aus" : da ? ": dabei" :
+          cd===t ? ": heute, noch nichts" : ": nicht dabei")) + '" ' +
         'aria-hidden="true"></span>');
-      ketteText.push(DOW[parse(cd).getDay()] + " " + (da ? "dabei" : "nicht"));
+      // Heute ohne Eintrag ist nicht dasselbe wie ein vergangener Leertag: der
+      // Tag laeuft noch.
+      if(!kommt) ketteText.push(DOW[parse(cd).getDay()] + " " +
+        (da ? "dabei" : cd===t ? "noch offen" : "nicht"));
     }
     h.push('<div class="chips">');
     var ts = teamStreak();
@@ -2447,7 +2464,9 @@
     // ganze Breite der Karte. Auf 34 Punkte gerechnet ist das der Unterschied
     // zwischen einer Zeile und zwei — siehe .hero .chain im Stylesheet.
     h.push('<div class="chain" role="img" aria-label="' +
-      esc("Letzte " + fenster + " Tage, heute zuerst: " + ketteText.join(", ")) + '">' +
+      esc("Dein Lauf, Tag 1 bis heute: " + ketteText.join(", ") +
+        (fenster > lauf.weit ? " — dann noch " + (fenster - lauf.weit) +
+          " Tage bis " + fenster : "")) + '">' +
       kette.join("") + '</div>');
     h.push('</section>');
 
