@@ -175,6 +175,62 @@ test("Die App merkt sich, an welchem Ort man war", async () => {
     "die Wahlzeile zeigt, wo man ist");
 });
 
+test("„Favoriten“ heißt nur, was ausgesucht wurde", async () => {
+  // Der Fehler, den das hier festhält: „Favoriten“ und „Läuft von allein“
+  // standen als eine Karte unter der Überschrift „Favoriten“. Wer nie welche
+  // ausgesucht hatte, las dort trotzdem zwölf Zeilen unter einem Wort, das
+  // eine Auswahl behauptet, die er nie getroffen hat.
+  const viele = ["wasser", "lesen", "beeren", "bewegen", "spaz-a", "walnuesse"];
+  const a = app(18, () => Object.fromEntries(viele.map((id) => [id, true])));
+  await ruhe();
+  const k = a.koerbe();
+  assert.strictEqual(k.fokus.length, 0, "nichts ausgesucht");
+  assert.strictEqual(k.taeglich.length, viele.length, "aber einiges läuft");
+
+  a.render();
+  const h = a.dom.elemente.get("root").innerHTML;
+  const karte = (titel) => {
+    const i = h.indexOf("<h2>" + titel);
+    return i < 0 ? null : h.slice(i, h.indexOf("</section>", i));
+  };
+
+  const fav = karte("Favoriten");
+  assert.ok(fav, "die Karte steht da — sie ist die Einladung");
+  assert.strictEqual((fav.match(/class="row/g) || []).length, 0,
+    "aber ohne eine einzige Zeile, solange nichts ausgesucht ist");
+  assert.ok(/Favoriten aussuchen/.test(fav), "und mit dem Knopf, der es anbietet");
+
+  const laeuft = karte("Läuft von allein");
+  assert.ok(laeuft, "was von allein läuft, hat seinen eigenen Namen");
+  viele.forEach((id) => assert.ok(laeuft.includes('data-row="' + id + '"'),
+    id + " steht dort, nicht unter den Favoriten"));
+});
+
+test("Ausgesuchte Favoriten stehen in ihrer eigenen Karte", async () => {
+  const a = app(18, () => ({ beeren: true, lesen: true }),
+    { favoriten: "meditation,furz" });
+  await ruhe();
+  a.render();
+  const h = a.dom.elemente.get("root").innerHTML;
+  const fav = h.slice(h.indexOf("<h2>Favoriten"), h.indexOf("<h2>Läuft von allein"));
+  assert.ok(/data-row="meditation"/.test(fav) && /data-row="furz"/.test(fav),
+    "die beiden gewählten");
+  assert.ok(!/data-row="beeren"/.test(fav), "und nichts, was nur von allein läuft");
+  assert.ok(/Favoriten ändern/.test(fav), "der Knopf sagt jetzt „ändern“");
+});
+
+test("Ein Bogen, ein Knopf — nicht zwei nebeneinander", async () => {
+  // Im Rückblick standen „Aussuchen“ und „Favoriten ändern“ zwei Zeilen
+  // auseinander und machten denselben Bogen auf.
+  const a = app(20, () => ({ beeren: true }), { speicher: { "kur.ansicht": "rueck" } });
+  await ruhe();
+  a.render();
+  const h = a.dom.elemente.get("root").innerHTML;
+  const kommt = h.slice(h.indexOf("<h2>Was kommt"));
+  assert.strictEqual((kommt.match(/data-act="min-open"/g) || []).length, 1,
+    "genau ein Weg zu den Favoriten in dieser Karte");
+});
+
 test("Drei Orte, und ein Tipp wechselt sie", async () => {
   const a = app(20, () => ({ beeren: true }));
   await ruhe();

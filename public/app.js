@@ -3275,14 +3275,34 @@
   }
 
   /* ---- Der Tag ----------------------------------------------------- */
-  /* Was laeuft: die Favoriten und das Eingespielte zuerst — das ist die
-     Liste, die man taeglich anfasst —, dann was einen eigenen Takt hat, dann
-     die anderen. Was nicht laeuft, steht im Vorrat; der Tag bleibt dadurch
-     kurz genug, um ihn am Stueck zu sehen. */
+  /* Was laeuft, dann was einen eigenen Takt hat, dann die anderen. Was nicht
+     laeuft, steht im Vorrat; der Tag bleibt dadurch kurz genug, um ihn am
+     Stueck zu sehen.
+
+     "Was laeuft" sind zwei Listen, und sie standen eine Weile als eine da,
+     unter der Ueberschrift "Favoriten". Das war falsch: wer nie Favoriten
+     ausgesucht hatte, las dort trotzdem zwoelf Zeilen unter einem Wort, das
+     eine Auswahl behauptet, die er nie getroffen hat. Die Karte log ueber
+     ihren eigenen Inhalt.
+
+     Es sind deshalb zwei Karten mit zwei Namen:
+
+       Favoriten          was du ausgesucht hast. Steht auch leer da — dann
+                          ist sie die Einladung, drei auszusuchen.
+       Läuft von allein   was an drei der letzten vierzehn Tage dastand.
+                          Hier waehlt niemand; hierher wandert man.
+
+     Der Unterschied ist der Kern der Koerbe: das eine hast du entschieden,
+     das andere hat sich ergeben. Ein Name fuer beides macht aus dem
+     Ergebnis eine Behauptung. */
   function heuteHtml(k){
-    var lauf = k.fokus.concat(k.taeglich);
-    var h = [kartenHtml("Favoriten", lauf,
-      '<button class="mehr" data-act="min-open">Favoriten ändern</button>')];
+    var h = [kartenHtml("Favoriten", k.fokus,
+      (k.fokus.length ? "" :
+        '<p class="leise">Noch keine ausgesucht. Bis zu drei Kleinigkeiten, die ' +
+        'dann hier oben stehen — zählen tut ohnehin jedes Häkchen.</p>') +
+      '<button class="mehr" data-act="min-open">' +
+      (k.fokus.length ? "Favoriten ändern" : "Favoriten aussuchen") + '</button>')];
+    h.push(kartenHtml("Läuft von allein", k.taeglich));
     h.push(kartenHtml("Immer wieder", wochenZiele()));
     h.push(andereHtml());
     return h.join("");
@@ -3427,10 +3447,12 @@
     h.push('<p class="tr-sub">Was am Anfang geholfen hat, darf jetzt gehen. ' +
       'Die Kraft gehört dem, was schon trägt.</p>');
 
+    /* Hier stand ein "Aussuchen"-Link — und zwei Zeilen tiefer am Kartenfuss
+       derselbe Knopf, der denselben Bogen aufmacht. Der Fuss genuegt; er sagt
+       jetzt bloss, was zu tun ist. */
     if(!minimum(me).length){
       h.push('<div class="rb-rz"><span class="k">Noch keine Favoriten gewählt — ' +
-        'drei Kleinigkeiten, die oben stehen sollen.</span>' +
-        '<button class="v-lnk" data-act="min-open">Aussuchen</button></div>');
+        'drei Kleinigkeiten, die oben stehen sollen.</span></div>');
     } else if(ein && ein.art === "ab"){
       h.push('<div class="rb-rz"><span class="k"><b>Eine Sache darf fallen:</b> „' +
         esc(kurzName(ein.hb)) + '“ hat dieses Viertel nicht getragen.</span>' +
@@ -3455,7 +3477,8 @@
         'für etwas Neues müsste erst eine fallen.</span></div>');
     }
 
-    h.push('<button class="mehr" data-act="min-open">Favoriten ändern</button>');
+    h.push('<button class="mehr" data-act="min-open">' +
+      (minimum(me).length ? "Favoriten ändern" : "Favoriten aussuchen") + '</button>');
     h.push('</div></section>');
     return h.join("");
   }

@@ -285,7 +285,7 @@ der App.
 
 | Ort | was dort steht | Zahl in der Leiste |
 | --- | --- | --- |
-| **Der Tag** | was läuft: „Favoriten" (Fokus + Täglich), „Immer wieder", die anderen | — |
+| **Der Tag** | was läuft: „Favoriten", „Läuft von allein", „Immer wieder", die anderen | — |
 | **Vorrat** | was nicht läuft: „Gern", „Noch nie dran", „Etwas Neues" | wie viel dort wartet |
 | **Der Bogen** | eine Seite mit Gefälle: Der Bogen · Was trägt · Abstriche & Kraft · Deine Sätze · Gemeinsam | — |
 
@@ -358,7 +358,7 @@ den Namen der Stelle, an der sie stehen:
 | Korb | wer darin liegt | wo er auftaucht |
 | --- | --- | --- |
 | `fokus` | die Favoriten | Der Tag, „Favoriten" |
-| `taeglich` | an ≥ 3 der letzten 14 Tage dagewesen | Der Tag, „Favoriten" |
+| `taeglich` | an ≥ 3 der letzten 14 Tage dagewesen | Der Tag, „Läuft von allein" |
 | `waere` | in der Kur schon dagewesen, aber noch nicht eingespielt | Vorrat, „Gern" |
 | `nie` | nie dagewesen — ausprobieren oder ausmisten | Vorrat, „Noch nie dran" |
 
@@ -374,6 +374,23 @@ Am ersten Tag liegt alles in `nie` — der Tag ist leer, der Vorrat voll, und
 die Leiste sagt es mit der Zahl daneben. Das ist kein Mangel, das ist der
 Vorrat: man fängt darin an. Deshalb braucht der Anfang keine zweite
 Oberfläche.
+
+### Zwei Karten, nicht eine
+
+`fokus` und `taeglich` standen eine Weile als **eine** Karte im Tag, unter der
+Überschrift „Favoriten". Das war falsch, und zwar sichtbar falsch: wer nie
+Favoriten ausgesucht hatte, las dort trotzdem zwölf Zeilen unter einem Wort,
+das eine Auswahl behauptet, die er nie getroffen hat. Die Karte log über ihren
+eigenen Inhalt.
+
+| Karte | wer darin steht | leer heißt |
+| --- | --- | --- |
+| **Favoriten** | `fokus` — was du ausgesucht hast | die Karte bleibt stehen und lädt ein: „Favoriten aussuchen" |
+| **Läuft von allein** | `taeglich` — was sich ergeben hat | die Karte fällt weg |
+
+Der Unterschied ist der Kern der Körbe: das eine hast du **entschieden**, das
+andere hat sich **ergeben**. Ein Name für beides macht aus dem Ergebnis eine
+Behauptung. `koerbe-und-eigenes.test.js` hält das fest.
 
 „Immer wieder" steht daneben im Tag: seine drei Zeilen haben einen Takt und
 ein Fenster, und das gehört nicht in eine Sortierung nach Täglichkeit.

@@ -109,10 +109,12 @@ test("Verstecken legt die Karten vor sie — und nimmt das wieder zurueck", asyn
 test("Die Reihenfolge der Abschnitte steht fest", () => {
   const app = require("node:fs").readFileSync(
     require("node:path").join(__dirname, "..", "public", "app.js"), "utf8");
-  // Im Tag: erst was läuft, dann was einen eigenen Takt hat, dann die
-  // anderen. Im Vorrat: das Angefangene vor dem nie Angefassten, und der
-  // Ort für Neues am Schluss — anlegen füllt den Vorrat, nicht den Tag.
-  const reihe = ['var h = [kartenHtml("Favoriten", lauf,',
+  // Im Tag: erst was du ausgesucht hast, dann was von allein läuft, dann
+  // was einen eigenen Takt hat, dann die anderen. Im Vorrat: das Angefangene
+  // vor dem nie Angefassten, und der Ort für Neues am Schluss — anlegen
+  // füllt den Vorrat, nicht den Tag.
+  const reihe = ['var h = [kartenHtml("Favoriten", k.fokus,',
+                 'h.push(kartenHtml("Läuft von allein", k.taeglich));',
                  'h.push(kartenHtml("Immer wieder", wochenZiele()));',
                  "h.push(andereHtml());",
                  'h.push(kartenHtml("Gern", k.waere));',
