@@ -276,7 +276,7 @@ der App.
 | --- | --- | --- |
 | **Heute** | was läuft, „Immer wieder", das Selbst-Rad, der Satz zum Tag, die anderen | erledigt / gesamt |
 | **Vorrat** | „Wäre schön", „Noch nie dran", „Etwas Neues" | wie viel noch daliegt |
-| **Rückblick** | eine Wahlzeile und darunter ein Stück: die Kur, die Woche, Gemeinsam oder Nächte | — |
+| **Rückblick** | eine Wahlzeile und darunter ein Stück: die Kur, die Woche, Deine Sätze, Gemeinsam oder Nächte | — |
 
 Die Kette und der Vorsatz stehen **über** der Leiste: sie gelten an jedem Ort.
 Welcher Ort zuletzt offen war, merkt sich das Gerät (`kur.ansicht`) — wer in
@@ -287,11 +287,33 @@ Kurviertel steht die App beim ersten Aufmachen einmal im Rückblick.
 
 Der kleinste mögliche Eintrag ist ein Knopf: **„Ich bin da"** — dahinter steht
 weiter der Eintrag `kein-druck`, damit alte Tage und die Zählung nichts
-merken. Darunter, freiwillig, **eine Zeile zum Befinden**. Sie stand einmal
-als eigene Karte weit unten zwischen dem Selbst-Rad und den anderen Leuten und
-wurde entsprechend selten geschrieben; jetzt hängt sie am Check-in. Beides
-zusammen ist der kleinste vollständige Eintrag des Tages — und beides einzeln
-genügt auch.
+merken. Darunter, freiwillig, **ein Satz**. Er stand einmal als eigene Karte
+weit unten zwischen dem Selbst-Rad und den anderen Leuten und wurde
+entsprechend selten geschrieben; jetzt hängt er am Check-in. Beides zusammen
+ist der kleinste vollständige Eintrag des Tages — und beides einzeln genügt
+auch.
+
+### Die Frage
+
+Sie stand erst auf „Wie geht es dir gerade?". Das ist an Tag eins beliebig und
+an Tag 28 immer noch beliebig: die Antwort gilt für eine Stunde und ist am
+nächsten Morgen nichts mehr wert. Eine Frage, die an **beiden Enden** etwas
+taugt, muss sich sammeln lassen — 28 Antworten müssen zusammen etwas ergeben,
+das man am Ende lesen will.
+
+> **Was hat dich heute getragen?**
+
+Am ersten Tag zu beantworten, ohne dass irgendetwas vorher passiert sein
+müsste — es trägt immer etwas, und sei es der Kaffee. Am letzten Tag stehen
+achtundzwanzig Antworten untereinander, die zusammen sagen, was in diesen vier
+Wochen wirklich zählte. Kein Stimmungsprotokoll, sondern die Ernte in eigenen
+Worten: dieselbe Sprache wie im Rückblick, wo gezählt wird, was getragen hat —
+hier steht es ungezählt daneben.
+
+Die Gegenleistung für die Frage ist **„Deine Sätze"** im Rückblick: alle Sätze
+der Kur, neu nach alt, mit Datum, ein freier Tag in seiner Farbe. Ohne diese
+Seite wäre die Frage an Tag 28 dasselbe wie an Tag eins — man hätte geschrieben
+und nie gelesen. Die Abschlusskarte zählt sie und schickt hin.
 
 Daneben steht **🕯 Feiertag** (`feier`). Ein bewusst freier Tag zählt wie jeder
 andere Eintrag, die Kette läuft weiter — aber er sieht anders aus: in der
@@ -366,7 +388,7 @@ Vier Karten untereinander waren zu viel auf einmal: die Kur mit ihren drei
 Abschnitten, die Woche mit Balken und Zitat, die Heatmap über neunzig Tage,
 dazu die Nächte. Wer zurückschaut, will eine Sache ansehen, nicht vier
 ertragen. Im Ort „Rückblick" steht deshalb oben eine Wahlzeile — **Die Kur ·
-Die Woche · Gemeinsam · Nächte** — und darunter genau ein Stück.
+Die Woche · Deine Sätze · Gemeinsam · Nächte** — und darunter genau ein Stück.
 
 Der Wochenrückblick zählt sieben Tage. Was fehlte, war die Kur als Ganzes:
 **ab Tag 12** kommt „Die Kur" dazu und beantwortet drei Fragen.

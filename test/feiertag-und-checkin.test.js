@@ -42,7 +42,8 @@ test("Der Check-in ist ein Knopf, und die Zeile darunter hängt an ihm", async (
   const kopf = html.slice(0, html.indexOf("</header>"));
   assert.ok(/Ich bin da/.test(kopf), "der kleinste Eintrag ist ein Satz, kein Kästchen");
   assert.ok(/id="notiz"/.test(kopf), "und die Zeile zum Tag steht direkt dabei");
-  assert.ok(/Wie geht es dir gerade/.test(kopf), "freiwillig, nach dem Befinden gefragt");
+  assert.ok(/Was hat dich heute getragen/.test(kopf),
+    "die Frage ist sammelbar — nicht die Stimmung dieser Stunde");
 
   // Nicht mehr als eigene Karte weiter unten.
   const rest = html.slice(html.indexOf("</header>"));
@@ -91,4 +92,45 @@ test("Ohne Feiertag bleibt ein leerer Tag ein leerer Tag", async () => {
   const { html } = await markup({ [tag(-1)]: { p1: { lesen: true } } });
   assert.ok(!/dot voll frei/.test(html), "keine Farbe ohne Anlass");
   assert.ok(/🕯 Feiertag/.test(html), "aber der Knopf steht bereit");
+});
+
+test("Die Frage sammelt sich: aus einer Notiz wird ein Verlauf", async () => {
+  // Am ersten Tag ein Satz, am letzten achtundzwanzig — nur deshalb lohnt
+  // sich die Frage an beiden Enden.
+  const log = {};
+  for (let i = 0; i < 6; i++) {
+    log[tag(-i)] = { p1: { lesen: true, notiz: "Tag minus " + i + "." } };
+  }
+  log[tag(-2)].p1.feier = true;
+  const start = tag(-5);
+  const a = ladeApp(["render"], {
+    speicher: { "kur.me": "p1", "kur.ansicht": "rueck", "kur.rueckteil": "saetze" },
+    fetch: () => Promise.resolve(antwort({
+      people: [{ id: "p1", name: "Kim", created_at: 0 }], log,
+      settings: { p1: { start: { wert: start, ab: start } } },
+    })),
+  });
+  await ruhe();
+  a.render();
+  const html = a.dom.elemente.get("root").innerHTML;
+
+  assert.ok(/Deine Sätze/.test(html), "sie haben einen eigenen Platz im Rückblick");
+  const saetze = [...html.matchAll(/<blockquote>([^<]*)<\/blockquote>/g)].map((m) => m[1]);
+  assert.strictEqual(saetze.length, 6, "alle sechs stehen da");
+  assert.strictEqual(saetze[0], "Tag minus 0.", "der neueste zuerst");
+  assert.strictEqual(saetze[5], "Tag minus 5.", "der erste zuletzt");
+  assert.ok(/class="satz frei"/.test(html), "ein freier Tag ist auch im Verlauf zu sehen");
+});
+
+test("Ohne Sätze steht dort kein leerer Kasten, sondern eine Einladung", async () => {
+  const a = ladeApp(["render"], {
+    speicher: { "kur.me": "p1", "kur.ansicht": "rueck", "kur.rueckteil": "saetze" },
+    fetch: () => Promise.resolve(antwort({
+      people: [{ id: "p1", name: "Kim", created_at: 0 }],
+      log: { [tag(-1)]: { p1: { lesen: true } } }, settings: {},
+    })),
+  });
+  await ruhe();
+  a.render();
+  assert.match(a.dom.elemente.get("root").innerHTML, /Noch nichts aufgeschrieben/);
 });

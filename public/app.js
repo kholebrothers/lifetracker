@@ -3079,6 +3079,7 @@
       '<p>Du hast an Tag eins unterschrieben: nicht perfekt, aber täglich. ' +
       'Geworden sind daraus <b>' + da + ' von 28 Tagen</b>, an denen du da warst — ' +
       'der längste Lauf ' + best + ' Tage, ' + premieren + ' verschiedene Kleinigkeiten ausprobiert.</p>' +
+      saetzeZahl() +
       '<p class="ende-sub">Nichts davon musste groß sein. War es auch nicht.</p>' +
       '<div class="ende-btns">' +
         '<button class="min-done" data-act="nochmal">Nochmal vier Wochen</button>' +
@@ -3142,6 +3143,20 @@
         (ts === 1 ? "Tag gemeinsam" : "Tage gemeinsam") + '</span></div>' +
       '<div class="best">Bester Lauf: ' + bestTeamStreak() + '</div></div>' +
       heatmap(t) + '</div></section>';
+  }
+
+  /* Am letzten Tag ist die Frage vom ersten Tag etwas wert: dann stehen die
+     Antworten da. Der Abschluss sagt, wie viele es sind, und schickt hin. */
+  function saetzeZahl(){
+    var t = today(), start = startDatum(), n = 0;
+    for(var d = start; d <= t; d = shift(d, 1)){
+      var x = get(d, me, "notiz");
+      if(typeof x === "string" && x.trim()) n++;
+    }
+    if(!n) return "";
+    return '<p>Dazu <b>' + n + (n === 1 ? ' Satz' : ' Sätze') +
+      '</b>, die du dir aufgeschrieben hast — sie stehen im Rückblick ' +
+      'unter „Deine Sätze“.</p>';
   }
 
   /* Was war die Woche? Zaehlen ohne zu bewerten.
@@ -3571,6 +3586,7 @@
   var RUECKTEILE = [
     {v:"kur",   t:"Die Kur"},
     {v:"woche", t:"Die Woche"},
+    {v:"saetze",t:"Deine Sätze"},
     {v:"team",  t:"Gemeinsam"},
     {v:"nacht", t:"Nächte"}
   ];
@@ -3592,6 +3608,7 @@
     var h = [wahlHtml("rueckteil", rueckTeileFrei(), teil, "leise", "Was du dir ansiehst")];
     if(teil === "kur") h.push(kurHtml());
     else if(teil === "woche") h.push(rueckblickHtml());
+    else if(teil === "saetze") h.push(saetzeHtml());
     else if(teil === "team") h.push(gemeinsamHtml());
     else h.push(trackerHtml());
     return h.join("");
@@ -3835,19 +3852,65 @@
   /* Eine Zeile zum Tag — dort, wo man ohnehin ankommt.
 
      Sie stand einmal als eigene Karte weit unten zwischen dem Selbst-Rad und
-     den anderen Leuten, und wurde entsprechend selten geschrieben. Jetzt
+     den anderen Leuten und wurde entsprechend selten geschrieben. Jetzt
      haengt sie direkt am Check-in: erst der Knopf "Ich bin da", darunter,
-     freiwillig, wie es einem damit geht. Beides zusammen ist der kleinste
-     vollstaendige Eintrag des Tages — und beides einzeln genuegt auch.
+     freiwillig, ein Satz. Beides zusammen ist der kleinste vollstaendige
+     Eintrag des Tages — und beides einzeln genuegt auch.
+
+     Die Frage stand erst auf "Wie geht es dir gerade?". Das ist an Tag eins
+     beliebig und an Tag 28 immer noch beliebig: die Antwort gilt fuer eine
+     Stunde und ist am naechsten Morgen nichts mehr wert. Eine Frage, die an
+     beiden Enden etwas taugt, muss sich sammeln lassen — 28 Antworten
+     muessen zusammen etwas ergeben, das man am Ende lesen will.
+
+     "Was hat dich heute getragen?" tut das. Sie ist am ersten Tag zu
+     beantworten, ohne dass irgendetwas vorher passiert sein muesste — es
+     traegt immer etwas, und sei es der Kaffee. Und am letzten Tag stehen
+     achtundzwanzig Antworten untereinander, die zusammen sagen, was in
+     diesen vier Wochen wirklich zaehlte: das ist kein Stimmungsprotokoll,
+     das ist die Ernte in eigenen Worten. Dieselbe Sprache wie im Rueckblick,
+     wo gezaehlt wird, was getragen hat — hier steht es ungezaehlt daneben.
 
      Kein Pflichtfeld, kein Zaehler; gespeichert wird beim Verlassen. */
   function befindenHtml(){
     var n = get(viewDate, me, "notiz");
     var heute = viewDate === today();
     return '<div class="befinden">' +
-      '<textarea id="notiz" maxlength="280" rows="1" placeholder="' +
-        (heute ? "Wie geht es dir gerade? (freiwillig)" : "Was war an dem Tag?") + '">' +
-        esc(typeof n === "string" ? n : "") + '</textarea></div>';
+      '<textarea id="notiz" maxlength="280" rows="1" aria-label="' +
+        esc(heute ? "Was hat dich heute getragen?" : "Was hat dich an dem Tag getragen?") +
+        '" placeholder="' +
+        (heute ? "Was hat dich heute getragen?" : "Was hat dich an dem Tag getragen?") +
+        '">' + esc(typeof n === "string" ? n : "") + '</textarea></div>';
+  }
+
+  /* Alle Saetze der Kur, neu nach alt. Das ist die Gegenleistung fuer die
+     Frage: eine Antwort allein ist eine Notiz, achtundzwanzig sind ein
+     Verlauf. Ohne diese Seite waere die Frage an Tag 28 dasselbe wie an Tag
+     eins — man haette geschrieben und nie gelesen. */
+  function saetzeHtml(){
+    var t = today(), start = startDatum(), raus = [];
+    for(var d = t; d >= start; d = shift(d, -1)){
+      var n = get(d, me, "notiz");
+      if(typeof n === "string" && n.trim())
+        raus.push({d:d, txt:n.trim(), frei:!!get(d, me, FEIER.id)});
+      if(raus.length > 40) break;
+    }
+
+    var h = ['<section class="group"><h2>Deine Sätze<span class="of">' +
+      (raus.length || "") + '</span></h2><div class="card saetze">'];
+    if(!raus.length){
+      h.push('<p class="leise">Noch nichts aufgeschrieben. Ein Satz oben im Kopf, ' +
+        'und ab morgen steht hier ein Verlauf.</p>');
+    } else {
+      raus.forEach(function(x){
+        h.push('<figure class="satz' + (x.frei ? " frei" : "") + '">' +
+          '<blockquote>' + esc(x.txt) + '</blockquote>' +
+          '<figcaption>' + esc(longDate(x.d)) +
+          (x.frei ? " · frei" : "") + '</figcaption></figure>');
+      });
+    }
+    h.push('</div></section>');
+    return h.join("");
   }
 
   /* Die Karte an der Stelle, wo vorher "Grenzen" stand. */
