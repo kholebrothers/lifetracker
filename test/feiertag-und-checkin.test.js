@@ -104,7 +104,7 @@ test("Die Frage sammelt sich: aus einer Notiz wird ein Verlauf", async () => {
   log[tag(-2)].p1.feier = true;
   const start = tag(-5);
   const a = ladeApp(["render"], {
-    speicher: { "kur.me": "p1", "kur.ansicht": "rueck", "kur.rueckteil": "saetze" },
+    speicher: { "kur.me": "p1", "kur.ansicht": "rueck", ["kur.rb." + start + ".1"]: "1" },
     fetch: () => Promise.resolve(antwort({
       people: [{ id: "p1", name: "Kim", created_at: 0 }], log,
       settings: { p1: { start: { wert: start, ab: start } } },
@@ -115,16 +115,18 @@ test("Die Frage sammelt sich: aus einer Notiz wird ein Verlauf", async () => {
   const html = a.dom.elemente.get("root").innerHTML;
 
   assert.ok(/Deine Sätze/.test(html), "sie haben einen eigenen Platz im Rückblick");
-  const saetze = [...html.matchAll(/<blockquote>([^<]*)<\/blockquote>/g)].map((m) => m[1]);
+  // Nur die Karte "Deine Sätze" — der Bogen zitiert oben auch einen Satz.
+  const karte = html.slice(html.indexOf("<h2>Deine Sätze"));
+  const saetze = [...karte.matchAll(/<blockquote>([^<]*)<\/blockquote>/g)].map((m) => m[1]);
   assert.strictEqual(saetze.length, 6, "alle sechs stehen da");
   assert.strictEqual(saetze[0], "Tag minus 0.", "der neueste zuerst");
   assert.strictEqual(saetze[5], "Tag minus 5.", "der erste zuletzt");
-  assert.ok(/class="satz frei"/.test(html), "ein freier Tag ist auch im Verlauf zu sehen");
+  assert.ok(/class="satz frei"/.test(karte), "ein freier Tag ist auch im Verlauf zu sehen");
 });
 
 test("Ohne Sätze steht dort kein leerer Kasten, sondern eine Einladung", async () => {
   const a = ladeApp(["render"], {
-    speicher: { "kur.me": "p1", "kur.ansicht": "rueck", "kur.rueckteil": "saetze" },
+    speicher: { "kur.me": "p1", "kur.ansicht": "rueck" },
     fetch: () => Promise.resolve(antwort({
       people: [{ id: "p1", name: "Kim", created_at: 0 }],
       log: { [tag(-1)]: { p1: { lesen: true } } }, settings: {},

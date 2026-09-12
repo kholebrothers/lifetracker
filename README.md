@@ -276,7 +276,7 @@ der App.
 | --- | --- | --- |
 | **Heute** | was läuft, „Immer wieder", das Selbst-Rad, der Satz zum Tag, die anderen | erledigt / gesamt |
 | **Vorrat** | „Wäre schön", „Noch nie dran", „Etwas Neues" | wie viel noch daliegt |
-| **Rückblick** | eine Wahlzeile und darunter ein Stück: die Kur, die Woche, Deine Sätze, Gemeinsam oder Nächte | — |
+| **Rückblick** | eine Seite mit Gefälle: Der Bogen · Was trägt · Abstriche & Kraft · Deine Sätze · Gemeinsam | — |
 
 Die Kette und der Vorsatz stehen **über** der Leiste: sie gelten an jedem Ort.
 Welcher Ort zuletzt offen war, merkt sich das Gerät (`kur.ansicht`) — wer in
@@ -384,14 +384,41 @@ mehr auflösen kann.
 
 ## Der Rückblick
 
-Vier Karten untereinander waren zu viel auf einmal: die Kur mit ihren drei
-Abschnitten, die Woche mit Balken und Zitat, die Heatmap über neunzig Tage,
-dazu die Nächte. Wer zurückschaut, will eine Sache ansehen, nicht vier
-ertragen. Im Ort „Rückblick" steht deshalb oben eine Wahlzeile — **Die Kur ·
-Die Woche · Deine Sätze · Gemeinsam · Nächte** — und darunter genau ein Stück.
+Er war erst ein Band, dann vier Karten untereinander, dann eine Wahlzeile mit
+fünf Stücken — und damit die **dritte** waagrechte Menüzeile auf derselben
+Seite. Ein drittes Menü ordnet nichts mehr, es ist das Eingeständnis, dass die
+Seite nicht sortiert, sondern verwaltet wird.
 
-Der Wochenrückblick zählt sieben Tage. Was fehlte, war die Kur als Ganzes:
-**ab Tag 12** kommt „Die Kur" dazu und beantwortet drei Fragen.
+Sortiert ist sie jetzt nach dem, worum es in dieser Phase der Kur geht: sich
+der Ernte bewusst werden, Abstriche machen bei dem, was am Anfang geholfen hat,
+und die Kraft in das stecken, was schon trägt. Von oben nach unten wird es
+leiser:
+
+| Abschnitt | was er beantwortet |
+| --- | --- |
+| **Der Bogen** | Wo stehst du? Die vier Viertel, die Woche darin, die Zahlen, dein Satz der Woche |
+| **Was trägt** | Was ist die Ernte? Eine Rangliste des laufenden Viertels mit dem Takt daneben |
+| **Abstriche & Kraft** | Was darf gehen, was braucht einen Schubs? Höchstens eine Zeile je Seite, je ein Knopf |
+| **Deine Sätze** | Der Verlauf in eigenen Worten |
+| **Gemeinsam** | Die anderen, ganz unten und ruhig |
+
+Was gemessen wird und niemanden zu einer Entscheidung bringt, steht gar nicht
+mehr dort: die Karte „Automatisch · gemessen" ist weg. Gemessen wird weiter,
+und die Nächte stehen als eine Zeile im Bogen — weil die zu einer Entscheidung
+führen.
+
+**Der Bogen** ist die frühere Wochenkarte, um die vier Viertel erweitert. Zwei
+Maßstäbe in einer Karte: der große gibt die Richtung, der kleine den Takt. Vor
+Tag 12 gibt es nur den kleinen.
+
+**Was trägt** misst sich am Häufigsten, nicht an einem Soll — es gibt kein
+Ziel, nur ein Verhältnis.
+
+**Abstriche & Kraft** sind die beiden Entscheidungen dieser Phase, und sie
+stehen in einer Karte, weil sie zusammengehören: man macht Platz, um ihn
+woanders zu haben. Je Seite höchstens eine Zeile — drei Vorschläge sind eine
+Mängelliste, einer ist eine Einladung. „Fast Routine" nennt, was an zwei der
+letzten vierzehn Tage dastand: einmal mehr, und es läuft.
 
 Der Zeitpunkt ist die Mitte — davor liegt zu wenig hinter einem, als dass sich
 ein Muster zeigt, danach ändert eine Entscheidung zu wenig. Nach Tag 28 fällt

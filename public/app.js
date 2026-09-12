@@ -2638,7 +2638,7 @@
     var k = koerbe();
     h.push(ansichtHtml(k));
     var wo = ansicht();
-    h.push(wo === "vorrat" ? vorratHtml(k) : wo === "rueck" ? rueckAnsichtHtml() : heuteHtml(k));
+    h.push(wo === "vorrat" ? vorratHtml(k) : wo === "rueck" ? rueckAnsichtHtml(k) : heuteHtml(k));
 
     if(wo === "heute")
       h.push('<p class="note">Alles freiwillig. Ein leerer Tag ist auch ein Tag.</p>');
@@ -3172,9 +3172,8 @@
      die Vorwoche steht daneben, nicht als Vergleich, sondern als zweite
      Zahl. Jede Zeile faellt weg, wenn es sie nicht gibt — eine leise Woche
      bekommt eine kurze Karte, keine Karte voller Nullen. */
-  function rueckblickHtml(){
-    var t = today();
-    if(dayNumber(t) < 7) return "";
+  function bogenHtml(t){
+    if(dayNumber(t) < 3) return "";
 
     var tage = 0, zahl = {}, erste = {}, form = [];
     var naechte = 0, nsumme = 0, nkurz = 0, nlang = 0;
@@ -3235,9 +3234,29 @@
     var wort = null;
     notizen.forEach(function(x){ if(!wort || x.txt.length > wort.txt.length) wort = x; });
 
-    var h = ['<section class="group"><h2>Die Woche<span class="of">sieben Tage</span></h2>' +
-      '<div class="card rueck">'];
-    h.push('<div class="tr-row"><span class="tr-k">Dabei gewesen</span>' +
+    /* Wo du stehst: erst die ganze Kur in ihren vier Vierteln, dann die
+       Woche darin. Zwei Massstaebe in einer Karte — der grosse gibt die
+       Richtung, der kleine den Takt. Vor Tag 12 gibt es nur den kleinen. */
+    var ph = kurPhase(t), weit = rbSichtbar();
+    var h = ['<section class="group"><h2>Der Bogen<span class="of">' +
+      esc(weit ? phaseName(ph) + " · " + phaseSpanne(ph) : "sieben Tage") +
+      '</span></h2><div class="card rueck">'];
+
+    if(weit){
+      var stands = [], da = 0, gesamt = 0;
+      for(var q=1; q<=PHASEN; q++){
+        var st = phaseStand(q, me, t);
+        stands.push(st);
+        da += st.da;
+        gesamt += st.tage;
+      }
+      h.push(rbPhasenHtml(stands, ph));
+      h.push('<p class="tr-sub gross">' + da + ' von ' + gesamt + ' Tagen dabei · ' +
+        'längster Lauf ' + bestStreak(me) + ' Tage · ' + arten(stands) +
+        ' verschiedene Kleinigkeiten.</p>');
+    }
+
+    h.push('<div class="tr-row"><span class="tr-k">Diese Woche dabei</span>' +
       '<span class="tr-v">' + tage + ' von 7' +
       (vorwoche !== null ? '<small>davor ' + vorwoche + '</small>' : '') +
       '</span></div>');
@@ -3358,7 +3377,7 @@
       alle.forEach(function(hb){ if(get(d2, me, hb.id)) jemals[hb.id] = 1; });
     }
 
-    var out = {fokus:[], taeglich:[], waere:[], nie:[]};
+    var out = {fokus:[], taeglich:[], waere:[], nie:[], neulich:neulich};
     alle.forEach(function(hb){
       if(fokus[hb.id]) out.fokus.push(hb);
       else if((neulich[hb.id] || 0) >= ROUTINE_MAL) out.taeglich.push(hb);
@@ -3575,87 +3594,130 @@
   }
 
   /* ---- Rückblick ---------------------------------------------------
-     Vier Karten untereinander waren zu viel auf einmal: die Kur mit ihren
-     drei Abschnitten, die Woche mit Balken und Zitat, die Heatmap ueber
-     neunzig Tage, dazu die Naechte. Wer zurueckschaut, will eine Sache
-     ansehen, nicht vier ertragen.
+     Eine Seite, kein Menue. Es standen hier erst vier Karten untereinander,
+     dann eine Wahlzeile mit fuenf Stuecken — und damit die dritte waagrechte
+     Menuezeile auf derselben Seite. Ein drittes Menue ist kein Ordnungsmittel
+     mehr, es ist das Eingestaendnis, dass die Seite nicht sortiert, sondern
+     verwaltet wird.
 
-     Es steht deshalb eine Wahlzeile oben und darunter genau ein Stueck.
-     Dieselbe Bauart wie ueberall, nur leise: eine Entscheidung innerhalb
-     einer Ansicht, keine zweite Navigation. */
-  var RUECKTEILE = [
-    {v:"kur",   t:"Die Kur"},
-    {v:"woche", t:"Die Woche"},
-    {v:"saetze",t:"Deine Sätze"},
-    {v:"team",  t:"Gemeinsam"},
-    {v:"nacht", t:"Nächte"}
-  ];
-  function rueckTeileFrei(){
-    return RUECKTEILE.filter(function(x){ return x.v !== "kur" || rbSichtbar(); });
-  }
-  function rueckTeil(){
-    var frei = rueckTeileFrei(), v = null;
-    try { v = localStorage.getItem("kur.rueckteil"); } catch(e){}
-    for(var i=0; i<frei.length; i++) if(frei[i].v === v) return v;
-    return frei[0].v;
-  }
-  function rueckTeilSetzen(v){
-    try { localStorage.setItem("kur.rueckteil", v); } catch(e){}
-  }
+     Sortiert ist sie jetzt nach dem, worum es in dieser Phase der Kur geht:
+     sich der Ernte bewusst werden, Abstriche machen bei dem, was am Anfang
+     geholfen hat, und die Kraft in das stecken, was schon traegt.
 
-  function rueckAnsichtHtml(){
-    var teil = rueckTeil();
-    var h = [wahlHtml("rueckteil", rueckTeileFrei(), teil, "leise", "Was du dir ansiehst")];
-    if(teil === "kur") h.push(kurHtml());
-    else if(teil === "woche") h.push(rueckblickHtml());
-    else if(teil === "saetze") h.push(saetzeHtml());
-    else if(teil === "team") h.push(gemeinsamHtml());
-    else h.push(trackerHtml());
+       Der Bogen        wo du stehst — die vier Viertel, die Woche, die Zahlen
+       Was trägt        die Ernte, nach Haeufigkeit, mit dem Takt daneben
+       Abstriche & Kraft was gehen darf und was einen Schubs braucht
+       Deine Sätze      der Verlauf in eigenen Worten
+       Gemeinsam        die anderen, ganz unten und ruhig
+
+     Von oben nach unten wird es leiser. Was gemessen wird und niemanden zu
+     einer Entscheidung bringt — die Zeit in der App — steht gar nicht mehr
+     hier; die Naechte stehen als eine Zeile im Bogen. */
+  function rueckAnsichtHtml(k){
+    var t = today();
+    var ph = kurPhase(t), stand = rbSichtbar() ? phaseStand(ph, me, t) : null;
+    var h = [bogenHtml(t)];
+    if(stand){
+      h.push(traegtHtml(stand, ph, t));
+      h.push(abstricheHtml(stand, k, t));
+    }
+    h.push(saetzeHtml());
+    h.push(gemeinsamHtml());
     return h.join("");
   }
 
-  function kurHtml(){
-    var t = today(), ph = kurPhase(t), stands = [];
-    for(var i=1; i<=PHASEN; i++) stands.push(phaseStand(i, me, t));
-    return '<section class="group"><h2>Die Kur<span class="of">' +
-      esc(phaseName(ph)) + '</span></h2><div class="card kurblick">' +
-      rbKoerperHtml(stands, ph, t) + '</div></section>';
+  /* Was traegt: die Kleinigkeiten des laufenden Viertels nach Haeufigkeit,
+     mit einem Balken, der sich am haeufigsten misst. Eine Rangliste, keine
+     Bewertung — es gibt kein Soll, nur ein Verhaeltnis. Darunter der Takt
+     der wiederkehrenden Ziele, die ihr eigenes Fenster mitbringen. */
+  function traegtHtml(stand, ph, t){
+    var liste = [];
+    for(var id in stand.zahl) liste.push({id:id, n:stand.zahl[id]});
+    liste.sort(function(a, b){ return b.n - a.n || (a.id < b.id ? -1 : 1); });
+
+    var h = ['<section class="group"><h2>Was trägt<span class="of">' +
+      esc(phaseSpanne(ph)) + '</span></h2><div class="card traegt">'];
+    if(!liste.length){
+      h.push('<p class="leise">Diese Woche hat noch nichts getragen. ' +
+        'Auch das ist ein Stand.</p>');
+    } else {
+      var max = liste[0].n;
+      liste.slice(0, 6).forEach(function(x){
+        var hb = habitById(x.id);
+        h.push('<div class="tw"><span class="k">' + esc(kurzName(hb)) + '</span>' +
+          '<span class="tw-bar"><i style="width:' + Math.round(x.n / max * 100) +
+            '%;background:' + colorOf(me) + '"></i></span>' +
+          '<span class="tw-n">' + x.n + '×</span></div>');
+      });
+    }
+
+    var ende = phaseBis(ph);
+    var rest = Math.max(0, Math.round((parse(ende) - parse(t)) / 86400000));
+    h.push('<p class="tr-sub takt">' + esc(wochenZiele().map(function(hb){
+      return kurzName(hb) + " " + (stand.zahl[hb.id] || 0) + "/" + (hb.ziel || 1);
+    }).join(" · ")) + ' — ' +
+      (rest ? "noch " + rest + (rest === 1 ? " Tag" : " Tage") : "letzter Tag") +
+      ' in diesem Viertel.</p>');
+    h.push('</div></section>');
+    return h.join("");
   }
 
-  function rbKoerperHtml(stands, ph, t){
-    var h = [];
+  /* Abstriche und Kraft: die beiden Entscheidungen dieser Phase, in einer
+     Karte, weil sie zusammengehoeren — man macht Platz, um ihn woanders zu
+     haben. Jede Zeile hat hoechstens einen Knopf, und beide Seiten hoechstens
+     eine Zeile: drei Vorschlaege sind eine Maengelliste, einer ist eine
+     Einladung. */
+  function abstricheHtml(stand, k, t){
+    var ein = minimum(me).length ? rbEinladung(stand, t) : null;
+    var schub = (k.waere || []).filter(function(hb){
+      return (k.neulich[hb.id] || 0) >= ROUTINE_MAL - 1;
+    }).slice(0, 2);
 
-    /* Bisher — die vier Viertel nebeneinander, und was ueber alle hinweg
-       zusammenkam. */
-    h.push('<section class="rb-teil"><h3>Bisher</h3>');
-    h.push(rbPhasenHtml(stands, ph));
+    var h = ['<section class="group"><h2>Abstriche &amp; Kraft</h2>' +
+      '<div class="card rot">'];
+    h.push('<p class="tr-sub">Was am Anfang geholfen hat, darf jetzt gehen. ' +
+      'Die Kraft gehört dem, was schon trägt.</p>');
 
-    var gesehen = {}, arten = 0;
-    stands.forEach(function(st){
-      for(var id in st.zahl) if(!gesehen[id]){ gesehen[id] = 1; arten++; }
+    if(!minimum(me).length){
+      h.push('<div class="rb-rz"><span class="k">Noch keine Favoriten gewählt — ' +
+        'drei Kleinigkeiten, die oben stehen sollen.</span>' +
+        '<button class="v-lnk" data-act="min-open">Aussuchen</button></div>');
+    } else if(ein && ein.art === "ab"){
+      h.push('<div class="rb-rz"><span class="k"><b>Eine Sache darf fallen:</b> „' +
+        esc(kurzName(ein.hb)) + '“ hat dieses Viertel nicht getragen.</span>' +
+        '<button class="v-lnk" data-act="rb-ab" data-h="' + ein.hb.id + '">abwerfen</button></div>');
+    } else {
+      h.push('<div class="rb-rz"><span class="k">Nichts drängt auf Abstriche. ' +
+        'Was oben steht, steht zu Recht.</span></div>');
+    }
+
+    schub.forEach(function(hb){
+      h.push('<div class="rb-rz kraft"><span class="k"><b>Fast Routine:</b> „' +
+        esc(kurzName(hb)) + '“ stand an ' + (k.neulich[hb.id] || 0) +
+        ' der letzten vierzehn Tage. Einmal mehr, und es läuft.</span></div>');
     });
-    var lauf = bestStreak(me);
-    h.push('<p class="tr-sub">' + esc("Längster Lauf: " + lauf + (lauf === 1 ? " Tag" : " Tage") +
-      " · " + arten + " verschiedene Kleinigkeiten.") + '</p>');
-    h.push('</section>');
 
-    /* Diese Woche — wo die wiederkehrenden Ziele im laufenden Viertel stehen. */
-    var jetzt = stands[ph - 1];
-    h.push('<section class="rb-teil"><h3>Diese Woche <small>' + esc(phaseSpanne(ph)) +
-      '</small></h3>');
-    h.push(rbZieleHtml(jetzt, ph, t));
-    h.push('</section>');
+    if(ein && ein.art === "auf"){
+      h.push('<div class="rb-rz kraft"><span class="k"><b>Noch nie dagewesen:</b> „' +
+        esc(kurzName(ein.hb)) + '“. Platz ist.</span>' +
+        '<button class="v-lnk" data-act="rb-auf" data-h="' + ein.hb.id + '">aufnehmen</button></div>');
+    } else if(ein && ein.art === "voll" && !schub.length){
+      h.push('<div class="rb-rz kraft"><span class="k">Drei Favoriten sind gewählt — ' +
+        'für etwas Neues müsste erst eine fallen.</span></div>');
+    }
 
-    /* Ernte — der Herbst der Kur. */
-    h.push('<section class="rb-teil ernte">');
-    h.push('<h3>Ernte' +
-      (ph < PHASEN ? ' <small>' + esc("für " + phaseSpanne(ph + 1)) + '</small>' : '') +
-      '</h3>');
-    h.push(rbErnteHtml(jetzt, ph, t));
-    h.push('</section>');
-
-    h.push('<p class="tr-sub ruhig">Keine Wertung. Nur, was war und was kommt.</p>');
+    h.push('<button class="mehr" data-act="min-open">Favoriten ändern</button>');
+    h.push('</div></section>');
     return h.join("");
+  }
+
+  /* Wie viele verschiedene Kleinigkeiten die Kur bisher gesehen hat. */
+  function arten(stands){
+    var gesehen = {}, n = 0;
+    stands.forEach(function(st){
+      for(var id in st.zahl) if(!gesehen[id]){ gesehen[id] = 1; n++; }
+    });
+    return n;
   }
 
   /* Die vier Viertel als Balken: hoch wie die Tage, an denen jemand dabei
@@ -3689,79 +3751,6 @@
     return h.join("");
   }
 
-  /* Die wiederkehrenden Ziele im laufenden Viertel.
-
-     Ihr eigenes Fenster rollt (drei, sechs oder neun Tage, beim Sport
-     Mondphasen) und faellt mit dem Viertel nicht zusammen. Hier steht
-     deshalb nur, wie oft etwas in diesen sieben Tagen dastand, und daneben
-     die Zahl aus dem Ziel als Takt — nicht als Soll. Die Zeile im Abschnitt
-     "Immer wieder" bleibt die verbindliche; diese hier ordnet ein. */
-  function rbZieleHtml(stand, ph, t){
-    var ende = phaseBis(ph);
-    var rest = Math.max(0, Math.round((parse(ende) - parse(t)) / 86400000));
-    var h = [];
-    wochenZiele().forEach(function(hb){
-      var n = stand.zahl[hb.id] || 0, ziel = hb.ziel || 1;
-      var voll = n >= ziel;
-      h.push('<div class="rb-ziel' + (voll ? " voll" : "") + '">' +
-        '<span class="k">' + esc(kurzName(hb)) + '</span>' +
-        '<span class="v">' + n + '× <small>von ' + ziel + '</small></span>' +
-        '<span class="rest">' + (voll ? "steht" :
-          rest ? "noch " + rest + (rest === 1 ? " Tag" : " Tage") : "letzter Tag") +
-        '</span></div>');
-    });
-    var fav = minimum(me);
-    if(fav.length){
-      var getan = fav.filter(function(id){ return !!stand.zahl[id]; }).length;
-      h.push('<p class="tr-sub">Favoriten diese Woche: ' + getan + ' von ' + fav.length +
-        ' waren dran.</p>');
-    }
-    return h.join("");
-  }
-
-  /* Die Ernte: was in diesem Viertel getragen hat — und die eine Sache, die
-     zur Veraenderung einlaedt.
-
-     Ein Herbst wirft nicht alles ab, was mager war. Er schaut zuerst auf das,
-     was gewachsen ist, nimmt es mit, und laesst genau eine Sache los. Deshalb
-     stehen hier nicht drei Vorschlaege nebeneinander, aus denen man sich
-     etwas aussucht: drei Vorschlaege sind eine Liste von Maengeln, einer ist
-     eine Einladung. Welcher es ist, entscheidet der Stand — und angenommen
-     wird sie nur per Knopf.
-
-     Angefasst werden dabei ausschliesslich die Favoriten. Die Kleinigkeit
-     selbst verschwindet nie: sie steht weiter in ihrer Gruppe und ist
-     jederzeit wieder anzuhaken. */
-  function rbErnteHtml(stand, ph, t){
-    var h = [];
-
-    var liste = [];
-    for(var id in stand.zahl) liste.push({id:id, n:stand.zahl[id]});
-    liste.sort(function(a, b){ return b.n - a.n || (a.id < b.id ? -1 : 1); });
-    /* Was einmal dastand, ist keine Ernte — sobald etwas zweimal dastand,
-       fallen die Einzelfunde weg. Gab es nur Einzelfunde, sind sie das, was
-       getragen hat, und bleiben stehen. */
-    var traeger = liste.filter(function(x){ return x.n > 1; });
-    var drei = (traeger.length ? traeger : liste).slice(0, 3);
-
-    if(drei.length) h.push('<p class="tr-sub">Getragen hat diese Woche: ' +
-      esc(drei.map(function(x){
-        return kurzName(habitById(x.id)) + " (" + x.n + "×)";
-      }).join(", ")) + '.</p>');
-    else h.push('<p class="tr-sub">Diese Woche hat noch nichts getragen. ' +
-      'Auch das ist ein Stand.</p>');
-
-    if(ph < PHASEN) h.push('<p class="tr-sub">Mitnehmen: ' +
-      esc(wochenZiele().map(function(hb){
-        return kurzName(hb) + " " + (hb.ziel || 1) + "×";
-      }).join(", ")) + '.</p>');
-    else h.push('<p class="tr-sub">Die letzte Woche läuft. Was danach weiterträgt, ' +
-      'entscheidest du am Ende.</p>');
-
-    h.push(rbEinladungHtml(stand, t));
-    return h.join("");
-  }
-
   /* Genau eine Einladung, oder keine:
 
        ab    ein Favorit hat dieses Viertel nicht getragen — er darf fallen
@@ -3782,39 +3771,6 @@
     var frisch = rotFrisch(t);
     if(!frisch.length) return null;
     return {art:(minimum(me).length < 3 ? "auf" : "voll"), hb:frisch[0]};
-  }
-
-  function rbEinladungHtml(stand, t){
-    var h = ['<div class="rb-rot">'];
-
-    if(!minimum(me).length){
-      h.push('<p class="tr-sub">Noch keine Favoriten gewählt — drei Kleinigkeiten, ' +
-        'die oben stehen sollen.</p>');
-      h.push('<div class="rb-btns"><button class="v-lnk" data-act="min-open">Aussuchen</button></div>');
-      h.push('</div>');
-      return h.join("");
-    }
-
-    var ein = rbEinladung(stand, t);
-    if(!ein){
-      h.push('<p class="tr-sub">Nichts drängt auf Veränderung. Es kann so bleiben.</p>');
-    } else if(ein.art === "ab"){
-      h.push('<div class="rb-rz"><span class="k"><b>Eine Sache darf fallen:</b> „' +
-        esc(kurzName(ein.hb)) + '“ hat diese Woche nicht getragen.</span>' +
-        '<button class="v-lnk" data-act="rb-ab" data-h="' + ein.hb.id + '">abwerfen</button></div>');
-    } else if(ein.art === "auf"){
-      h.push('<div class="rb-rz"><span class="k"><b>Eine Sache darf dazukommen:</b> „' +
-        esc(kurzName(ein.hb)) + '“ stand in dieser Kur noch nie da.</span>' +
-        '<button class="v-lnk" data-act="rb-auf" data-h="' + ein.hb.id + '">aufnehmen</button></div>');
-    } else {
-      h.push('<div class="rb-rz"><span class="k"><b>Eine Sache wartet:</b> „' +
-        esc(kurzName(ein.hb)) + '“ stand in dieser Kur noch nie da. ' +
-        'Drei Favoriten sind gewählt — erst müsste eine fallen.</span></div>');
-    }
-
-    h.push('<div class="rb-btns"><button class="v-lnk" data-act="min-open">Favoriten ändern</button></div>');
-    h.push('</div>');
-    return h.join("");
   }
 
   /* Favoriten, die in diesem Viertel kein einziges Mal dastanden. Erst ab
@@ -3913,66 +3869,10 @@
     return h.join("");
   }
 
-  /* Die Karte an der Stelle, wo vorher "Grenzen" stand. */
-  function trackerHtml(){
-    var d = viewDate, heute = d === today();
-    var r = appRec(d), n = nacht(d);
-
-    var h = ['<section class="group"><h2>Automatisch<span class="of">gemessen</span></h2>' +
-      '<div class="card track">'];
-
-    if(!r && !n){
-      h.push('<p class="tr-leer">Wird gemessen, sobald die App ein paar Mal offen war. ' +
-        'Nichts anzukreuzen — das läuft von allein.</p>');
-      h.push('</div></section>');
-      return h.join("");
-    }
-
-    if(r){
-      h.push('<div class="tr-row"><span class="tr-k">' + (heute ? "Heute in der App" : "In der App") +
-        '</span><span class="tr-v">' + span(r.m || 0) + '</span></div>');
-      var teile = [];
-      if(r.n) teile.push(r.n === 1 ? "einmal geöffnet" : r.n + " Mal geöffnet");
-      if(r.f != null && r.l != null) teile.push(clock(r.f) + " bis " + clock(r.l));
-      if(teile.length) h.push('<p class="tr-sub">' + teile.join(" · ") + '</p>');
-    }
-
-    if(n){
-      h.push('<div class="tr-row"><span class="tr-k">Nacht davor</span>' +
-        '<span class="tr-v">' + span(n.min) + '</span></div>');
-      h.push('<p class="tr-sub">' + clock(n.von) + " bis " + clock(n.bis) +
-        (n.gemessen ? ' nichts angefasst — so lange war die App zu.'
-                    : ' nichts angefasst — daraus geschätzt.') + '</p>');
-    } else if(r) {
-      h.push('<p class="tr-sub">Für die Nacht davor fehlen noch Messpunkte.</p>');
-    }
-
-    // Die letzten sieben Nächte als Balken, Skala zehn Stunden.
-    var naechte = [], summe = 0, zahl = 0;
-    for(var i=6;i>=0;i--){
-      var dd = shift(d,-i), nn = nacht(dd);
-      naechte.push({d:dd, n:nn});
-      if(nn){ summe += nn.min; zahl++; }
-    }
-    if(zahl >= 2){
-      h.push('<div class="tr-bars">');
-      naechte.forEach(function(x){
-        var hoch = x.n ? Math.max(6, Math.round(Math.min(1, x.n.min/600) * 46)) : 0;
-        var btext = x.n ? longDate(x.d) + ": " + span(x.n.min)
-                        : longDate(x.d) + ": keine Messung";
-        h.push('<span class="tr-bar" role="img" title="' + esc(btext) +
-          '" aria-label="' + esc(btext) + '">' +
-          '<span class="tr-stab" style="height:' + hoch + 'px"></span>' +
-          '<span class="tr-tag">' + DOW[parse(x.d).getDay()].slice(0,2) + '</span></span>');
-      });
-      h.push('</div>');
-      h.push('<p class="tr-sub">Schnitt der letzten ' + zahl + ' Nächte: ' +
-        span(Math.round(summe/zahl)) + '.</p>');
-    }
-
-    h.push('</div></section>');
-    return h.join("");
-  }
+  /* Die Zeit in der App wurde einmal als eigene Karte gezeigt ("Automatisch
+     · gemessen"). Gemessen wird sie weiter (siehe tracker), gezeigt nicht
+     mehr: sie hat nie zu einer Entscheidung gefuehrt. Die Naechte stehen
+     als eine Zeile im Bogen, weil sie das tun. */
 
   /* Beim allerersten Mal: worum es geht, und eine Unterschrift darunter. */
   function pledgeHtml(){
@@ -4062,8 +3962,6 @@
     }
     if(act === "min-open"){ minOpen = true; render(); return; }
     if(act === "ort"){ ansichtSetzen(el.getAttribute("data-v")); render(); return; }
-    if(act === "rueckteil"){ rueckTeilSetzen(el.getAttribute("data-v")); render(); return; }
-    if(act === "rueckteil"){ rueckTeilSetzen(el.getAttribute("data-v")); render(); return; }
     /* Etwas Neues anlegen. Der getippte Name wird bei jedem Klick im Reiter
        mitgenommen, nicht erst beim Speichern — sonst waere er weg, sobald
        jemand die Tageszeit antippt und neu gerendert wird. */

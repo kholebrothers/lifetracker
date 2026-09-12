@@ -879,6 +879,43 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    Automatisch gemessen
    --------------------------------------------------------------- */
 .track{padding:14px 17px 16px;display:flex;flex-direction:column;gap:4px}
+/* Die vier Viertel der Kur. Der Maßstab sind sieben Tage, nicht der beste
+   Block — sonst wüchse ein schwaches Viertel neben einem noch schwächeren
+   zur vollen Höhe. */
+.rb-phasen{display:flex;align-items:flex-end;gap:8px;height:74px;margin:4px 0 6px}
+.rb-ph{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-end;gap:4px;height:100%}
+.rb-wert{font-size:11px;font-weight:700;color:var(--muted);
+  font-variant-numeric:tabular-nums;line-height:1}
+.rb-stab{width:100%;border-radius:6px 6px 0 0;background:var(--surface-2)}
+.rb-ph.kommt .rb-stab{background:none;border:1px dashed var(--line);border-bottom:0}
+.rb-ph.jetzt .rb-lbl,.rb-ph.jetzt .rb-wert{color:var(--ink)}
+.rb-lbl{font-size:9.5px;color:var(--muted);letter-spacing:.04em}
+
+/* Eine Zeile mit einem Satz links und höchstens einem Knopf rechts. */
+.rb-rz{display:flex;align-items:baseline;gap:9px;font-size:13px;line-height:1.45}
+.rb-rz .k{flex:1;min-width:0;color:var(--muted);text-wrap:pretty}
+.rb-rz b{color:var(--ink);font-weight:600}
+
+/* Was trägt — eine Rangliste, kein Soll: der Balken misst sich am
+   Häufigsten, nicht an einem Ziel. */
+.traegt{padding:12px 17px 14px;display:flex;flex-direction:column;gap:0}
+.tw{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.tw .k{flex:0 0 40%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tw-bar{flex:1;min-width:0;height:8px;border-radius:999px;background:var(--surface-2)}
+.tw-bar i{display:block;height:100%;border-radius:999px}
+.tw-n{flex:0 0 auto;font-size:12.5px;font-weight:700;color:var(--muted);
+  font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+.tr-sub.takt{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.tr-sub.gross{font-size:13.5px;color:var(--ink);margin-bottom:2px}
+
+/* Abstriche & Kraft — die beiden Entscheidungen dieser Phase in einer Karte. */
+.card.rot{padding:13px 17px 0;display:flex;flex-direction:column;gap:9px}
+.card.rot .rb-rz{align-items:baseline}
+.card.rot .mehr{margin:4px -17px 0}
+.rb-rz.kraft .k{color:var(--ink)}
+.rb-rz.kraft b{color:var(--sage)}
+
 /* Deine Sätze — der Verlauf, den die Frage im Kopf anlegt. */
 .saetze{padding:4px 0}
 .satz{margin:0;padding:13px 17px;border-top:1px solid var(--line)}
