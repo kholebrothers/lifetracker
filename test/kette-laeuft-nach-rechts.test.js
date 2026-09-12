@@ -118,6 +118,6 @@ test("Die Kette steht neben dem Text, nicht darin", async () => {
   const k = await kette(10);
   // Sie braucht die ganze Breite der Karte, sonst passen 34 Punkte auf keinem
   // Handy in eine Zeile. Also schliesst .txt vor ihr.
-  assert.ok(/<\/div><\/div><div class="chain"/.test(k.html),
+  assert.ok(/<\/span><\/div><div class="chain-zeile"><div class="chain"/.test(k.html),
     "die Textspalte ist zu, bevor die Kette anfaengt");
 });

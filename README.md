@@ -233,6 +233,35 @@ Der Kopf **klebt dafür nicht mehr oben** — dazu ist er zu hoch geworden. Beim
 Scrollen bleibt stattdessen die Ortsleiste stehen, und die ist auch das
 Einzige, was man unterwegs braucht.
 
+### Was nachgemessen dabei herauskam
+
+Er wirkte mächtig, und das war er: **431 px, 52 % eines Telefonschirms**, bevor
+irgendein Inhalt anfing. Nachgezählt stand darin die Zahl **9 fünfmal** — als
+Flamme oben, als große Zahl, im Satz („9 am Stück"), als Fensterzählung („9 von
+13 Tagen") und als gemeinsamer Lauf („🤝 9 gemeinsam"), wobei die letzte eine
+*andere* Neun war. Dazu vier Serifengrößen übereinander.
+
+Gestrichen wurde, was doppelt dastand:
+
+- **die Flamme in der Titelzeile** — dieselbe Zahl, die zwei Zentimeter tiefer
+  groß steht;
+- **„9 am Stück" im Tagessatz** — der Satz sagt jetzt, was der Tag ist, die
+  Zahl daneben, wie lange das schon so geht;
+- **die zwei Chips** (gemeinsamer Lauf, Selbst-Rad) — beide stehen anderswo
+  vollständig;
+- **das Wort „VORSATZ"** über drei Knöpfen, die schon selbst sagen, worum es
+  geht. Die Zeile steht nur noch da, wenn sie einen Zustand trägt („Tag 2 von
+  3", „ab morgen", „gehalten");
+- **das Credo** („Kein Anspruch …") verschwindet, sobald eingecheckt ist — es
+  hat dann getan, wofür es da war.
+
+**„9 von 13 Tagen"** blieb, wanderte aber an die Kette: es ist deren
+Bildunterschrift, nicht eine dritte Zahl im Textblock.
+
+Typografisch gibt es jetzt genau drei Serifenauftritte, keine zwei gleich groß:
+die Wortmarke (17 px) nennt die App, der Lauf (34 px) die Zahl, der Tagessatz
+(19 px) den Stand. Alles andere ist Karla. Ergebnis: **368 → 344 px, 41 %**.
+
 Auf der Personenwahl und vor der Unterschrift bleibt der Kopf die Titelzeile
 allein: Lauf und Vorsatz gibt es dort noch nicht.
 

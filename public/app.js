@@ -2520,9 +2520,7 @@
     // Luecke macht jetzt der Abstand — beim Umbruch stehen beide Angaben
     // sauber untereinander, ohne dass ein Zeichen uebrig bleibt.
     h.push('<div class="txt"><span class="line">' + tagLine(done, st, viewDate === t) + '</span>' +
-      '<span class="sub"><span>' + tagSub(done, viewDate === t) + '</span>' +
-      (viewDate === t ? '<span class="sieben">' + dabeiTage +
-        ' von ' + fenster + ' Tagen</span>' : '') + '</span>');
+      '<span class="sub"><span>' + tagSub(done, viewDate === t) + '</span></span>');
 
     // Die Tage des laufenden Laufs als Kette: dabei gewesen oder nicht. title
     // allein reicht nicht — auf dem Handy gibt es kein Hovern. Die Kette sagt
@@ -2554,21 +2552,27 @@
       if(!kommt) ketteText.push(DOW[parse(cd).getDay()] + " " +
         (frei ? "frei" : da ? "dabei" : cd===t ? "noch offen" : "nicht"));
     }
-    h.push('<div class="chips">');
-    var ts = teamStreak();
-    if(ts > 0) h.push('<span class="chip-s">🤝 <b>' + ts + '</b> gemeinsam</span>');
-    var sel = (get(viewDate,me,"selbst")||[]).length;
-    if(sel) h.push('<span class="chip-s">✨ <b>' + sel + '</b> Selbst</span>');
-    h.push('</div></div>');
+    /* Hier standen zwei Chips: der gemeinsame Lauf und die Zahl des
+       Selbst-Rads. Beide stehen anderswo vollstaendig — der eine im
+       Rueckblick unter "Gemeinsam", der andere auf der Karte des Rads. Im
+       Kopf waren sie zwei weitere Zahlen neben dreien, die schon da sind. */
+    h.push('</div>');
 
     // Die Kette steht hinter dem Text und nicht mehr darin: sie braucht die
     // ganze Breite der Karte. Auf 34 Punkte gerechnet ist das der Unterschied
     // zwischen einer Zeile und zwei — siehe .hero .chain im Stylesheet.
-    h.push('<div class="chain" role="img" aria-label="' +
-      esc("Dein Lauf, Tag 1 bis heute: " + ketteText.join(", ") +
-        (fenster > lauf.weit ? " — dann noch " + (fenster - lauf.weit) +
-          " Tage bis " + fenster : "")) + '">' +
-      kette.join("") + '</div>');
+    /* Die Kette bekommt ihre Bildunterschrift: "9 von 13 Tagen" erklaert
+       genau das, was darueber zu sehen ist, und stand vorher im Textblock,
+       wo es wie eine dritte Zahl neben zwei anderen aussah. */
+    h.push('<div class="chain-zeile">' +
+      '<div class="chain" role="img" aria-label="' +
+        esc("Dein Lauf, Tag 1 bis heute: " + ketteText.join(", ") +
+          (fenster > lauf.weit ? " — dann noch " + (fenster - lauf.weit) +
+            " Tage bis " + fenster : "")) + '">' +
+        kette.join("") + '</div>' +
+      (viewDate === t ? '<span class="sieben">' + dabeiTage +
+        ' von ' + fenster + ' Tagen</span>' : '') +
+      '</div>');
     h.push('</div>');
     return h.join("");
   }
@@ -2584,10 +2588,11 @@
     h.push('<div class="mark">Kur' +
       (dn >= 1 && dn <= 28 ? '<span class="day">Tag ' + dn + '/28</span>' : "") + '</div>');
     if(me){
-      var ps = personStreak(me);
-      if(ps > 0) h.push('<div class="flame">' + FLAME + ps + '</div>');
+      /* Die Flamme mit der Lauflaenge stand hier einmal. Sie sagte dieselbe
+         Zahl, die zwei Zentimeter tiefer gross dasteht — die Zeile ist ohne
+         sie ruhig, und die Zahl gewinnt, wenn sie nur einmal vorkommt. */
       h.push('<button class="avatar" data-act="sheet" aria-label="Person wechseln" ' +
-        'style="background:' + colorOf(me) + ';color:' + colorOf(me) + '">' +
+        'style="background:' + colorOf(me) + ';--ring:' + colorOf(me) + '">' +
         esc(initials(personName(me))) + '</button>');
     }
     h.push('</div>');
@@ -2661,7 +2666,9 @@
     if(!heute) return done ? "Der Tag zählt." : "An dem Tag war nichts. Auch gut.";
     if(!done && gesternLeer(me) && st >= 1) return "Gestern war frei. Heute reicht wieder eine Kleinigkeit.";
     if(!done)  return st >= 1 ? "Eine Kleinigkeit hält die Kette." : "Eine Kleinigkeit, und der Tag zählt.";
-    if(st >= 2) return "Der Tag zählt. " + st + " am Stück.";
+    /* "Der Tag zaehlt. 9 am Stueck." stand neben einer 9, die schon gross
+       danebensteht. Der Satz sagt jetzt, was der Tag ist; die Zahl sagt, wie
+       lange das schon so geht. */
     return "Der Tag zählt.";
   }
   function tagSub(done, heute){
@@ -2852,13 +2859,19 @@
     var stufe = heute ? vorsatzStufe(me) : 0;
     var h = ['<section class="vorsatz stufe-' + stufe + (heute ? '' : ' alt') + '">'];
 
-    /* Der Kopf sagt, was gerade gilt. */
-    var rechts = "";
-    if(s && s.zustand === "laeuft" && s.v.n > 1)
-      rechts = '<span class="v-von">Tag ' + Math.min(s.v.n, s.getan + 1) + ' von ' + s.v.n + '</span>';
-    else if(s && s.zustand === "morgen") rechts = '<span class="v-von">ab morgen</span>';
-    else if(s && s.zustand === "erfuellt") rechts = '<span class="v-von">gehalten</span>';
-    h.push('<div class="v-eyebrow">Vorsatz' + rechts + '</div>');
+    /* Der Kopf sagt, was gerade gilt — und steht nur da, wenn es etwas zu
+       sagen gibt. Auf Stufe 0 stand dort jeden Tag das Wort "Vorsatz" ueber
+       drei Knoepfen, die schon selbst sagen, worum es geht: ein Etikett auf
+       einem beschrifteten Ding, und eine Zeile Hoehe im wichtigsten Teil der
+       Seite. */
+    if(s){
+      var rechts = "";
+      if(s.zustand === "laeuft" && s.v.n > 1)
+        rechts = '<span class="v-von">Tag ' + Math.min(s.v.n, s.getan + 1) + ' von ' + s.v.n + '</span>';
+      else if(s.zustand === "morgen") rechts = '<span class="v-von">ab morgen</span>';
+      else if(s.zustand === "erfuellt") rechts = '<span class="v-von">gehalten</span>';
+      h.push('<div class="v-eyebrow">Vorsatz' + rechts + '</div>');
+    }
 
     /* Der Regler steht direkt unter der Kopfzeile, nicht am Fuss: unten
        stiess er an die Ortsleiste und las sich als zweite Navigation. Oben
@@ -2883,14 +2896,19 @@
          Tage und die Zaehlung nichts merken. */
       var an = !!get(viewDate, me, NICHTS.id);
       var frei = !!get(viewDate, me, FEIER.id);
-      return '<button class="v-nichts' + (an ? " done" : "") + '" data-row="' + NICHTS.id +
-        '" data-act="bool" data-h="' + NICHTS.id + '" aria-pressed="' + an + '">' +
-        '<span class="check">' + CHECK + '</span>' +
-        '<span class="t"><b>' + (an ? "Du bist da." : "Ich bin da") + '</b>' +
-        '<span>' + esc(NICHTS.name) + '</span></span></button>' +
+      return '<div class="v-da">' +
+        '<button class="v-nichts' + (an ? " done" : "") + '" data-row="' + NICHTS.id +
+          '" data-act="bool" data-h="' + NICHTS.id + '" aria-pressed="' + an + '">' +
+          '<span class="check">' + CHECK + '</span>' +
+          /* Das Credo steht, solange es gebraucht wird. Wer eingecheckt hat,
+             hat es gelesen — danach steht dort nur noch, dass er da ist, und
+             der Kopf wird um zwei Zeilen kuerzer. */
+          '<span class="t"><b>' + (an ? "Du bist da." : "Ich bin da") + '</b>' +
+          (an ? '' : '<span>' + esc(NICHTS.name) + '</span>') + '</span></button>' +
         '<button class="v-frei' + (frei ? " on" : "") + '" data-act="bool" data-h="' +
-        FEIER.id + '" aria-pressed="' + frei + '">' +
-        (frei ? "🕯 Heute ist frei" : "🕯 Feiertag") + '</button>';
+          FEIER.id + '" aria-pressed="' + frei + '" title="Bewusst frei">' +
+          '🕯<span>' + (frei ? "frei" : "Feiertag") + '</span></button>' +
+        '</div>';
     }
     var v = s.v, h;
 
@@ -3414,7 +3432,7 @@
      Gewicht. Eine Schiene heisst "hier wechselst du den Ort", Umrisse
      heissen "hier stellst du etwas ein". */
   function wahlHtml(act, opts, aktiv, art, label){
-    var h = ['<div class="wahl ' + (art === "haupt" ? "haupt" : "leise") +
+    var h = ['<div class="wahl ' + (art === "haupt" ? "haupt" : "fein") +
       '" role="group"' + (label ? ' aria-label="' + esc(label) + '"' : "") + '>'];
     opts.forEach(function(o){
       var an = String(o.v) === String(aktiv);

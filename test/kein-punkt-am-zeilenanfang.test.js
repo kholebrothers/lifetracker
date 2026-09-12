@@ -41,24 +41,29 @@ function gerendert() {
 
 const ruhe = () => new Promise((r) => setTimeout(r, 5));
 
-async function unterzeile() {
+async function gerendertesHtml() {
   const a = gerendert();
   await ruhe();
   a.render();
+  return a.dom.elemente.get("root").innerHTML;
+}
 
-  const html = a.dom.elemente.get("root").innerHTML;
-  const sub = /<span class="sub">([\s\S]*?)<\/span><div class="chips">/.exec(html);
+async function unterzeile() {
+  const html = await gerendertesHtml();
+  const sub = /<span class="sub">([\s\S]*?)<\/span><\/div>/.exec(html);
   assert.ok(sub, "die Unterzeile steht");
   return sub[1];
 }
 
-test("Die Unterzeile trennt mit Abstand, nicht mit einem Zeichen", async () => {
-  const roh = await unterzeile();
-
-  assert.ok(/\d+ von \d+ Tagen/.test(roh), "der Nachsatz ist da");
-  assert.ok(/<span class="sieben">/.test(roh),
+test("Die Zaehlung steht an der Kette, die sie erklaert", async () => {
+  // Sie stand einmal in der Unterzeile, neben zwei anderen Zahlen, und sah
+  // dort wie eine dritte aus. Jetzt ist sie die Bildunterschrift der Kette.
+  const html = await gerendertesHtml();
+  const zeile = /<div class="chain-zeile">([\s\S]*?)<\/div><\/div>/.exec(html);
+  assert.ok(zeile, "die Kettenzeile steht");
+  assert.ok(/<span class="sieben">\d+ von \d+ Tagen<\/span>/.test(html),
     "der Nachsatz ist ein eigenes Stueck und bricht als Ganzes um");
-  assert.ok(!/·/.test(roh),
+  assert.ok(!/·/.test(await unterzeile()),
     "kein Trennpunkt — der konnte an keinem Zeilenrand mehr stranden");
 });
 
@@ -73,11 +78,10 @@ test("Der Gedankenstrich faengt keine Zeile an", async () => {
   assert.ok(!/ —/.test(roh), "ein gewoehnliches Leerzeichen liesse ihn wandern");
 });
 
-test("Beide Angaben sind eigene Stuecke", async () => {
+test("Die Unterzeile sagt eine Sache, nicht zwei", async () => {
   const roh = await unterzeile();
-
   const stuecke = roh.match(/<span[^>]*>/g) || [];
-  assert.strictEqual(stuecke.length, 2,
-    "genau zwei — nur zwischen zweien kann der Abstand trennen");
-  assert.ok(/^<span>/.test(roh), "der Vordersatz steht in einem eigenen span");
+  assert.strictEqual(stuecke.length, 1,
+    "ein Stueck — die Zaehlung ist an die Kette gewandert");
+  assert.ok(/^<span>/.test(roh), "und steht in einem eigenen span");
 });

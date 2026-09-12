@@ -91,7 +91,7 @@ test("Der Feiertag liegt in keinem Korb — man nimmt ihn sich nicht vor", async
 test("Ohne Feiertag bleibt ein leerer Tag ein leerer Tag", async () => {
   const { html } = await markup({ [tag(-1)]: { p1: { lesen: true } } });
   assert.ok(!/dot voll frei/.test(html), "keine Farbe ohne Anlass");
-  assert.ok(/🕯 Feiertag/.test(html), "aber der Knopf steht bereit");
+  assert.ok(/class="v-frei"[\s\S]*?Feiertag/.test(html), "aber der Knopf steht bereit");
 });
 
 test("Die Frage sammelt sich: aus einer Notiz wird ein Verlauf", async () => {

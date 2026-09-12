@@ -98,28 +98,42 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    braucht man ihn nicht.
    --------------------------------------------------------------- */
 .top{
+  --luft:13px;
   padding:calc(10px + env(safe-area-inset-top)) 14px 0;
   background:var(--surface);
   border-bottom:1px solid var(--line);
   box-shadow:var(--shadow);
 }
-.top-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.top-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px;
+  min-height:40px}
 /* Der Lauf: dieselbe Anordnung wie als eigene Karte, nur ohne die Karte. */
 .top .hero{
   max-width:640px;margin:0 auto;
   background:none;border:0;box-shadow:none;border-radius:0;
-  padding:14px 0 6px;
+  padding:var(--luft) 0;
+  column-gap:14px;row-gap:10px;
 }
 /* Der Vorsatz schließt den Kopf ab — über die volle Breite abgesetzt, damit
    man sieht, dass er eine eigene Sache ist, aber ohne zweite Karte. */
-.top-vor{margin:0 -14px;padding:0 14px;border-top:1px solid var(--line);
-  background:var(--surface-2)}
+/* Der Vorsatz schließt den Kopf ab. Er hatte einen eigenen grauen Grund und
+   las sich dadurch wie eine zweite Karte im Kopf — jetzt trennt ihn ein
+   Haarstrich, und der Kopf bleibt eine Fläche. */
+.top-vor{margin:0 -14px;padding:0 14px;border-top:1px solid var(--line)}
 .top-vor .vorsatz{
   max-width:640px;margin:0 auto;
-  border:0;border-radius:0;background:none;padding:11px 0 13px;
+  border:0;border-radius:0;background:none;
+  padding:11px 0 12px;gap:9px;
 }
+/* Der Regler ist eine Einstellung, kein Hauptdarsteller: eine Spur enger als
+   dieselben Knöpfe in einer Karte. */
+.top-vor .wahl.fein{gap:5px;padding-bottom:10px;margin-bottom:0}
+.top-vor .wahl.fein .wahl-b{padding:6px 12px;font-size:13px}
+.top-vor .v-eyebrow{margin-bottom:-2px}
 .top .mark{
-  font-family:Fraunces,Georgia,serif;font-weight:600;font-size:19px;letter-spacing:-.01em;
+  /* Die Wortmarke ist der kleinste der drei Serifenauftritte: sie nennt die
+     App, der Lauf nennt die Zahl, der Tagessatz nennt den Stand. Drei Rollen,
+     drei Größen, keine zwei gleich groß. */
+  font-family:Fraunces,Georgia,serif;font-weight:600;font-size:17px;letter-spacing:-.01em;
   display:flex;align-items:baseline;gap:8px;flex:1;min-width:0;overflow:hidden;
 }
 /* Auf sehr schmalen Geräten (oder bei großer Schrift) schob der Tag sich
@@ -134,10 +148,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   padding:5px 11px;border-radius:999px;background:color-mix(in oklab,var(--flame) 12%,transparent);
 }
 .top .flame svg{width:15px;height:15px}
+/* Der Ring trägt die Personenfarbe, die Initialen bleiben weiß. Vorher lief
+   beides über `color`: die Zeile setzte es inline auf die Personenfarbe, und
+   die Initialen standen unsichtbar auf gleichfarbigem Grund. */
 .avatar{
   width:38px;height:38px;border-radius:50%;flex:0 0 auto;
   display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;
-  box-shadow:0 0 0 2px var(--surface), 0 0 0 3.5px currentColor;
+  box-shadow:0 0 0 2px var(--surface), 0 0 0 3.5px var(--ring, currentColor);
 }
 
 /* ---------------------------------------------------------------
@@ -182,17 +199,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .wahl.haupt .wahl-b.on .wahl-n{background:var(--surface-2)}
 @media (max-width:380px){ .wahl.haupt .wahl-n{display:none} }
 
-/* Umrisse: eine Entscheidung in einer Karte. */
-.wahl.leise{flex-wrap:wrap;gap:6px}
-.wahl.leise .wahl-b{
+/* Umrisse: eine Entscheidung in einer Karte.
+
+   Die Klasse hieß einmal "leise" — genau wie der stille Absatz weiter unten,
+   der font-style:italic setzt. Alle Wahlknöpfe der App standen dadurch
+   kursiv da. Ein Klassenname, zwei Bedeutungen: das fällt erst auf, wenn man
+   die berechneten Werte nachschlägt statt nur hinzusehen. */
+.wahl.fein{flex-wrap:wrap;gap:6px}
+.wahl.fein .wahl-b{
   border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;
   font-size:13.5px;background:var(--surface);color:var(--muted);
 }
-.wahl.leise .wahl-b.on{
+.wahl.fein .wahl-b.on{
   border-color:var(--v,var(--sage));color:var(--ink);font-weight:700;
   background:color-mix(in oklab,var(--v,var(--sage)) 14%,var(--surface));
 }
-.wahl.leise .wahl-n{background:var(--surface-2);color:var(--muted)}
+.wahl.fein .wahl-n{background:var(--surface-2);color:var(--muted)}
 
 .vorrat-lead{margin:-6px 0 -6px;text-align:left;font-style:italic}
 
@@ -277,11 +299,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 }
 /* Nicht wie viel heute steht, sondern wie viele Tage am Stück. */
 .hero .streak{
-  width:76px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  width:62px;display:flex;flex-direction:column;align-items:center;gap:1px;
   color:var(--muted);
 }
 .hero .streak .n{
-  font-family:Fraunces,Georgia,serif;font-size:38px;font-weight:600;line-height:1;
+  font-family:Fraunces,Georgia,serif;font-size:34px;font-weight:600;line-height:1;
   font-variant-numeric:tabular-nums;color:var(--line);
 }
 .hero .streak.an .n{color:var(--flame)}
@@ -297,13 +319,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    auf. Nach oben sind sie bei 9px gedeckelt, damit eine kurze Kette nicht zu
    Klötzen aufgeblasen wird; sie bleibt dann links stehen und wächst mit dem
    Lauf nach rechts. */
+.chain-zeile{
+  grid-column:1 / -1;display:flex;align-items:center;gap:12px;
+}
+.chain-zeile .sieben{
+  flex:0 0 auto;font-size:11.5px;color:var(--muted);white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
 .hero .chain{
-  grid-column:1 / -1;
+  flex:1;min-width:0;
   display:flex;flex-wrap:nowrap;align-items:center;
   gap:4px;gap:1.1%;
 }
 .hero .dot{
-  flex:1 1 0;min-width:0;max-width:9px;aspect-ratio:1;
+  flex:1 1 0;min-width:0;max-width:8px;aspect-ratio:1;
   border-radius:50%;background:var(--surface-2);
   border:1.5px solid transparent;
 }
@@ -379,29 +408,41 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   min-height:var(--tap);background:none;border:0;margin:0;padding:2px 0 4px;
   font:inherit;color:inherit;cursor:pointer;
 }
-.v-nichts .t b{display:block;font-family:Fraunces,Georgia,serif;font-size:17px;
-  font-weight:600;color:var(--ink);line-height:1.2}
-.v-nichts .t span{display:block;font-size:12.5px;line-height:1.4;margin-top:1px}
+/* Check-in und Feiertag teilen sich eine Zeile — der Feiertag ist die
+   Ausnahme daneben, nicht ein zweiter Schritt darunter. */
+.v-da{display:flex;align-items:center;gap:10px}
+.v-da .v-nichts{flex:1;min-width:0}
+/* Karla statt Fraunces: im Kopf standen sonst vier Serifengrößen
+   nebeneinander — Wortmarke, Lauf, Tagessatz und hier. Drei genügen. */
+.v-nichts .t b{display:block;font-size:15.5px;
+  font-weight:700;color:var(--ink);line-height:1.25}
+.v-nichts .t span{display:block;font-size:12.5px;line-height:1.4;margin-top:2px}
 .v-nichts.done .t b{color:var(--v)}
 /* Der freie Tag: ein zweiter, leiserer Knopf daneben. */
 .v-frei{
-  align-self:flex-start;font-size:13px;color:var(--muted);
-  border:1.5px solid var(--line);border-radius:999px;padding:6px 13px;
+  flex:0 0 auto;font-size:12.5px;color:var(--muted);
+  border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;
+  display:flex;align-items:center;gap:5px;
 }
+.v-frei > span{display:none}
+@media (min-width:360px){ .v-frei > span{display:inline} }
 .v-frei.on{border-color:var(--feier);color:var(--feier);font-weight:700;
   background:color-mix(in oklab,var(--feier) 12%,transparent)}
 
 /* Das Befinden hängt am Check-in, nicht in einer eigenen Karte weit unten. */
 .befinden textarea{
   width:100%;border:1.5px solid var(--line);border-radius:12px;
-  background:var(--surface);padding:9px 12px;font:inherit;font-size:14.5px;
-  color:var(--ink);resize:none;min-height:42px;
+  background:var(--surface);padding:8px 12px;font:inherit;font-size:14px;
+  color:var(--ink);resize:none;min-height:38px;line-height:1.4;
 }
 .befinden textarea:focus-visible{border-color:var(--v);outline:none}
 
+/* Der Check-in spricht Karla. Im Kopf standen sonst vier Serifengrößen
+   übereinander — Wortmarke, Lauf, Tagessatz und hier; drei Rollen, drei
+   Größen sind genug, und die vierte hat nur Gewicht gemacht. */
 .v-nichts .t{
-  flex:1;min-width:0;font-family:Fraunces,Georgia,serif;font-size:17px;
-  font-weight:600;line-height:1.25;text-wrap:balance;
+  flex:1;min-width:0;font-size:14px;font-weight:400;
+  line-height:1.35;text-wrap:pretty;color:var(--muted);
 }
 .v-nichts .check{border-color:color-mix(in oklab,var(--v) 50%,var(--line))}
 .v-nichts.done .check{background:var(--v);border-color:var(--v)}
@@ -446,7 +487,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 /* Der Regler steht unter der Kopfzeile und trennt sich von ihr mit einer
    Linie, nicht mit Abstand — er gehört zur Karte, nicht zwischen sie und
    die nächste. */
-.vorsatz .wahl.leise{
+.vorsatz .wahl.fein{
   padding-bottom:9px;margin-bottom:2px;
   border-bottom:1px solid color-mix(in oklab,var(--v) 22%,var(--line));
 }
@@ -685,7 +726,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 @media (min-width:600px){
   body{font-size:16px}
   .wrap{gap:24px;padding-bottom:64px}
-  .top .mark{font-size:22px}
+  .top .mark{font-size:19px}
   .row{padding:12px 17px}
 }
 

@@ -73,7 +73,7 @@ const voll = () => ({ wasser: true, lesen: true });
 
 test("Der Rückblick hat kein eigenes Menü mehr", async () => {
   const h = await html(18, voll, { schonGesehen: true });
-  const leisten = (seite(h).match(/class="wahl leise/g) || []).length;
+  const leisten = (seite(h).match(/class="wahl fein/g) || []).length;
   assert.strictEqual(leisten, 0, "keine zweite Wahlzeile in der Ansicht");
   assert.strictEqual((h.match(/class="wahl haupt/g) || []).length, 1,
     "genau eine Schiene auf der Seite");
