@@ -182,26 +182,35 @@ du gerade. Sie sind jetzt **eine Fläche mit drei Zeilen** darin:
     dabei
     ●●●●●●●●●○○○○           9 von 13 Tagen
     ────────────────────────────────────────────────────
-    ( Ich bin da )  ( Favoriten 2/5 )  ( Gern 3 )
-    ☐ Meditation …
+    ☑ Du bist da.                      🕯 Feiertag
+      (Satz des Tages)   (Markierungen)
 
 Der Kopf **klebt dafür nicht mehr oben** — dazu ist er zu hoch geworden. Beim
 Scrollen bleibt stattdessen die Ortsleiste stehen, und die ist auch das
 Einzige, was man unterwegs braucht.
 
-### Drei Reiter im Kopf
+### Die Reiter im Kopf sind wieder weg
 
-Unter dem Lauf stehen drei Pillen, und sie steuern, was darunter steht:
+Unter dem Lauf standen eine Zeit lang drei Pillen — **Ich bin da · Favoriten ·
+Gern** —, und sie steuerten, was darunter steht. Zwölf Pixel tiefer stand die
+Ortsleiste. **Zwei Umschaltleisten übereinander**, beide gleich aussehend,
+beide umschaltend, und keine sagte, wofür sie zuständig ist.
 
-| Reiter | Inhalt |
-| --- | --- |
-| **Ich bin da** | der kleinste Eintrag: der Knopf, der Satz des Tages, die Markierung |
-| **Favoriten** | was du dir vorgenommen hast und was ohnehin läuft (Fokus + Täglich) |
-| **Gern** | was du tun wolltest und worin du noch nicht drin bist |
+Schlimmer noch: die obere war die unwichtigere. „Favoriten" führte zu zwei
+Zeilen, „Gern" an den meisten Tagen zu dem Satz *„Nichts angefangen, was noch
+wartet. Im Tag liegt alles, was es gibt."* — ein Menüpunkt, dessen Inhalt
+darin bestand, woanders hinzuschicken. Darunter kamen dann 26 Zeilen in
+genau derselben Form wie die zwei oben.
 
-Damit steht das, was man täglich anfasst, an der einen Stelle, an der man
-ohnehin ankommt — und „Heute" und „Vorrat" sind darunter zusammengefallen.
-An alten Tagen gibt es die Pillen nicht: dort steht, was war.
+Der Fehler war nicht die Leiste, es war der Kopf. **„Ich bin da" ist kein Ort
+wie „Favoriten" und „Gern"** — es ist das, was man täglich *tut*: ein Knopf,
+ein Satz, eine Markierung. Die anderen beiden sind Listen. Eine Handlung, die
+man jeden Tag macht, gehört hinter keinen Reiter; und sobald sie davorsteht
+statt darin, braucht der Kopf überhaupt kein Menü mehr.
+
+Also: der Check-in steht fest im Kopf, die zwei Listen sind nach unten zu den
+anderen Listen gezogen, und es gibt wieder **genau eine Umschaltleiste auf der
+Seite**. An alten Tagen steht im Kopf, was war.
 
 ### Was nachgemessen dabei herauskam
 
@@ -248,37 +257,43 @@ Gewichten:
 | `art` | Aussehen | Bedeutung | wo |
 | --- | --- | --- | --- |
 | `haupt` | gefüllte Schiene, breit, klebend | „hier wechselst du den Ort" | genau einmal auf der Seite |
-| `leise` | Umrissknöpfe, dürfen umbrechen | „hier stellst du etwas ein" | die Reiter im Kopf, Tageszeit beim Anlegen |
+| `leise` | Umrissknöpfe, dürfen umbrechen | „hier stellst du etwas ein" | Tageszeit beim Anlegen |
 
 Sie sehen bewusst **nicht** gleich aus. Eine Schiene ist Navigation, Umrisse
 sind eine Einstellung — vorher standen zwei fast identische Reihen
 übereinander, und der Unterschied war nur zu erraten.
 
-Die Reiterleiste steht dafür **oben** in der Kopfkarte, direkt unter dem Lauf:
-am Fuß stieße sie an die Ortsleiste und läse sich als zweite Navigation. Oben
-gehört sie auch hin — sie sagt, was die Karte darunter zeigt.
+Von der Sorte `haupt` gibt es genau eine auf der Seite — das ist inzwischen
+keine Empfehlung mehr, sondern geprüft (`koerbe-und-eigenes.test.js`).
 
-Wer die Reiterleiste liest und wer sie schreibt, ist dieselbe Liste:
+Wer die Leiste liest und wer sie schreibt, ist dieselbe Liste:
 `reiter(key, liste)` nimmt aus dem Gerätespeicher nur einen Wert, der in der
 Liste steht, `reiterHtml` zeichnet dieselbe Liste. Eine Ansicht kann damit
 nicht verschwinden, ohne dass ihr Speicherwert mitverschwindet.
 
-## Die zwei Orte
+## Die drei Orte
 
 Die App hatte eine Weile neun Klappbereiche untereinander — Rückblick, Zahlen,
 die vier Körbe, „Immer wieder", das Selbst-Rad, „Etwas Neues", die anderen.
 Jeder einzelne war richtig; zusammen waren sie eine Ziehharmonika, in der man
 erst aufmachen muss, um zu sehen, ob etwas drin ist.
 
-Es gibt deshalb **eine Umschaltleiste mit zwei Orten**, direkt über dem Inhalt
+Es gibt deshalb **eine Umschaltleiste mit drei Orten**, direkt über dem Inhalt
 und klebend, damit der Wechsel immer einen Daumen weit weg ist. Innerhalb eines
 Ortes klappt nichts mehr: alles steht offen da, in denselben Karten wie im Rest
 der App.
 
 | Ort | was dort steht | Zahl in der Leiste |
 | --- | --- | --- |
-| **Der Tag** | „Immer wieder", „Noch nie dran", „Etwas Neues", die anderen | wie viel noch daliegt |
-| **Rückblick** | eine Seite mit Gefälle: Der Bogen · Was trägt · Abstriche & Kraft · Deine Sätze · Gemeinsam | — |
+| **Der Tag** | was läuft: „Favoriten" (Fokus + Täglich), „Immer wieder", die anderen | — |
+| **Vorrat** | was nicht läuft: „Gern", „Noch nie dran", „Etwas Neues" | wie viel dort wartet |
+| **Der Bogen** | eine Seite mit Gefälle: Der Bogen · Was trägt · Abstriche & Kraft · Deine Sätze · Gemeinsam | — |
+
+Der Vorrat war schon einmal ein Ort und wurde eingezogen, als die laufenden
+Kleinigkeiten in den Kopf wanderten. Jetzt kommen sie von dort zurück in den
+Tag — und der Vorrat ist wieder das, was er immer war: die 23 Zeilen, die man
+nicht jeden Tag sehen will, aber jederzeit finden können muss. Angelegt wird
+auch dort: **etwas Neues füllt den Vorrat, nicht den Tag.**
 
 Der ganze Kopf — Lauf, Kette, Reiter — steht **über** der Leiste: er gilt an
 jedem Ort. Welcher Ort zuletzt offen war, merkt sich das Gerät (`kur.ansicht`).
@@ -342,22 +357,22 @@ den Namen der Stelle, an der sie stehen:
 
 | Korb | wer darin liegt | wo er auftaucht |
 | --- | --- | --- |
-| `fokus` | die Favoriten | Kopf, Reiter „Favoriten" |
-| `taeglich` | an ≥ 3 der letzten 14 Tage dagewesen | Kopf, Reiter „Favoriten" |
-| `waere` | in der Kur schon dagewesen, aber noch nicht eingespielt | Kopf, Reiter „Gern" |
-| `nie` | nie dagewesen — ausprobieren oder ausmisten | Der Tag, „Noch nie dran" |
+| `fokus` | die Favoriten | Der Tag, „Favoriten" |
+| `taeglich` | an ≥ 3 der letzten 14 Tage dagewesen | Der Tag, „Favoriten" |
+| `waere` | in der Kur schon dagewesen, aber noch nicht eingespielt | Vorrat, „Gern" |
+| `nie` | nie dagewesen — ausprobieren oder ausmisten | Vorrat, „Noch nie dran" |
 
 Jede Kleinigkeit liegt in **genau einem** Korb, und sie wandern von allein: was
-man dreimal tut, rutscht nach oben — und damit aus dem Tag in den Kopf. Die
+man dreimal tut, rutscht nach oben — und damit aus dem Vorrat in den Tag. Die
 Oberfläche erzählt denselben Weg, den die Kur meint.
 
 Vierzehn Tage sind die Schwelle, weil kürzere Fenster die Liste von Tag zu Tag
 flackern lassen — und eine Oberfläche, die jeden Morgen anders aussieht, ist
 das Gegenteil von Routine.
 
-Am ersten Tag liegt alles in `nie` — der Kopf ist leer, der Tag voll. Das ist
-kein Mangel, das ist der Vorrat: man fängt darin an, und „Favoriten" schickt
-einen mit einem Knopf zur Auswahl. Deshalb braucht der Anfang keine zweite
+Am ersten Tag liegt alles in `nie` — der Tag ist leer, der Vorrat voll, und
+die Leiste sagt es mit der Zahl daneben. Das ist kein Mangel, das ist der
+Vorrat: man fängt darin an. Deshalb braucht der Anfang keine zweite
 Oberfläche.
 
 „Immer wieder" steht daneben im Tag: seine drei Zeilen haben einen Takt und

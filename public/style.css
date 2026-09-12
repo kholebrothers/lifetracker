@@ -113,9 +113,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   padding:var(--luft) 0;
   column-gap:14px;row-gap:10px;
 }
-/* Der Vorsatz schließt den Kopf ab — über die volle Breite abgesetzt, damit
-   man sieht, dass er eine eigene Sache ist, aber ohne zweite Karte. */
-/* Der Vorsatz schließt den Kopf ab. Er hatte einen eigenen grauen Grund und
+/* Der Check-in schließt den Kopf ab. Er hatte einen eigenen grauen Grund und
    las sich dadurch wie eine zweite Karte im Kopf — jetzt trennt ihn ein
    Haarstrich, und der Kopf bleibt eine Fläche. */
 .top-vor{margin:0 -14px;padding:0 14px;border-top:1px solid var(--line)}
@@ -124,10 +122,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   border:0;border-radius:0;background:none;
   padding:11px 0 12px;gap:9px;
 }
-/* Der Regler ist eine Einstellung, kein Hauptdarsteller: eine Spur enger als
-   dieselben Knöpfe in einer Karte. */
-.top-vor .wahl.fein{gap:5px;padding-bottom:10px;margin-bottom:0}
-.top-vor .wahl.fein .wahl-b{padding:6px 12px;font-size:13px}
 .top .mark{
   /* Die Wortmarke ist der kleinste der drei Serifenauftritte: sie nennt die
      App, der Lauf nennt die Zahl, der Tagessatz nennt den Stand. Drei Rollen,
@@ -208,6 +202,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   background:color-mix(in oklab,var(--v,var(--sage)) 14%,var(--surface));
 }
 .wahl.fein .wahl-n{background:var(--surface-2);color:var(--muted)}
+
+/* Der Satz, der über dem Vorrat steht und sagt, was er ist. */
+.vorrat-lead{margin:-6px 0 -6px;text-align:left;font-style:italic}
 
 /* Ein Knopf am Fuß einer Karte. Kein Häkchen, und er sieht auch nicht so aus. */
 .mehr{
@@ -368,18 +365,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
    eine einzige Variable, damit die Regeln darunter vom Reiter nichts wissen
    müssen.
 
-   Die Karte hieß einmal „Der Vorsatz" und trug seinen Stufenregler. Der
-   Vorsatz ist ausgebaut; was von ihm blieb, ist die Fläche — und der
-   Präfix `v-` an den Zeilen, die darin wohnen.
+   Die Karte hieß einmal „Der Vorsatz" und trug seinen Stufenregler, danach
+   eine Reiterleiste mit drei Teilen. Beides ist ausgebaut; was blieb, ist
+   die Fläche, der Check-in darin — und der Präfix `v-` an seinen Zeilen.
    --------------------------------------------------------------- */
 .kopf-teil{
-  --v:var(--sage);
+  --v:var(--berry);
   border:1.5px solid color-mix(in oklab,var(--v) 45%,var(--line));
   background:color-mix(in oklab,var(--v) 8%,var(--surface));
   border-radius:var(--r-lg);padding:14px 17px 12px;
   display:flex;flex-direction:column;gap:8px;
 }
-.kopf-teil.teil-da{--v:var(--berry)}
 /* Der Check-in: derselbe Eintrag wie eh und je (id "kein-druck"), nur ohne
    eigene Karte drumherum. Er spricht Karla, nicht Fraunces — im Kopf standen
    sonst vier Serifengrößen übereinander: Wortmarke, Lauf, Tagessatz und hier.
@@ -415,19 +411,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
 .v-frei.on{border-color:var(--feier);color:var(--feier);font-weight:700;
   background:color-mix(in oklab,var(--feier) 12%,transparent)}
 
-/* Die Reiter im Kopf zeigen abwechselnd den Check-in, die Favoriten und was
-   noch nicht eingelebt ist. Zeilen im Kopf tragen keinen Kartenrand — die
-   Fläche ist schon eine Karte. */
-.kopf-liste{margin:0 -2px}
-/* Ohne Kartenrand und ohne die seitliche Polsterung — die bringt hier schon
-   die Karte mit. */
-.kopf-teil .row{padding-left:0;padding-right:0;min-height:46px}
-.kopf-liste .row:first-child{border-top:0}
-.kopf-liste .row .name .n{font-size:15px}
-.kopf-teil .mehr{margin:0 -14px -12px;padding-left:14px;padding-right:14px;
-  border-top:1px solid var(--line)}
-.kopf-leer{padding:2px 0 4px;font-size:13px}
-
 /* Die Selbst-Markierungen: aus elf täglichen Fragen wird eine freiwillige
    Geste unter dem Satz. */
 .marken{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:-2px}
@@ -447,14 +430,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;
   background:none;border:0;padding:8px 2px;font:inherit;font-size:12.5px;
   color:var(--muted);text-decoration:underline;text-underline-offset:3px;
   cursor:pointer;
-}
-
-/* Die Reiterleiste trennt sich von dem, was sie steuert, mit einer Linie
-   statt mit Abstand — sie gehört zur Karte, nicht zwischen sie und die
-   nächste. */
-.kopf-teil .wahl.fein{
-  padding-bottom:9px;margin-bottom:2px;
-  border-bottom:1px solid color-mix(in oklab,var(--v) 22%,var(--line));
 }
 
 /* ---------------------------------------------------------------

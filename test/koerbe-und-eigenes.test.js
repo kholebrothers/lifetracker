@@ -67,9 +67,11 @@ test("Am Anfang liegt alles in „Noch nie dran“ — das ist der Vorrat, kein 
 
   a.render();
   const h = a.dom.elemente.get("root").innerHTML;
-  assert.ok(/<h2>Noch nie dran/.test(h), "der Vorrat steht offen im Tag");
-  assert.ok(/data-act="kopfteil" data-v="fav"/.test(h),
-    "und der Kopf hat einen Reiter dafür, sobald etwas läuft");
+  // Der Tag ist leer — es läuft ja noch nichts. Die Leiste sagt trotzdem,
+  // dass etwas da ist: die Zahl am Vorrat.
+  assert.ok(/data-act="ort" data-v="vorrat"[^>]*>Vorrat<span class="wahl-n">2\d</,
+    "die Leiste zeigt, wie viel im Vorrat liegt: " + (/Vorrat<span[^>]*>(\d+)/.exec(h) || [])[1]);
+  assert.ok(!/<h2>Noch nie dran/.test(h), "aber die Liste steht nicht im Weg");
 });
 
 test("Drei Mal in vierzehn Tagen macht etwas täglich", async () => {
@@ -119,7 +121,9 @@ test("Jede Kleinigkeit liegt in genau einem Korb", async () => {
 });
 
 test("Eine eigene Kleinigkeit zählt wie jede andere", async () => {
-  const a = app(20, () => ({ beeren: true }), { speicher: {} });
+  // Im Vorrat nachsehen: dort steht, was noch nie dran war, und dort wird
+  // auch angelegt.
+  const a = app(20, () => ({ beeren: true }), { speicher: { "kur.ansicht": "vorrat" } });
   await ruhe();
   const neu = a.eigeneAnlegen("Gitarre, zehn Minuten", "abend");
   assert.ok(neu && /^e/.test(neu.id), "sie bekommt eine eigene id: " + (neu && neu.id));
@@ -171,14 +175,14 @@ test("Die App merkt sich, an welchem Ort man war", async () => {
     "die Wahlzeile zeigt, wo man ist");
 });
 
-test("Es sind nur noch zwei Orte, und ein Tipp wechselt sie", async () => {
+test("Drei Orte, und ein Tipp wechselt sie", async () => {
   const a = app(20, () => ({ beeren: true }));
   await ruhe();
   a.render();
   const leiste = /<div class="wahl haupt"[\s\S]*?<\/div>/.exec(
     a.dom.elemente.get("root").innerHTML);
   assert.deepStrictEqual([...leiste[0].matchAll(/data-v="(\w+)"/g)].map((m) => m[1]),
-    ["heute", "rueck"], "Der Tag und Der Bogen");
+    ["heute", "vorrat", "rueck"], "Der Tag, Vorrat, Der Bogen");
 
   const el = (act, v) => ({ getAttribute: (k) => ({ "data-act": act, "data-v": v })[k] ?? null });
   const tippen = (act, v) => {
@@ -186,26 +190,27 @@ test("Es sind nur noch zwei Orte, und ein Tipp wechselt sie", async () => {
     return a.dom.elemente.get("root").innerHTML;
   };
   assert.ok(/<h2>Der Bogen/.test(tippen("ort", "rueck")), "zum Bogen");
-  assert.ok(/<h2>Immer wieder/.test(tippen("ort", "heute")), "und zurück");
+  assert.ok(/<h2>Noch nie dran/.test(tippen("ort", "vorrat")), "in den Vorrat");
+  assert.ok(/<h2>Immer wieder/.test(tippen("ort", "heute")), "und zurück in den Tag");
 });
 
-test("Der Kopf hat drei Reiter: da sein, Favoriten, Gern", async () => {
+test("Der Kopf ist der Check-in — und sonst nichts zum Umschalten", async () => {
   const a = app(20, (i) => (i >= 18 ? { beeren: true } : { wasser: true }),
     { favoriten: "wasser" });
   await ruhe();
   a.render();
   const h = a.dom.elemente.get("root").innerHTML;
   const kopf = h.slice(0, h.indexOf("</header>"));
-  assert.deepStrictEqual([...kopf.matchAll(/data-act="kopfteil" data-v="(\w+)"/g)]
-    .map((m) => m[1]), ["da", "fav", "gern"]);
-  assert.ok(/Ich bin da/.test(kopf), "der Check-in steht vorgabemäßig da");
 
-  const el = (v) => ({ getAttribute: (k) => ({ "data-act": "kopfteil", "data-v": v })[k] ?? null });
-  const tippen = (v) => {
-    a.dom.elemente.get("root").feuere("click", { target: { closest: () => el(v) } });
-    const x = a.dom.elemente.get("root").innerHTML;
-    return x.slice(0, x.indexOf("</header>"));
-  };
-  assert.ok(/Warmes Wasser/.test(tippen("fav")), "die Favoriten stehen im Kopf");
-  assert.ok(/Beeren/.test(tippen("gern")), "und was angefangen, aber nicht eingelebt ist");
+  assert.ok(/Ich bin da/.test(kopf), "der Check-in steht immer da");
+  assert.ok(!/wahl haupt|wahl fein/.test(kopf),
+    "und keine zweite Umschaltleiste über der einen");
+  assert.strictEqual((h.match(/class="wahl haupt"/g) || []).length, 1,
+    "genau eine Umschaltleiste auf der ganzen Seite");
+
+  // Was läuft, steht jetzt als erste Karte im Tag — nicht mehr hinter einem
+  // Reiter im Kopf.
+  assert.ok(/<h2>Favoriten/.test(h), "die Favoriten haben eine eigene Karte");
+  assert.ok(h.indexOf("Warmes Wasser") > h.indexOf("</header>"),
+    "und sie steht unter dem Kopf, nicht darin");
 });

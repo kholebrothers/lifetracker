@@ -2314,9 +2314,13 @@
      ================================================================== */
   /* Frueher legte jeder Zuwink-Hinweis einen eigenen Schluessel je Tag an und
      niemand raeumte ihn je weg. Einmal beim Start durchgehen und die Reste
-     entfernen — danach ist "kur.stups" der einzige. */
+     entfernen — danach ist "kur.stups" der einzige.
+
+     "kur.kopf" kommt dazu: der Reiter im Kopf, den es nicht mehr gibt. Ein
+     Schluessel, den niemand mehr liest, ist kein Schaden, aber er laesst den
+     naechsten Leser raten, ob er noch etwas bedeutet. */
   (function aufraeumen(){
-    var weg = [];
+    var weg = ["kur.kopf"];
     try {
       for(var i=0;i<localStorage.length;i++){
         var k = localStorage.key(i);
@@ -2503,7 +2507,8 @@
     var k = imKopf ? koerbe() : null;
     if(imKopf){
       h.push(heroHtml(t));
-      h.push('<div class="top-vor">' + kopfKoerperHtml(k) + '</div>');
+      h.push('<div class="top-vor"><section class="kopf-teil' +
+        (viewDate === t ? "" : " alt") + '">' + checkinHtml() + '</section></div>');
     }
     h.push('</header>');
 
@@ -2541,7 +2546,8 @@
     rbAutoOffen();
     h.push(ansichtHtml(k));
     var wo = ansicht();
-    h.push(wo === "rueck" ? rueckAnsichtHtml(k) : heuteHtml(k));
+    h.push(wo === "rueck" ? rueckAnsichtHtml(k) :
+           wo === "vorrat" ? vorratHtml(k) : heuteHtml(k));
 
     if(wo === "heute")
       h.push('<p class="note">Alles freiwillig. Ein leerer Tag ist auch ein Tag.</p>');
@@ -3115,41 +3121,52 @@
       return {v:a.v, t:a.t, n:(zahl && zahl[a.v]) || ""};
     }), aktiv, art, label);
   }
-  /* Ein Zaehler "3/7" — steht nur da, wenn es etwas zu zaehlen gibt. */
-  function standVon(liste){
-    return liste.length ? liste.filter(getanHeute).length + "/" + liste.length : "";
-  }
 
   /* ==================================================================
-     Zwei Orte
+     Drei Orte, eine Leiste
 
      Die Koerbe, "Immer wieder", das Selbst-Rad, "Etwas Neues", die anderen
      Leute und der Rueckblick waren neun Klappbereiche untereinander. Jeder
      einzelne war richtig; zusammen waren sie eine Ziehharmonika, in der man
      erst aufmachen muss, um zu sehen, ob etwas drin ist.
 
-     Es gibt deshalb eine einzige Umschaltleiste. Innerhalb eines Ortes klappt
-     nichts mehr — alles steht offen da, in denselben Karten wie im Rest der
-     App.
+     Danach gab es zwei Umschaltleisten: die Orte hier und die Reiter im
+     Kopf, zwoelf Pixel darueber. Beide sahen gleich aus, beide schalteten um,
+     und keine sagte, wofuer sie zustaendig ist. Schlimmer noch: die obere war
+     die unwichtigere — "Gern" fuehrte an den meisten Tagen zu dem Satz
+     "Nichts angefangen, was noch wartet. Im Tag liegt alles, was es gibt."
+     Ein Menuepunkt, dessen Inhalt darin bestand, woanders hinzuschicken.
 
-       Der Tag    was es ausser dem Kopf noch gibt: der Takt, was nie dran
-                  war, der Ort fuer Neues, die anderen
+     Der Fehler war nicht die Leiste, es war der Kopf. "Ich bin da" ist kein
+     Ort wie "Favoriten" und "Gern" — es ist das, was man taeglich tut. Es
+     steht deshalb fest im Kopf, hinter keinem Knopf, und die Listen sind
+     nach unten zu den anderen Listen gezogen. Damit gibt es wieder genau
+     eine Umschaltleiste auf der Seite:
+
+       Der Tag    was laeuft: die Favoriten, der Takt, die anderen
+       Vorrat     was noch nicht laeuft: angefangenes, nie Angefasstes,
+                  und der Ort, an dem Neues entsteht
        Der Bogen  was war
 
-     "Vorrat" war einmal ein dritter Ort, solange die Kleinigkeiten, die
-     laufen, im Tag standen. Jetzt stehen sie im Kopf, und was uebrig blieb,
-     ist der Vorrat selbst: er ist der Tag geworden.
+     Der Vorrat war schon einmal ein Ort und wurde eingezogen, als die
+     laufenden Kleinigkeiten in den Kopf wanderten. Jetzt kommen sie von dort
+     zurueck in den Tag — und der Vorrat ist wieder das, was er immer war:
+     die 23 Zeilen, die man nicht jeden Tag sehen will, aber jederzeit finden
+     koennen muss.
 
-     Welcher Ort zuletzt offen war, merkt sich das Geraet. */
+     Innerhalb eines Ortes klappt nichts. Welcher Ort zuletzt offen war,
+     merkt sich das Geraet. */
   var ANSICHTEN = [
-    {v:"heute", t:"Der Tag"},
-    {v:"rueck", t:"Der Bogen"}
+    {v:"heute",  t:"Der Tag"},
+    {v:"vorrat", t:"Vorrat"},
+    {v:"rueck",  t:"Der Bogen"}
   ];
   function ansicht(){ return reiter("kur.ansicht", ANSICHTEN); }
   function ansichtSetzen(v){ merk("kur.ansicht", v); }
   function ansichtHtml(k){
+    var wartet = k.waere.length + k.nie.length;
     return reiterHtml("ort", ANSICHTEN, ansicht(),
-      {heute:(k.nie.length ? String(k.nie.length) : "")}, "haupt", "Wo du hinschaust");
+      {vorrat:(wartet ? String(wartet) : "")}, "haupt", "Wo du hinschaust");
   }
 
   /* Eine Karte voller Zeilen. Dieselbe Form wie ueberall sonst in der App —
@@ -3189,56 +3206,21 @@
   }
 
   /* ==================================================================
-     Der Kopf: drei Reiter, ein Inhalt
+     Der Kopf: der Check-in, hinter keinem Knopf
 
-     Unter dem Lauf stand einmal der Vorsatz mit seinem Stufenregler — nichts
-     muss, ein Tag, mehrere Tage. Die Zeile steuert jetzt nicht mehr, wie weit
-     man sich festlegt, sondern was darunter steht:
+     Unter dem Lauf stand einmal der Vorsatz mit seinem Stufenregler, danach
+     eine Reiterleiste mit drei Teilen: Ich bin da · Favoriten · Gern.
 
-       Ich bin da   der kleinste Eintrag: ein Knopf, ein Satz, eine Markierung
-       Favoriten    was du dir vorgenommen hast und was ohnehin laeuft
-       Gern         was du tun wolltest und worin du noch nicht drin bist
+     Die Leiste ist weg. Sie hat drei Dinge in eine Karte gesteckt, die nicht
+     dasselbe sind: "Ich bin da" ist eine Handlung — ein Knopf, ein Satz, eine
+     Markierung —, "Favoriten" und "Gern" sind Listen. Eine Handlung, die man
+     jeden Tag tut, gehoert hinter keinen Reiter; und sobald sie davorsteht
+     statt darin, braucht der Kopf ueberhaupt kein Menue mehr. Die beiden
+     Listen sind nach unten gezogen, zu den anderen Listen.
 
-     Damit steht das, was man taeglich anfasst, an der einen Stelle, an der
-     man ohnehin ankommt. Der alte Vorsatz ist ganz weggefallen: Stufen,
-     Wenn-dann-Plan, Rueckmeldebogen. "Bewusst fokussiert" heisst jetzt
-     schlicht: Favorit — ein Begriff statt zweier, die dasselbe meinten. Alte
-     Eintraege bleiben im Log stehen, sie tauchen nur nirgends mehr auf. */
-  var KOPFTEILE = [
-    {v:"da",   t:"Ich bin da"},
-    {v:"fav",  t:"Favoriten"},
-    {v:"gern", t:"Gern"}
-  ];
-  function kopfTeil(){ return reiter("kur.kopf", KOPFTEILE); }
-  function kopfTeilSetzen(v){ merk("kur.kopf", v); }
-
-  function kopfKoerperHtml(k){
-    var teil = kopfTeil(), heute = viewDate === today();
-    var lauf = k.fokus.concat(k.taeglich);
-
-    var h = ['<section class="kopf-teil teil-' + teil + (heute ? "" : " alt") + '">'];
-    /* An alten Tagen gibt es nichts einzustellen — dort steht, was war. */
-    if(heute) h.push(reiterHtml("kopfteil", KOPFTEILE, teil,
-      {fav:standVon(lauf), gern:(k.waere.length ? String(k.waere.length) : "")},
-      "fein", "Was hier steht"));
-
-    if(!heute || teil === "da") h.push(checkinHtml());
-    else if(teil === "fav") h.push(kopfListeHtml(lauf,
-      "Noch nichts vorgenommen. Such dir bis zu drei Kleinigkeiten aus — sie stehen dann hier.",
-      '<button class="mehr" data-act="min-open">Favoriten ändern</button>'));
-    else h.push(kopfListeHtml(k.waere,
-      "Nichts angefangen, was noch wartet. Im Tag liegt alles, was es gibt.", ""));
-
-    h.push('</section>');
-    return h.join("");
-  }
-
-  /* Zeilen im Kopf: dieselben wie in jeder Karte, nur ohne Kartenrand. */
-  function kopfListeHtml(liste, leer, fuss){
-    if(!liste.length) return '<p class="leise kopf-leer">' + esc(leer) + '</p>';
-    return '<div class="kopf-liste">' + liste.map(rowHtml).join("") + '</div>' + (fuss || "");
-  }
-
+     Uebrig bleibt der kleinste vollstaendige Eintrag des Tages, immer
+     sichtbar. Das ist auch der Grund, warum der Kopf keinen Zustand mehr
+     kennt: es gibt nichts mehr zu waehlen. */
   /* Der kleinste vollstaendige Eintrag des Tages: da gewesen, ein Satz dazu,
      und wofuer er stand. */
   function checkinHtml(){
@@ -3292,15 +3274,33 @@
     return h.join("");
   }
 
-  /* ---- Heute ------------------------------------------------------- */
-  /* Der Tag: was einen eigenen Takt hat, der Vorrat, der Ort fuer Neues,
-     und die anderen. Was heute laeuft, steht im Kopf — hier steht, was es
-     ausserdem gibt. */
+  /* ---- Der Tag ----------------------------------------------------- */
+  /* Was laeuft: die Favoriten und das Eingespielte zuerst — das ist die
+     Liste, die man taeglich anfasst —, dann was einen eigenen Takt hat, dann
+     die anderen. Was nicht laeuft, steht im Vorrat; der Tag bleibt dadurch
+     kurz genug, um ihn am Stueck zu sehen. */
   function heuteHtml(k){
-    var h = [kartenHtml("Immer wieder", wochenZiele())];
-    if(k.nie.length) h.push(kartenHtml("Noch nie dran", k.nie));
-    h.push(neuHtml());
+    var lauf = k.fokus.concat(k.taeglich);
+    var h = [kartenHtml("Favoriten", lauf,
+      '<button class="mehr" data-act="min-open">Favoriten ändern</button>')];
+    h.push(kartenHtml("Immer wieder", wochenZiele()));
     h.push(andereHtml());
+    return h.join("");
+  }
+
+  /* ---- Der Vorrat -------------------------------------------------- */
+  /* Was noch nicht laeuft, in zwei Abstufungen: schon einmal dagewesen, und
+     nie dagewesen. Dazwischen liegt der ganze Unterschied — das eine hat man
+     angefangen, das andere noch nie angefasst —, und beide wandern von
+     allein weiter: was an drei der letzten vierzehn Tage dasteht, steht
+     morgen im Tag. Der Ort fuer Neues gehoert hierher und nicht in den Tag:
+     etwas anlegen heisst, den Vorrat zu fuellen, nicht den Tag. */
+  function vorratHtml(k){
+    var h = ['<p class="leise vorrat-lead">Was noch nicht läuft. Ein Häkchen ' +
+      'hier zählt genau wie im Tag — und was dreimal dasteht, zieht um.</p>'];
+    h.push(kartenHtml("Gern", k.waere));
+    h.push(kartenHtml("Noch nie dran", k.nie));
+    h.push(neuHtml());
     return h.join("");
   }
 
@@ -3743,7 +3743,6 @@
     }
     if(act === "min-open"){ minOpen = true; render(); return; }
     if(act === "ort"){ ansichtSetzen(el.getAttribute("data-v")); render(); return; }
-    if(act === "kopfteil"){ kopfTeilSetzen(el.getAttribute("data-v")); render(); return; }
     if(act === "marken"){ markenSchalten(); render(); return; }
     /* Etwas Neues anlegen. Der getippte Name wird bei jedem Klick im Reiter
        mitgenommen, nicht erst beim Speichern — sonst waere er weg, sobald
