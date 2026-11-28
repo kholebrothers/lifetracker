@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "vier-wochen-kur",
-  "account_id": "2d0480b2b42b2779b9f237299c26524d",
+  "account_id": "5c49a1a15bc10a5abd2b5ebe79249c76",
   "main": "src/worker.js",
   "compatibility_date": "2026-08-01",
   "assets": {
@@ -10,8 +10,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "kur",
-      "database_id": "ecf4156a-76df-401f-b904-3da1c3ba89a8"
+      "database_name": "kur"
     }
   ],
   "observability": {
